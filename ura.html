@@ -464,6 +464,7 @@
       <button class="onl-buton onl-b-llogaria" data-shko="llogaria">👤<b>Llogaria ime</b><small>Puna ime sot</small></button>
       <button class="onl-buton onl-b-dalje" data-shko="mall">📦<b>Regjistro mall</b><small>Artikull i ri · shto sasi · foto</small></button>
       <button class="onl-buton onl-b-mungesa" data-shko="mungesat">🔍<b>S'e kemi</b><small>Klienti kërkoi diçka që mungon · screenshot</small></button>
+      <button class="onl-buton onl-b-gjej" data-shko="shitje">🧾<b>Shitje fizike</b><small>Ndihmë në dyqan · klienti para teje</small></button>
     </div>
   </section>
 
@@ -1627,7 +1628,7 @@ function pgzKerko(id) {   // true nëse është zgjedhur; përndryshe e ndriçon
 pgzVizato('sh-pagesa'); pgzVizato('onl-pagesa');
 function shTeDhenat(statusi) {
   const t = shTotalet();
-  return { menyra_pagese: pgzVlera('sh-pagesa'), shitesja_id: perdoruesi.id, shitesja_emri: profili.emri || null, kanali: profili.roli === 'shitese_online' ? 'online' : 'fizik',
+  return { menyra_pagese: pgzVlera('sh-pagesa'), shitesja_id: perdoruesi.id, shitesja_emri: profili.emri || null, kanali: 'fizik',   // kjo formë = gjithmonë shitje fizike, edhe kur e bën shitësja online (27.11.2026)
     magazina: $('sh-magazina').value, klienti_kodi: $('sh-klienti-kodi').value.trim(), klienti_emri: $('sh-klienti-emri').value.trim() || null,
     klienti_telefoni: $('sh-klienti-tel').value.trim() || null, posta_nr: $('sh-posta').value.trim() || null, shenim: $('sh-shenim').value.trim() || null,
     rreshtat: sh.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, sasia: r.sasia, cmimi: Math.round(r.cmimi * 100) / 100, zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i] })),
@@ -1690,7 +1691,7 @@ async function rifreskoStatusetBk() {
   for (const x of el) { const f = (data || []).find((d) => d.id === x.dataset.id); if (f) x.innerHTML = shenje(f.statusi) + (f.porosia_nr ? ' → <b>' + esc(f.porosia_nr) + '</b>' : ''); }
 }
 NGARKUESIT.shitje = async () => {
-  $('sh-titulli').textContent = profili.roli === 'shitese_fizike' ? '🧾 Shitje' : '🧾 Faturë e re';
+  $('sh-titulli').textContent = profili.roli === 'shitese_fizike' ? '🧾 Shitje' : profili.roli === 'shitese_online' ? '🧾 Shitje fizike' : '🧾 Faturë e re';
   const ePlote = ['admin', 'arka'].includes(profili.roli);   // shitësja fizike: pa kod klienti (13850); "Regjistro shitjen" e ka (vendim i Aguronit, 13.11.2026)
   $('sh-kodi-l').hidden = !ePlote;
   rifreskoStatusetBk();
@@ -3568,7 +3569,7 @@ function llVizato() {
   const q = $('ll-kerko').value.trim().toLowerCase().replace(/^#/, '');
   const rr = llFaturat.filter((f) => !q || String(f.nr).includes(q) || String(f.klienti_emri || '').toLowerCase().includes(q) || String(f.porosia_nr || '').toLowerCase().includes(q));
   $('ll-faturat').innerHTML = rr.map((f) => `<button class="ar-karte" data-id="${f.id}"><div class="rresht" style="justify-content:space-between;margin:0"><span class="nr">#${f.nr}</span>${shenje(f.statusi)}</div>
-      <div class="tot">${eur(f.totali)} €</div><div class="zbehte">${oraKS(f.krijuar)} · ${esc(f.klienti_emri || 'Qytetar')}${f.porosia_nr ? ' · Pro-Data ' + esc(f.porosia_nr) : ''}</div>
+      <div class="tot">${eur(f.totali)} €</div><div class="zbehte">${oraKS(f.krijuar)} · ${esc(f.klienti_emri || 'Qytetar')}${f.porosia_nr ? ' · Pro-Data ' + esc(f.porosia_nr) : ''}${profili.roli === 'shitese_online' && f.kanali === 'fizik' ? ' · 🧾 Shitje fizike' : ''}</div>
       <div class="zbehte" style="margin-top:4px">👆 ${f.statusi === 'ne_arke' ? 'Kliko për barkodin / printim' : f.statusi === 'anuluar' ? 'E anuluar' : 'Kliko për printim'}</div></button>`).join('')
     || `<p class="zbehte">${q ? 'Asnjë faturë me këtë kërkim.' : 'Asnjë faturë në këtë periudhë.'}</p>`;
   document.querySelectorAll('#ll-faturat [data-id]').forEach((b) => b.onclick = () => {
