@@ -214,6 +214,11 @@
   .fr-fusha { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px; }
   .fr-fusha label { display:block; }
   .fr-fusha input, .fr-fusha select { width:100%; box-sizing:border-box; }
+  .pgz { margin:10px 0; } .pgz > b { display:block; margin-bottom:6px; }
+  .pgz-btn { display:flex; flex-wrap:wrap; gap:8px; }
+  .pgz-btn button { flex:1 1 130px; min-height:48px; font-size:16px; border:2px solid #d9c6dc; background:#fff; color:#3a1240; border-radius:12px; cursor:pointer; }
+  .pgz-btn button.zgjedhur { border-color:#7A2A78; background:#7A2A78; color:#fff; font-weight:bold; }
+  .pgz.mungon .pgz-btn button { border-color:#c0392b; }
   .sh-totali-kuti { display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg, #3a1240, #7A2A78); color:#fff;
                     border-radius:16px; padding:14px 18px; margin:12px 0; } .sh-totali-kuti b { font-size:28px; }
   @media (max-width: 600px) {
@@ -436,6 +441,7 @@
     <div class="rresht"><label style="flex:1">Shënim <input id="sh-shenim" style="width:100%"></label></div>
     <div class="zbr-tot"><span>🏷️ Totali pas zbritjes €</span><input id="sh-zbrt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
     <div class="sh-totali-kuti"><span>Totali<small id="sh-zbr-permb"></small></span><b><span id="sh-totali">0.00</span> €</b></div>
+    <div class="pgz" id="sh-pagesa" data-lloji="fizik"><b>💳 Si po paguhet? *</b><div class="pgz-btn"></div></div>
     <div class="sh-dy">
       <button class="kryesor sh-arka-btn" id="sh-arka">🧾 Dërgo te arka</button>
       <button class="kryesor sh-arka-btn sh-regj-btn" id="sh-direkt">✅ Regjistro shitjen</button>
@@ -516,6 +522,7 @@
     <input type="file" id="onl-foto" accept="image/*" multiple class="fsheh">
     <div class="onl-fotot" id="onl-foto-lista"></div>
     <div class="totali">Totali: <span id="onl-totali">0.00</span> €</div>
+    <div class="pgz" id="onl-pagesa" data-lloji="online"><b>💳 Si paguan klienti? *</b><div class="pgz-btn"></div></div>
     <div class="butona">
       <button class="kryesor" id="onl-regjistro">✅ Regjistro si shitje</button>
       <button class="dyte" id="onl-print">🖨️ Print</button>
@@ -728,7 +735,7 @@
     <div class="rresht" style="justify-content:space-between"><h2 style="margin:0">Shitjet</h2>
       <label>Periudha <select id="sl-periudha"><option value="sot">Sot</option><option value="dje">Dje</option><option value="7" selected>7 ditët e fundit</option><option value="muaj">Ky muaj</option></select></label></div>
     <h3>Faturat nga aplikacioni</h3>
-    <div class="tabela"><table><thead><tr><th>Nr</th><th>Koha</th><th>Shitësja</th><th>Klienti</th><th class="num">Totali</th><th>Statusi</th><th>Pro-Data</th><th>Printo</th></tr></thead><tbody id="sl-app"></tbody></table></div>
+    <div class="tabela"><table><thead><tr><th>Nr</th><th>Koha</th><th>Shitësja</th><th>Klienti</th><th class="num">Totali</th><th>Pagesa</th><th>Statusi</th><th>Pro-Data</th><th>Printo</th></tr></thead><tbody id="sl-app"></tbody></table></div>
     <h3>Shitjet e regjistruara në Pro-Data</h3>
     <div class="tabela"><table><thead><tr><th>Data</th><th>Nr</th><th>Lloji</th><th>Pika</th><th>Shitësja</th><th>Pagesa</th><th class="num">Totali</th></tr></thead><tbody id="sl-pd"></tbody></table></div>
   </section>
@@ -1599,9 +1606,28 @@ function shKontrollo() {
   if (!$('sh-klienti-kodi').value.trim()) { alert('Shkruaj kodin e klientit në Pro-Data (13850 = Qytetar- Patron).'); return false; }
   return true;
 }
+// Mënyra e pagesës (Aguroni, 26.11.2026): shitësja e zgjedh me një prekje. Ruhet te app_faturat.menyra_pagese (066) dhe shkon te komenti i Pro-Data-s.
+const PAGESAT = { cash: '💵 Cash', karte: '💳 Kartë', banke: '🏦 Bankë', western_union: 'Western Union', moneygram: 'MoneyGram', ria: 'Ria' };
+const PAGESAT_LLOJI = { fizik: ['cash', 'karte', 'western_union', 'moneygram', 'ria'], online: ['cash', 'banke', 'western_union', 'ria', 'moneygram'] };
+const pgEmri = (v, kanali) => (!v ? '' : v === 'cash' && kanali === 'online' ? '💵 Para në dorë' : PAGESAT[v] || v);
+const pgPaEmoji = (v, kanali) => pgEmri(v, kanali).replace(/^[^\p{L}]+/u, '');
+function pgzVizato(id, vlera = null) {
+  const el = $(id), lloji = el.dataset.lloji;
+  el.dataset.v = vlera || ''; el.classList.remove('mungon');
+  el.querySelector('.pgz-btn').innerHTML = PAGESAT_LLOJI[lloji].map((v) => `<button type="button" data-v="${v}" class="${v === vlera ? 'zgjedhur' : ''}">${pgEmri(v, lloji)}</button>`).join('');
+  el.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => pgzVizato(id, b.dataset.v));
+}
+const pgzVlera = (id) => $(id).dataset.v || null;
+function pgzKerko(id) {   // true nëse është zgjedhur; përndryshe e ndriçon dhe pyet
+  if (pgzVlera(id)) return true;
+  $(id).classList.add('mungon'); $(id).scrollIntoView({ behavior: 'smooth', block: 'center' });
+  alert('Zgjidh si po paguhet: ' + PAGESAT_LLOJI[$(id).dataset.lloji].map((v) => pgPaEmoji(v, $(id).dataset.lloji)).join(', ') + '.');
+  return false;
+}
+pgzVizato('sh-pagesa'); pgzVizato('onl-pagesa');
 function shTeDhenat(statusi) {
   const t = shTotalet();
-  return { shitesja_id: perdoruesi.id, shitesja_emri: profili.emri || null, kanali: profili.roli === 'shitese_online' ? 'online' : 'fizik',
+  return { menyra_pagese: pgzVlera('sh-pagesa'), shitesja_id: perdoruesi.id, shitesja_emri: profili.emri || null, kanali: profili.roli === 'shitese_online' ? 'online' : 'fizik',
     magazina: $('sh-magazina').value, klienti_kodi: $('sh-klienti-kodi').value.trim(), klienti_emri: $('sh-klienti-emri').value.trim() || null,
     klienti_telefoni: $('sh-klienti-tel').value.trim() || null, posta_nr: $('sh-posta').value.trim() || null, shenim: $('sh-shenim').value.trim() || null,
     rreshtat: sh.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, sasia: r.sasia, cmimi: Math.round(r.cmimi * 100) / 100, zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i] })),
@@ -1612,6 +1638,7 @@ function shPastro() {
   sh = { rreshtat: [], fatura: null };
   for (const id of ['sh-klienti-emri', 'sh-klienti-tel', 'sh-posta', 'sh-shenim', 'sh-zbrt']) $(id).value = '';
   shVizato();
+  pgzVizato('sh-pagesa');
   $('sh-klienti-kodi').value = '13850'; $('sh-barkodi').hidden = true; $('sh-barkodi').innerHTML = ''; $('sh-mesazh').className = 'mesazh';
 }
 $('sh-pastro').onclick = () => { if (!sh.rreshtat.length || confirm('Ta pastroj faturën?')) shPastro(); };
@@ -1672,8 +1699,8 @@ $('sh-magazina').addEventListener('change', () => { try { localStorage.setItem('
 // "Regjistro shitjen" (edhe nga telefoni i shitëses): fatura shkon drejt e në Pro-Data si porosi, pa kaluar te lista e arkës;
 // pastaj pyet: faturë A4 apo faturë e vogël (te printeri që është zgjedhur te 🖨️ në këtë pajisje). Kuponi fiskal mbetet në Pro-Data.
 $('sh-direkt').onclick = async () => {
-  if (!shKontrollo()) return;
-  if (!confirm(`Regjistro shitjen: ${sh.rreshtat.length} produkte, totali ${$('sh-totali').textContent} €.\nShitja dërgohet në Pro-Data. Vazhdo?`)) return;
+  if (!shKontrollo() || !pgzKerko('sh-pagesa')) return;
+  if (!confirm(`Regjistro shitjen: ${sh.rreshtat.length} produkte, totali ${$('sh-totali').textContent} €.\nPagesa: ${pgPaEmoji(pgzVlera('sh-pagesa'), 'fizik')}\nShitja dërgohet në Pro-Data. Vazhdo?`)) return;
   const btn = $('sh-direkt'), arka = $('sh-arka'); btn.disabled = arka.disabled = true;
   $('sh-pyetja').hidden = true; $('sh-barkodi').hidden = true;
   try {
@@ -1714,7 +1741,7 @@ async function regjistroFaturen(f, mesazhId) {
   const m = $(mesazhId); const celesi = `PD-F${f.nr}`;
   m.className = 'mesazh pritje'; m.innerHTML = '⏳ Po regjistrohet në Pro-Data…';
   await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi,
-    komenti: [`Fatura ${f.nr}`, f.shitesja_emri, f.klienti_emri, f.klienti_telefoni, f.posta_nr ? 'Posta ' + f.posta_nr : null, f.shenim].filter(Boolean).join(' · ').slice(0, 390),
+    komenti: [`Fatura ${f.nr}`, f.menyra_pagese ? 'Pagesa: ' + pgPaEmoji(f.menyra_pagese, f.kanali) : null, f.shitesja_emri, f.klienti_emri, f.klienti_telefoni, f.posta_nr ? 'Posta ' + f.posta_nr : null, f.shenim].filter(Boolean).join(' · ').slice(0, 390),
     rreshtat: rreshtatProData(f) });
   await sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: perdoruesi.id, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi }).eq('id', f.id);
   const k = await prisKomanden(celesi);
@@ -1739,20 +1766,27 @@ async function arkaHap(nr) {
     ${f.rreshtat.map((r) => `<tr><td><b>${esc(r.kodi)}</b> ${esc(r.emri)}${zbrTekst(r)}<br><span class="zbehte">${esc(r.barkodi || '')}</span></td><td class="num">${r.sasia}</td><td class="num">${eur(r.cmimi)}</td><td class="num">${eur(vleraRr(r))}</td></tr>`).join('')}</table></div>
     ${f.shenim ? `<p>Shënim: ${esc(f.shenim)}</p>` : ''}
     <div class="sh-totali-kuti"><span>Për pagesë<small>${f.nentotali && f.nentotali > f.totali ? zbrPermbHTML({ bruto: +f.nentotali, zbritja: r2(f.nentotali - f.totali) }) : ''}</small></span><b>${eur(f.totali)} €</b></div>
-    ${f.statusi === 'ne_arke' ? `<label class="tp-kuti" style="margin:6px 0 10px"><input type="checkbox" id="ar-kontroll"> E kontrollova: produktet janë gati dhe të paketuara</label>
+    ${f.statusi === 'ne_arke' ? `<div class="pgz" id="ar-pagesa" data-lloji="${f.kanali === 'online' ? 'online' : 'fizik'}"><b>💳 Si po paguhet? *</b><div class="pgz-btn"></div></div>
+      <label class="tp-kuti" style="margin:6px 0 10px"><input type="checkbox" id="ar-kontroll"> E kontrollova: produktet janë gati dhe të paketuara</label>
       <button class="kryesor ar-regj" id="ar-regjistro" disabled>✅ Regjistro shitjen</button>
       <div class="butona"><button class="rrezik" id="ar-anulo">Anulo faturën</button></div>`
-      : f.porosia_nr ? `<p>Pro-Data: porosia <b>${esc(f.porosia_nr)}</b></p>` : ''}
+      : (f.porosia_nr ? `<p>Pro-Data: porosia <b>${esc(f.porosia_nr)}</b></p>` : '') + (f.menyra_pagese ? `<p>Pagesa: <b>${esc(pgEmri(f.menyra_pagese, f.kanali))}</b></p>` : '')}
     <div class="mesazh" id="ar-mesazh"></div>
     <div class="butona"><button class="dyte" id="ar-print-80">🖨️ Printo faturën (e vogël)</button><button class="dyte" id="ar-print-a4">🖨️ Printo A4</button></div></div>`;
   $('ar-print-80').onclick = () => printoFaturenArka(f.nr, '80');
   $('ar-print-a4').onclick = () => printoFaturenArka(f.nr, 'a4');
   if (f.statusi !== 'ne_arke') return;
+  pgzVizato('ar-pagesa', f.menyra_pagese);   // e zgjodhi shitësja → del e zgjedhur; arka mund ta ndryshojë
   $('ar-kontroll').onchange = (e) => { $('ar-regjistro').disabled = !e.target.checked; };
   $('ar-regjistro').onclick = async () => {
-    if (!confirm(`Regjistro shitjen e faturës ${f.nr}: ${eur(f.totali)} €?`)) return;
+    if (!pgzKerko('ar-pagesa')) return;
+    const pg = pgzVlera('ar-pagesa');
+    if (!confirm(`Regjistro shitjen e faturës ${f.nr}: ${eur(f.totali)} €?\nPagesa: ${pgPaEmoji(pg, f.kanali)}`)) return;
     $('ar-regjistro').disabled = true; $('ar-anulo').disabled = true;
-    try { await regjistroFaturen(f, 'ar-mesazh'); } catch (e) { $('ar-mesazh').className = 'mesazh gabim'; $('ar-mesazh').textContent = '❌ ' + e.message; }
+    try {
+      if (pg !== f.menyra_pagese) { const { error } = await sb.from('app_faturat').update({ menyra_pagese: pg }).eq('id', f.id); if (error) throw new Error(error.message); f.menyra_pagese = pg; }
+      await regjistroFaturen(f, 'ar-mesazh');
+    } catch (e) { $('ar-mesazh').className = 'mesazh gabim'; $('ar-mesazh').textContent = '❌ ' + e.message; }
     arkaListo();
   };
   $('ar-anulo').onclick = async () => {
@@ -1771,7 +1805,7 @@ async function printoFaturenArka(nr, formati, ku) {
     <br>Shitësja: ${esc(f.shitesja_emri || '')}${['arka', 'admin'].includes(profili.roli) ? '<br>Arka: ' + esc(profili.emri || '') : ''}</p>
     <table><tr><th>Produkti</th><th>Sasia</th><th>Çmimi</th><th>Vlera</th></tr>
     ${(f.rreshtat || []).map((r) => `<tr><td>${esc(r.kodi)} ${esc(r.emri)}${zbrTekst(r)}</td><td>${r.sasia}</td><td>${eur(r.cmimi)}</td><td>${eur(vleraRr(r))}</td></tr>`).join('')}</table>
-    ${zbrTotaliPrint(f)}<p style="text-align:right;font-size:1.3em"><b>Totali: ${eur(f.totali)} €</b><br><span style="font-size:.8em">Çmimet përfshijnë TVSH-në</span></p>
+    ${zbrTotaliPrint(f)}<p style="text-align:right;font-size:1.3em"><b>Totali: ${eur(f.totali)} €</b>${f.menyra_pagese ? '<br><span style="font-size:.8em">Pagesa: ' + esc(pgPaEmoji(f.menyra_pagese, f.kanali)) + '</span>' : ''}<br><span style="font-size:.8em">Çmimet përfshijnë TVSH-në</span></p>
     <p style="text-align:center">Faleminderit!</p>`;
   await dergoPrintin(formati, 'Faturë ' + f.nr, ku);
 }
@@ -4689,7 +4723,7 @@ async function shikoFotot(rruget, bucket = 'porosi-fotot') {
 }
 function onlTeDhenat() {
   const t = onlTotalet();
-  return { shitesja_id: perdoruesi.id, shitesja_emri: profili.emri || null, kanali: 'online', magazina: PD_MAG, klienti_kodi: '13850',
+  return { menyra_pagese: pgzVlera('onl-pagesa'), shitesja_id: perdoruesi.id, shitesja_emri: profili.emri || null, kanali: 'online', magazina: PD_MAG, klienti_kodi: '13850',
     klienti_emri: $('onl-emri').value.trim(), klienti_mbiemri: null, klienti_telefoni: $('onl-tel').value.trim(),
     klienti_telefoni2: Object.values(PREFIKSI).includes($('onl-tel2').value.trim()) ? null : ($('onl-tel2').value.trim() || null),
     adresa: $('onl-adresa').value.trim(), qyteti: $('onl-qyteti').value.trim(), shteti: onlShteti(), eksport: onlEksport(),
@@ -4703,7 +4737,7 @@ function onlPastro() {
   for (const f of onl.fotot || []) URL.revokeObjectURL(f.url);
   onl = { rreshtat: [], fotot: [] }; onlFototVizato(); for (const id of ['onl-emri', 'onl-tel', 'onl-tel2', 'onl-qyteti', 'onl-adresa', 'onl-shenim', 'onl-koment-br', 'onl-shteti-tjeter', 'onl-zbrt']) $(id).value = '';
   $('onl-pako').value = 'S'; for (const id of ['onl-hapet', 'onl-thyhet', 'onl-ndrrim']) $(id).checked = false;
-  $('onl-shteti').value = ''; $('onl-shteti').onchange(); $('onl-mesazh').className = 'mesazh'; onlVizato();
+  $('onl-shteti').value = ''; $('onl-shteti').onchange(); $('onl-mesazh').className = 'mesazh'; pgzVizato('onl-pagesa'); onlVizato();
 }
 $('onl-pastro').onclick = () => { if (!onl.rreshtat.length || confirm('Ta pastroj porosinë?')) onlPastro(); };
 const emriPlote = (f) => `${f.klienti_emri || ''} ${f.klienti_mbiemri || ''}`.trim();
@@ -4725,7 +4759,7 @@ function printoOnline(f, ku) {
     ${(f.rreshtat || []).map((r) => `<tr><td>${esc(r.kodi)}</td><td>${esc(r.emri)}</td><td>${esc(r.ngjyra || '')}</td><td>${r.sasia} ${esc(r.njesia || '')}</td><td>${eur(vleraRr(r))}${zbrTekst(r)}</td></tr>`).join('')}</table>
     ${zbrTotaliPrint(f)}
     ${tpTransporti(f) ? `<p style="text-align:right">Materiali: ${eur(f.totali)} €<br>Transporti (Telposta): ${eur(tpTransporti(f))} €</p>` : ''}
-    <p style="text-align:right;font-size:1.3em"><b>Për pagesë: ${eur(tpTransporti(f) ? tpVlera(f) : f.totali)} €</b>${f.telposta_kodi ? '<br>Telposta: ' + esc(f.telposta_kodi) : ''}<br><span style="font-size:.75em">${f.eksport ? 'Export, TVSH 0%' : 'Çmimet përfshijnë TVSH-në'} · Nuk është dokument fiskal</span></p>
+    <p style="text-align:right;font-size:1.3em"><b>Për pagesë: ${eur(tpTransporti(f) ? tpVlera(f) : f.totali)} €</b>${f.menyra_pagese ? '<br><span style="font-size:.75em">Pagesa: ' + esc(pgPaEmoji(f.menyra_pagese, 'online')) + '</span>' : ''}${f.telposta_kodi ? '<br>Telposta: ' + esc(f.telposta_kodi) : ''}<br><span style="font-size:.75em">${f.eksport ? 'Export, TVSH 0%' : 'Çmimet përfshijnë TVSH-në'} · Nuk është dokument fiskal</span></p>
     ${f.shenim ? `<p>Shënim: ${esc(f.shenim)}</p>` : ''}<p style="font-size:.8em">Shitësja: ${esc(f.shitesja_emri || '')}</p>`;
   dergoPrintin('80', 'Porosi online ' + (f.nr || ''), ku);
 }
@@ -4751,10 +4785,10 @@ async function printoTeDyja(f, rruga, el) {
 $('onl-print').onclick = () => { if (!onlKontrollo()) return; printoOnline({ ...onlTeDhenat(), nr: onl.fatura ? onl.fatura.nr : '' }); };
 $('onl-telposta').onclick = () => { if (!onlKontrollo()) return; kopjoTelposta({ ...onlTeDhenat(), nr: onl.fatura ? onl.fatura.nr : '' }); };
 $('onl-regjistro').onclick = async () => {
-  if (!onlKontrollo(true)) return;
+  if (!onlKontrollo(true) || !pgzKerko('onl-pagesa')) return;
   const d = onlTeDhenat();
   const tr = tpTransporti(d);
-  if (!confirm(`Regjistro si shitje:\n${emriPlote(d)} · ${d.qyteti}, ${d.shteti}\n${d.rreshtat.length} materiale · ${eur(d.totali)} €${d.eksport ? ' (export, TVSH 0%)' : ''}`
+  if (!confirm(`Regjistro si shitje:\n${emriPlote(d)} · ${d.qyteti}, ${d.shteti}\n${d.rreshtat.length} materiale · ${eur(d.totali)} €${d.eksport ? ' (export, TVSH 0%)' : ''}\nPagesa: ${pgPaEmoji(d.menyra_pagese, 'online')}`
     + `${tr ? `\nKlienti paguan te postieri: ${eur(tpVlera(d))} € (me transport ${eur(tr)} €)` : ''}\n${onl.fotot.length} foto të bisedës\n\nRegjistrohet në Pro-Data${tr ? ' dhe te Telposta' : ''}. Vazhdo?`)) return;
   const btn = $('onl-regjistro'), m = $('onl-mesazh'); btn.disabled = true;
   try {
@@ -4764,7 +4798,7 @@ $('onl-regjistro').onclick = async () => {
     onl.fatura = f;
     const celesi = `PD-F${f.nr}`;
     m.className = 'mesazh pritje'; m.textContent = '⏳ Po regjistrohet në Pro-Data…';
-    const komenti = [`Online ${f.nr}`, emriPlote(f), f.klienti_telefoni, [f.adresa, f.qyteti, f.shteti].filter(Boolean).join(', '), f.shenim, f.shitesja_emri && 'Shitësja: ' + f.shitesja_emri]
+    const komenti = [`Online ${f.nr}`, f.menyra_pagese ? 'Pagesa: ' + pgPaEmoji(f.menyra_pagese, 'online') : null, emriPlote(f), f.klienti_telefoni, [f.adresa, f.qyteti, f.shteti].filter(Boolean).join(', '), f.shenim, f.shitesja_emri && 'Shitësja: ' + f.shitesja_emri]
       .filter(Boolean).join(' · ').slice(0, 390);
     await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi, eksport: f.eksport, komenti,
       rreshtat: rreshtatProData(f) });
@@ -4918,11 +4952,14 @@ async function paneli() {
     sb.from('prodata_shitjet').select('databaza, nr, txn, magazina, agjenti, menyra_pagese, totali, data').gte('data', prej + 'T00:00:00+02:00').lte('data', deri + 'T23:59:59+02:00').limit(10000),
     sb.from('prodata_pagesat_ditore').select('*').gte('data', prej).lte('data', deri).limit(10000),
     sb.from('prodata_blerjet_ditore').select('*').gte('data', prej).lte('data', deri).limit(10000),
-    sb.from('app_faturat').select('kanali, shitesja_emri, statusi, totali, krijuar, posta_nr, magazina, porosia_nr').gte('krijuar', fillim).lt('krijuar', fund)]);
+    sb.from('app_faturat').select('kanali, shitesja_emri, statusi, totali, krijuar, posta_nr, magazina, porosia_nr, menyra_pagese').gte('krijuar', fillim).lt('krijuar', fund)]);
   if (nr !== panelNr) return;
   const sum = (a, f = (x) => +x.totali) => a.reduce((t, x) => t + (f(x) || 0), 0);
   const karte = (tit, vl, det = '') => `<div class="karte"><div class="tit">${tit}</div><div class="vl">${vl}</div><div class="det">${det}</div></div>`;
-  const appGj = (app || []).filter((f) => { const x = ditaKS(f.krijuar); return x >= prej && x <= deri; });
+  // shitjet e aplikacionit sipas mënyrës së pagesës (066): "cash 6.00 € · Kartë 12.00 € · pa shënuar 3.00 €"
+  const pgNdarja = (fat) => { const m = {}; for (const f of fat) { const k = f.menyra_pagese || ''; m[k] = (m[k] || 0) + (+f.totali || 0); }
+    return Object.keys(m).length && !(Object.keys(m).length === 1 && m[''] !== undefined) ? Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k ? esc(pgPaEmoji(k)) : 'pa shënuar'} ${eur(v)} €`).join(' · ') : ''; };
+  const appGj =(app || []).filter((f) => { const x = ditaKS(f.krijuar); return x >= prej && x <= deri; });
   // 26.11.2026 (Aguroni): shitjet e aplikacionit hyjnë te totali i pikës, jo si rresht më vete. Që të mos numërohen dy herë, një shitje e Pro-Data-s
   // me të njëjtin numër si fatura e aplikacionit (kur ura e regjistron drejt si shitje) hiqet nga ana e Pro-Data-s.
   const nrApp = new Set(appGj.map((f) => f.porosia_nr).filter(Boolean));
@@ -4936,7 +4973,7 @@ async function paneli() {
     const appReg = appGj.filter((f) => f.statusi === 'regjistruar' && f.kanali !== 'online');
     const kartePike = (emri, sh, pg, ap) => { const cash = sum(pg.filter((p) => p.lloji === 'PGH01' && p.grupi === 'Cash'), (x) => +x.shuma), tjera = sum(pg.filter((p) => p.lloji === 'PGH01' && p.grupi !== 'Cash'), (x) => +x.shuma);
       return karte(esc(emri), eur(sum(sh) + sum(ap)) + ' €', `${sh.length + ap.length} shitje · arkëtuar: cash ${eur(cash)} €, kartë/bankë/online ${eur(tjera)} €`
-        + (ap.length ? `<br><span class="zbehte" title="Shitjet e aplikacionit janë në Pro-Data porosi (PSV) derisa të bëhen shitje me kupon">Pro-Data ${eur(sum(sh))} € · aplikacioni ${eur(sum(ap))} €</span>` : '')); };
+        + (ap.length ? `<br><span class="zbehte" title="Shitjet e aplikacionit janë në Pro-Data porosi (PSV) derisa të bëhen shitje me kupon">Pro-Data ${eur(sum(sh))} € · aplikacioni ${eur(sum(ap))} €${pgNdarja(ap) ? ' (' + pgNdarja(ap) + ')' : ''}</span>` : '')); };
     $('p-pikat').innerHTML = (zgjedhur || pikat).map((p) => kartePike(p.emri, (shPD || []).filter((x) => iPerket(p, x.databaza, x.magazina)), (pag || []).filter((x) => iPerket(p, x.databaza, x.magazina)), appReg.filter((f) => iPerket(p, DB1, f.magazina)))).join('')
       + (zgjedhur ? '' : kartePike('Të tjera (depo, online, wholesale…)', (shPD || []).filter((x) => !brenda(x)), (pag || []).filter((x) => !brenda(x)), appReg.filter((f) => !pikat.some((p) => iPerket(p, DB1, f.magazina)))));
   }
@@ -4948,7 +4985,8 @@ async function paneli() {
   const online = s.filter((x) => x.txn === 'SHE01' || x.magazina === '005'), vendore = s.filter((x) => !(x.txn === 'SHE01' || x.magazina === '005'));
   $('p-shitjet').innerHTML = karte('Shitje vendore (Pro-Data)', eur(sum(vendore)) + ' €', vendore.length + ' fatura')
     + karte('Shitje online / export (Pro-Data)', eur(sum(online)) + ' €', online.length + ' fatura')
-    + karte('Faturat nga aplikacioni', eur(sum(appP.filter((f) => f.statusi === 'regjistruar'))) + ' €', `${appP.filter((f) => f.statusi === 'regjistruar').length} regjistruara · ${appP.filter((f) => f.statusi === 'ne_arke').length} në arkë`)
+    + karte('Faturat nga aplikacioni', eur(sum(appP.filter((f) => f.statusi === 'regjistruar'))) + ' €', `${appP.filter((f) => f.statusi === 'regjistruar').length} regjistruara · ${appP.filter((f) => f.statusi === 'ne_arke').length} në arkë`
+      + (pgNdarja(appP.filter((f) => f.statusi === 'regjistruar')) ? '<br>' + pgNdarja(appP.filter((f) => f.statusi === 'regjistruar')) : ''))
     + karte('Totali i shitjeve', eur(sum(s) + sum(appP.filter((f) => f.statusi === 'regjistruar'))) + ' €', `Pro-Data ${eur(sum(s))} € + aplikacioni ${eur(sum(appP.filter((f) => f.statusi === 'regjistruar')))} €`);
   const hyr = (pag || []).filter((p) => p.lloji === 'PGH01');
   const grupet = {}; for (const p of hyr) { grupet[p.grupi] = grupet[p.grupi] || { s: 0, n: 0, m: {} }; grupet[p.grupi].s += +p.shuma; grupet[p.grupi].n += p.nr; grupet[p.grupi].m[p.menyra] = (grupet[p.grupi].m[p.menyra] || 0) + +p.shuma; }
@@ -4984,12 +5022,12 @@ NGARKUESIT.shitjet = async () => {
   const fillim = new Date(new Date(prej + 'T00:00:00Z').getTime() - 3 * 3600e3).toISOString();
   await ngarkoPikat();
   const mags = depMagazinat();
-  let qApp = sb.from('app_faturat').select('nr, krijuar, shitesja_emri, klienti_emri, totali, statusi, porosia_nr').gte('krijuar', fillim);
+  let qApp = sb.from('app_faturat').select('nr, krijuar, shitesja_emri, klienti_emri, totali, statusi, porosia_nr, menyra_pagese, kanali').gte('krijuar', fillim);
   let qPd = sb.from('prodata_shitjet').select('*').gte('data', prej + 'T00:00:00+02:00').lte('data', deri + 'T23:59:59+02:00');
   if (mags) { qApp = qApp.in('magazina', mags); qPd = qPd.in('magazina', mags); }
   const [{ data: app }, { data: pd }] = await Promise.all([qApp.order('krijuar', { ascending: false }).limit(300), qPd.order('data', { ascending: false }).limit(500)]);
-  $('sl-app').innerHTML = (app || []).filter((f) => ditaKS(f.krijuar) <= deri).map((f) => `<tr><td>${f.nr}</td><td>${oraKS(f.krijuar)}</td><td>${esc(f.shitesja_emri || '')}</td><td>${esc(f.klienti_emri || 'Qytetar')}</td><td class="num">${eur(f.totali)}</td><td>${shenje(f.statusi)}</td><td>${esc(f.porosia_nr || '')}</td>
-    <td style="white-space:nowrap">${f.statusi === 'anuluar' ? '' : `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="80" title="Faturë e vogël te XP-80C">🧾</button> <button class="dyte sl-pr" data-nr="${f.nr}" data-f="a4" title="Faturë A4 te HP">📄</button>`}</td></tr>`).join('') || '<tr><td colspan="8" class="zbehte">Asnjë</td></tr>';
+  $('sl-app').innerHTML = (app || []).filter((f) => ditaKS(f.krijuar) <= deri).map((f) => `<tr><td>${f.nr}</td><td>${oraKS(f.krijuar)}</td><td>${esc(f.shitesja_emri || '')}</td><td>${esc(f.klienti_emri || 'Qytetar')}</td><td class="num">${eur(f.totali)}</td><td>${esc(pgEmri(f.menyra_pagese, f.kanali) || '—')}</td><td>${shenje(f.statusi)}</td><td>${esc(f.porosia_nr || '')}</td>
+    <td style="white-space:nowrap">${f.statusi === 'anuluar' ? '' : `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="80" title="Faturë e vogël te XP-80C">🧾</button> <button class="dyte sl-pr" data-nr="${f.nr}" data-f="a4" title="Faturë A4 te HP">📄</button>`}</td></tr>`).join('') || '<tr><td colspan="9" class="zbehte">Asnjë</td></tr>';
   document.querySelectorAll('#sl-app .sl-pr').forEach((b) => b.onclick = () => printoFaturenArka(+b.dataset.nr, b.dataset.f, 'arka-' + b.dataset.f));
   const emriPikes = (x) => { const p = pikat.find((p) => iPerket(p, x.databaza, x.magazina)); return p ? p.emri : `${x.magazina}${x.databaza && x.databaza !== DB1 ? ' (' + x.databaza + ')' : ''}`; };
   $('sl-pd').innerHTML = (pd || []).map((x) => `<tr><td>${dataKS(new Date(x.data))}</td><td>${esc(x.nr)}</td><td>${esc(x.txn || '')}</td><td>${esc(emriPikes(x))}</td><td>${esc(x.agjenti || '')}</td><td>${esc(x.menyra_pagese || '')}</td><td class="num">${eur(x.totali)}</td></tr>`).join('') || '<tr><td colspan="7" class="zbehte">Asnjë</td></tr>';
