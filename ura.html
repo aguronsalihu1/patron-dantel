@@ -435,6 +435,7 @@
         <input id="sh-artikulli" placeholder="skano barkodin ose shkruaj…" autocomplete="off" style="width:min(420px, 88vw)">
       </label>
       <button class="kryesor btn-skano" type="button" data-per="sh-artikulli">📷 Skano</button>
+      <button class="dyte btn-pakod" type="button" id="sh-pakod" title="Produkti s'është në sistem: shite me çmim + përshkrim, regjistrohet më vonë">⚡ Pa kod</button>
       <div class="lista" id="sh-artikulli-lista" hidden></div>
     </div>
     <div class="tabela"><table class="sh-tab"><thead><tr><th>Produkti</th><th class="num">Çmimi €</th><th class="num">Sasia</th><th class="num">Pas zbritjes €</th><th class="num">Vlera €</th><th></th></tr></thead><tbody id="sh-rreshtat"></tbody></table></div>
@@ -514,6 +515,7 @@
       <label>Shto material (kodi, barkodi ose emri) <input id="onl-kerko" placeholder="kërko ose skano…" autocomplete="off" style="width:min(420px, 72vw)"></label>
       <button class="kryesor btn-skano" type="button" data-per="onl-kerko">📷 Skano</button>
       <button class="dyte" type="button" id="onl-dantella">➕ Material me dantella të gjata</button>
+      <button class="dyte btn-pakod" type="button" id="onl-pakod" title="Produkti s'është në sistem: shite me çmim + përshkrim, regjistrohet më vonë">⚡ Pa kod</button>
       <div class="lista" id="onl-lista" hidden></div>
     </div>
     <div class="tabela"><table><thead><tr><th>Kodi</th><th>Materiali</th><th class="num" id="onl-cmimi-th">Çmimi për metër €</th><th class="num">Sasia</th><th class="num">Pas zbritjes €</th><th>Ngjyra / përshkrimi</th><th class="num">Vlera €</th><th></th></tr></thead><tbody id="onl-rreshtat"></tbody></table></div>
@@ -637,6 +639,14 @@
   </section>
 
   <!-- ===== S'E KEMI: produktet që klientët i kërkojnë, por mungojnë ===== -->
+  <!-- ===== ⚡ PRODUKTET PA KOD (067): shitur pa pritur, regjistrohen më vonë ===== -->
+  <section class="faqe" id="f-pakod">
+    <h2>⚡ Produktet e shitura pa kod</h2>
+    <p class="zbehte">Shitëset i shitën pa e regjistruar artikullin, që klienti të mos priste. Regjistroji këtu kur s'ka klientë: herën tjetër gjenden me skanim.</p>
+    <div class="rresht"><label>Shfaq <select id="pk-filtri"><option value="per_regjistrim">Për t'u regjistruar</option><option value="regjistruar">Të regjistruara</option><option value="anuluar">Të anuluara</option><option value="">Të gjitha</option></select></label></div>
+    <div class="karta" id="pk-lista"></div>
+  </section>
+
   <section class="faqe" id="f-mungesat">
     <h2>🔍 Klienti kërkoi, s'e kemi</h2>
     <div class="karte mn-forma">
@@ -1278,9 +1288,9 @@ const stokuHTML = (a) => (teGjithaMag()
 
 // ---------- Rolet dhe menytë ----------
 const MENYTE = {
-  admin: [['paneli', '📊 Paneli'], ['arka', '🧾 Arka'], ['shitjet', '🛒 Shitjet'], ['telposta', '📮 Tel-Post'], ['mungesat', "🔍 S'e kemi"], ['blerjet', '📦 Blerjet'], ['furnitoret', '🚚 Furnitorët'], ['depo', '🏭 Depo'], ['pagesat', '💶 Arka dhe pagesat'],
+  admin: [['paneli', '📊 Paneli'], ['arka', '🧾 Arka'], ['shitjet', '🛒 Shitjet'], ['telposta', '📮 Tel-Post'], ['mungesat', "🔍 S'e kemi"], ['pakod', '⚡ Pa kod'], ['blerjet', '📦 Blerjet'], ['furnitoret', '🚚 Furnitorët'], ['depo', '🏭 Depo'], ['pagesat', '💶 Arka dhe pagesat'],
           ['stafi', '👷 Burime njerëzore'], ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['gjej', '🔎 Gjej artikullin'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['shitje', '➕ Faturë'], ['regjistrim', '📝 Regjistrim'], ['transfer', '🔁 Transfer']],
-  depo: [['depo', '🏭 Depo'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat']],
+  depo: [['depo', '🏭 Depo'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['pakod', '⚡ Pa kod']],
   hr: [['stafi', '👷 Burime njerëzore']],   // përgjegjësi i burimeve njerëzore sheh vetëm këtë faqe (dhe s'ka qasje në të dhënat e Pro-Data-s)
   // Depo dhe Transferi (magazina të tjera) mbeten vetëm te Super Admini
   arka: [['arka', '🧾 Arka'], ['shitje', '➕ Faturë'], ['shitjet', '🛒 Shitjet'], ['tp_lista', '📮 Tel-Post'], ['blerjet', '📦 Blerjet'], ['pagesat', '💶 Arka dhe pagesat'], ['stafi', '👷 Burime njerëzore'],
@@ -1523,6 +1533,11 @@ function kerkimArtikujsh(inputId, listaId, kurZgjidhet, kurMungon, opsionet = {}
       d.innerHTML = `<span class="art-pa-foto">🆕</span><div><b>Nuk e gjen? Regjistroje shpejt</b><div class="zbehte">"${esc(q)}" krijohet në Pro-Data dhe shtohet te fatura</div></div>`;
       d.onclick = () => { radha++; lista.hidden = true; inp.value = ''; kurMungon(q); }; lista.appendChild(d);
     }
+    if (opsionet.paKod && !bz && !art.some((a) => a.barkodi === q || a.kodi === q)) {   // ⚡ shitja s'pret regjistrimin (067)
+      const d = document.createElement('div'); d.className = 'art-rresht art-ri';
+      d.innerHTML = `<span class="art-pa-foto">⚡</span><div><b>Shite si produkt pa kod</b><div class="zbehte">vetëm çmimi + përshkrimi · regjistrohet më vonë</div></div>`;
+      d.onclick = () => { radha++; lista.hidden = true; inp.value = ''; opsionet.paKod(/^[\w\-./]+$/.test(q) ? '' : q); }; lista.appendChild(d);
+    }
     lista.hidden = false;
     fotoArtikujsh(art.map((a) => a.prodata_id)).then((ft) => {   // fotot e vogla mbushen pasi lista është në ekran
       if (nr !== radha) return;
@@ -1599,7 +1614,10 @@ function shShtoArtikullin(a) {
   const i = sh.rreshtat.findIndex((r) => r.id === a.id);
   if (!(sh.rreshtat[i].cmimi > 0)) fokusoCmimin('sh-rreshtat', i);
 }
-kerkimArtikujsh('sh-artikulli', 'sh-artikulli-lista', shShtoArtikullin, (q) => regjistroShpejt(q, $('sh-magazina').value, shShtoArtikullin), { magazina: () => $('sh-magazina').value });
+const shShtoPaKod = (r) => { sh.rreshtat.push(r); shVizato(); };   // ⚡ çdo produkt pa kod = rresht më vete (s'bashkohen)
+kerkimArtikujsh('sh-artikulli', 'sh-artikulli-lista', shShtoArtikullin, (q) => regjistroShpejt(q, $('sh-magazina').value, shShtoArtikullin),
+  { magazina: () => $('sh-magazina').value, paKod: (q) => pkDialog(q, shShtoPaKod) });
+$('sh-pakod').onclick = () => pkDialog('', shShtoPaKod);
 function shKontrollo() {
   if (!sh.rreshtat.length) { alert('Shto të paktën një produkt.'); return false; }
   if (sh.rreshtat.some((r) => !(r.sasia > 0))) { alert('Çdo produkt duhet të ketë sasi më të madhe se 0.'); return false; }
@@ -1631,7 +1649,7 @@ function shTeDhenat(statusi) {
   return { menyra_pagese: pgzVlera('sh-pagesa'), shitesja_id: perdoruesi.id, shitesja_emri: profili.emri || null, kanali: 'fizik',   // kjo formë = gjithmonë shitje fizike, edhe kur e bën shitësja online (27.11.2026)
     magazina: $('sh-magazina').value, klienti_kodi: $('sh-klienti-kodi').value.trim(), klienti_emri: $('sh-klienti-emri').value.trim() || null,
     klienti_telefoni: $('sh-klienti-tel').value.trim() || null, posta_nr: $('sh-posta').value.trim() || null, shenim: $('sh-shenim').value.trim() || null,
-    rreshtat: sh.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, sasia: r.sasia, cmimi: Math.round(r.cmimi * 100) / 100, zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i] })),
+    rreshtat: sh.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, sasia: r.sasia, cmimi: Math.round(r.cmimi * 100) / 100, zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i], ...(r.pa_kod ? { pa_kod: true, njesia: r.njesia } : {}) })),
     nentotali: t.bruto, zbritja_totali_p: t.pT, totali: t.totali, statusi,
     derguar_ne_arke: statusi === 'ne_arke' ? new Date().toISOString() : null };
 }
@@ -1678,6 +1696,7 @@ $('sh-arka').onclick = async () => {
     const { data: f, error } = await sb.from('app_faturat').insert(shTeDhenat('ne_arke')).select('*').single();
     if (error) throw new Error(error.message);
     sh.fatura = f;
+    await pkRuaj(f, sh.rreshtat, 'fizik');
     shfaqBarkodin($('sh-barkodi'), f, true);
     $('sh-mesazh').className = 'mesazh';
     $('sh-barkodi').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1705,8 +1724,10 @@ $('sh-direkt').onclick = async () => {
   const btn = $('sh-direkt'), arka = $('sh-arka'); btn.disabled = arka.disabled = true;
   $('sh-pyetja').hidden = true; $('sh-barkodi').hidden = true;
   try {
+    const pkR = sh.rreshtat.filter((r) => r.pa_kod);
     const { data: f, error } = await sb.from('app_faturat').insert(shTeDhenat('ne_arke')).select('*').single();
     if (error) throw new Error(error.message);
+    await pkRuaj(f, pkR, 'fizik');
     shPastro();   // para mesazhit: shPastro e fsheh mesazhin
     const k = await regjistroFaturen(f, 'sh-mesazh');
     if (!k || k.statusi === 'kryer') shPyetFaturen(f);
@@ -1742,7 +1763,7 @@ async function regjistroFaturen(f, mesazhId) {
   const m = $(mesazhId); const celesi = `PD-F${f.nr}`;
   m.className = 'mesazh pritje'; m.innerHTML = '⏳ Po regjistrohet në Pro-Data…';
   await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi,
-    komenti: [`Fatura ${f.nr}`, f.menyra_pagese ? 'Pagesa: ' + pgPaEmoji(f.menyra_pagese, f.kanali) : null, f.shitesja_emri, f.klienti_emri, f.klienti_telefoni, f.posta_nr ? 'Posta ' + f.posta_nr : null, f.shenim].filter(Boolean).join(' · ').slice(0, 390),
+    komenti: [`Fatura ${f.nr}`, f.menyra_pagese ? 'Pagesa: ' + pgPaEmoji(f.menyra_pagese, f.kanali) : null, f.shitesja_emri, f.klienti_emri, f.klienti_telefoni, f.posta_nr ? 'Posta ' + f.posta_nr : null, ...pkKomenti(f), f.shenim].filter(Boolean).join(' · ').slice(0, 390),
     rreshtat: rreshtatProData(f) });
   await sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: perdoruesi.id, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi }).eq('id', f.id);
   const k = await prisKomanden(celesi);
@@ -2186,6 +2207,96 @@ function mgFormaRi(q) {
 // Emri + materiali/origjina + çmimi → artikulli krijohet në Pro-Data (ura e shkrimit, si "Artikull i ri") dhe shtohet te fatura.
 // Foto s'kërkohet këtu (shitja s'pret); sasia në stok është opsionale.
 let rsK = {};
+// ---------- ⚡ PRODUKT PA KOD (Aguroni, 27.11.2026; Supabase 067) ----------
+// Klienti s'pret regjistrimin: te fatura/Pro-Data shkon artikulli i përgjithshëm "Malli pa stoqe" PAKOD-M / PAKOD-COPE
+// (krijuar nga ura më 27.11.2026) me çmimin që shkruan shitësja; përshkrimi + foto shkojnë te lista ⚡ Pa kod për regjistrim më vonë.
+const PAKOD = { M: { id: 284354, kodi: 'PAKOD-M' }, 'Copë': { id: 284355, kodi: 'PAKOD-COPE' } };
+function pkDialog(pershkrimi, kurGati) {
+  let el = $('pk-dialog');
+  if (!el) { el = document.createElement('div'); el.id = 'pk-dialog'; el.className = 'pr-dialog-stil'; document.body.appendChild(el); }
+  el.hidden = false;
+  el.innerHTML = `<div class="pr-kuti" style="width:min(480px,100%)">
+    <div class="rresht" style="justify-content:space-between;margin:0"><h3 style="margin:0">⚡ Produkt pa kod</h3><button type="button" class="dyte pk-mbyll">Mbyll</button></div>
+    <p class="zbehte" style="margin:6px 0 10px">Shitja vazhdon menjëherë. Produkti shkon te lista <b>⚡ Pa kod</b> dhe regjistrohet saktë më vonë.</p>
+    <div class="tp-forma" style="margin-bottom:6px">
+      <label>Çfarë është? * <input id="pk-pershkrimi" maxlength="80" value="${esc(pershkrimi || '')}" placeholder="p.sh. dantellë e bardhë me lule" autocomplete="off"></label>
+      <label>Çmimi € * <input id="pk-cmimi" type="text" inputmode="decimal" autocomplete="off" placeholder="çmimi për 1 metër / 1 copë"></label>
+      <label>Sasia * <input id="pk-sasia" type="text" inputmode="decimal" autocomplete="off" value="1"></label>
+      <label>Njësia <select id="pk-njesia"><option value="M">M (metër)</option><option value="Copë">Copë</option></select></label>
+    </div>
+    <label class="foto-zona" for="pk-foto" style="padding:10px"><span class="ikona">📷</span><b id="pk-foto-t">Foto e produktit (opsionale, ndihmon depon)</b></label>
+    <input type="file" id="pk-foto" accept="image/*" capture="environment" class="fsheh">
+    <img id="pk-foto-img" alt="" hidden style="max-width:140px;border-radius:8px;margin-top:6px">
+    <div class="butona"><button class="kryesor" id="pk-shto">⚡ Shto te fatura</button></div></div>`;
+  let foto = null;
+  el.querySelector('.pk-mbyll').onclick = () => { el.hidden = true; };
+  $('pk-foto').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { foto = await zvogelo(f, 1280); } catch { foto = f; }
+    const img = $('pk-foto-img'); img.src = URL.createObjectURL(foto); img.hidden = false; $('pk-foto-t').textContent = '📷 Foto u shtua (prek për ta ndërruar)';
+  };
+  setTimeout(() => $(pershkrimi ? 'pk-cmimi' : 'pk-pershkrimi').focus(), 50);
+  $('pk-shto').onclick = () => {
+    const p = $('pk-pershkrimi').value.trim(), c = Number($('pk-cmimi').value.replace(',', '.')), s = Number($('pk-sasia').value.replace(',', '.')), nj = $('pk-njesia').value;
+    if (!p) return alert('Shkruaj çfarë është produkti (p.sh. dantellë e bardhë me lule).');
+    if (!(c > 0)) return alert('Shkruaj çmimin.');
+    if (!(s > 0)) return alert('Sasia duhet të jetë më e madhe se 0.');
+    el.hidden = true;
+    kurGati({ id: PAKOD[nj].id, kodi: PAKOD[nj].kodi, emri: 'Pa kod: ' + p, barkodi: '', njesia: nj, sasia: s, cmimi: Math.round(c * 100) / 100, pa_kod: { pershkrimi: p, njesia: nj, foto } });
+  };
+}
+// Pas krijimit të faturës: foto(t) + rreshtat te lista ⚡ Pa kod. Shitja s'ndalet nëse kjo dështon.
+async function pkRuaj(f, rreshtat, kanali) {
+  const pk = (rreshtat || []).filter((r) => r.pa_kod); if (!pk.length) return;
+  try {
+    const rows = [];
+    for (const r of pk) {
+      let foto = null;
+      if (r.pa_kod.foto) { try { [foto] = await ngarkoFotot([{ blob: r.pa_kod.foto }]); } catch {} }
+      rows.push({ shitesja_id: perdoruesi.id, shitesja_emri: profili.emri || null, kanali, magazina: f.magazina, fatura_id: f.id, fatura_nr: f.nr,
+        pershkrimi: r.pa_kod.pershkrimi, njesia: r.pa_kod.njesia, cmimi: r.cmimi, sasia: r.sasia, foto });
+    }
+    const { error } = await sb.from('produktet_pa_kod').insert(rows);
+    if (error) throw new Error(error.message);
+  } catch (e) { alert(`⚠️ Shitja u ruajt, por lista "⚡ Pa kod" jo: ${e.message}\nTregoji Super Admin-it numrin e faturës ${f.nr}.`); }
+}
+const pkKomenti = (f) => (f.rreshtat || []).filter((r) => r.pa_kod).map((r) => r.emri);   // te komenti i Pro-Data-s: arka e di çfarë u shit
+NGARKUESIT.pakod = async () => {
+  let q = sb.from('produktet_pa_kod').select('*').order('krijuar', { ascending: false }).limit(300);
+  if ($('pk-filtri').value) q = q.eq('statusi', $('pk-filtri').value);
+  const { data, error } = await q;
+  if (error) { $('pk-lista').innerHTML = `<p class="mesazh gabim" style="display:block">❌ ${esc(error.message)}</p>`; return; }
+  const url = new Map();
+  const fotot = (data || []).map((x) => x.foto).filter(Boolean);
+  if (fotot.length) { const { data: s } = await sb.storage.from('porosi-fotot').createSignedUrls(fotot, 3600); for (const x of s || []) if (x.signedUrl) url.set(x.path, x.signedUrl); }
+  const st = { per_regjistrim: '⏳ Për t\'u regjistruar', regjistruar: '✅ U regjistrua', anuluar: '✕ Anuluar' };
+  $('pk-lista').innerHTML = (data || []).map((x) => `<div class="karte" data-id="${x.id}">
+      <div style="display:flex;gap:10px">${x.foto && url.get(x.foto) ? `<img src="${esc(url.get(x.foto))}" alt="" class="pk-img" data-foto="${esc(x.foto)}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;cursor:zoom-in">` : '<div style="width:72px;height:72px;border-radius:8px;background:#f3eef4;display:grid;place-items:center">⚡</div>'}
+      <div style="flex:1"><b>${esc(x.pershkrimi)}</b><div>${eur(x.cmimi)} € × ${+x.sasia} ${esc(x.njesia)} = <b>${eur(x.cmimi * x.sasia)} €</b></div>
+      <div class="zbehte">${dataKS(new Date(x.krijuar))} ${oraKS(x.krijuar)} · ${esc(x.shitesja_emri || '')} · ${x.kanali === 'online' ? '🛒 online' : '🧾 fizike'} · fatura ${esc(x.fatura_nr || '—')}</div>
+      <div class="zbehte">${st[x.statusi] || esc(x.statusi)}${x.kodi ? ' · kodi <b>' + esc(x.kodi) + '</b>' : ''}${x.perfundoi_emri ? ' · ' + esc(x.perfundoi_emri) : ''}</div></div></div>
+      ${x.statusi === 'per_regjistrim' ? `<div class="butona"><button class="kryesor pk-regj">🆕 Regjistroje</button><button class="dyte pk-ekz">✔️ Ekziston / u krye</button><button class="rrezik pk-anul">✕</button></div>` : ''}</div>`).join('')
+    || '<p class="zbehte">Asnjë produkt këtu.</p>';
+  const gjej = (b) => (data || []).find((x) => x.id === b.closest('[data-id]').dataset.id);
+  const kryej = async (x, ndr) => {
+    const { error: e } = await sb.from('produktet_pa_kod').update({ ...ndr, perfundoi_emri: profili.emri || null, perfunduar: new Date().toISOString() }).eq('id', x.id);
+    if (e) alert('❌ ' + e.message); NGARKUESIT.pakod();
+  };
+  $('pk-lista').querySelectorAll('.pk-img').forEach((i) => i.onclick = () => shikoFotot([i.dataset.foto], 'porosi-fotot'));
+  $('pk-lista').querySelectorAll('.pk-regj').forEach((b) => b.onclick = () => {
+    const x = gjej(b);
+    regjistroShpejt(x.pershkrimi, x.magazina || PD_MAG, (a) => kryej(x, { statusi: 'regjistruar', artikulli_id: String(a.id), kodi: a.kodi }));
+    if ($('rs-cmimi')) $('rs-cmimi').value = eur(x.cmimi);
+    if ($('rs-njesia')) $('rs-njesia').value = x.njesia;
+  });
+  $('pk-lista').querySelectorAll('.pk-ekz').forEach((b) => b.onclick = () => {
+    const x = gjej(b), kodi = prompt(`"${x.pershkrimi}": cili është kodi i artikullit në Pro-Data? (opsional)`, '');
+    if (kodi === null) return;
+    kryej(x, { statusi: 'regjistruar', kodi: kodi.trim() || null });
+  });
+  $('pk-lista').querySelectorAll('.pk-anul').forEach((b) => b.onclick = () => { const x = gjej(b); if (confirm(`Ta heq "${x.pershkrimi}" nga lista? (shitja nuk prekët)`)) kryej(x, { statusi: 'anuluar' }); });
+};
+$('pk-filtri').onchange = () => NGARKUESIT.pakod();
 function regjistroShpejt(q, magazina, kurGati) {
   if (!mgLejuar()) return alert('Regjistrimi i mallit nuk është i lejuar për llogarinë tënde. Kërko nga Super Admin-i ta lejojë.');
   const ekod = /^[\w\-./]+$/.test(q) && !/\s/.test(q);
@@ -4651,7 +4762,10 @@ kerkimArtikujsh('onl-kerko', 'onl-lista', (a) => {
   onlVizato();
   const i = onl.rreshtat.findIndex((r) => r.id === a.id);
   if (!(onl.rreshtat[i].cmimi > 0)) fokusoCmimin('onl-rreshtat', i);
-});
+}, null, { paKod: (q) => pkDialog(q, onlShtoPaKod) });
+// ⚡ produkt pa kod: çmimi i shkruar = çmimi final (edhe për export), si te "Material me dantella të gjata"
+function onlShtoPaKod(r) { onl.rreshtat.push({ ...r, ngjyra: '', cmimiListe: r.cmimi }); onlVizato(); }
+$('onl-pakod').onclick = () => pkDialog('', onlShtoPaKod);
 // Artikulli i përgjithshëm në Pro-Data (ID 276088, Malli pa stoqe): çmimin për metër e shkruan shitësja te çdo shitje
 const KODI_DANTELLA = 'DANTELLA-GJATA';
 $('onl-dantella').onclick = async () => {
@@ -4731,7 +4845,7 @@ function onlTeDhenat() {
     shenim: $('onl-shenim').value.trim() || null, statusi: 'ne_arke', statusi_dergeses: 'regjistruar',
     pako_madhesia: $('onl-pako').value, pako_hapet: $('onl-hapet').checked, pako_thyhet: $('onl-thyhet').checked, pako_ndrrim: $('onl-ndrrim').checked,
     koment_brendshem: $('onl-koment-br').value.trim() || null,
-    rreshtat: onl.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, njesia: r.njesia, ngjyra: r.ngjyra || null, sasia: r.sasia, cmimi: Math.round(r.cmimi * 100) / 100, zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i] })),
+    rreshtat: onl.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, njesia: r.njesia, ngjyra: r.ngjyra || null, sasia: r.sasia, cmimi: Math.round(r.cmimi * 100) / 100, zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i], ...(r.pa_kod ? { pa_kod: true } : {}) })),
     nentotali: t.bruto, zbritja_totali_p: t.pT, totali: t.totali };
 }
 function onlPastro() {
@@ -4799,7 +4913,8 @@ $('onl-regjistro').onclick = async () => {
     onl.fatura = f;
     const celesi = `PD-F${f.nr}`;
     m.className = 'mesazh pritje'; m.textContent = '⏳ Po regjistrohet në Pro-Data…';
-    const komenti = [`Online ${f.nr}`, f.menyra_pagese ? 'Pagesa: ' + pgPaEmoji(f.menyra_pagese, 'online') : null, emriPlote(f), f.klienti_telefoni, [f.adresa, f.qyteti, f.shteti].filter(Boolean).join(', '), f.shenim, f.shitesja_emri && 'Shitësja: ' + f.shitesja_emri]
+    await pkRuaj(f, onl.rreshtat, 'online');
+    const komenti = [`Online ${f.nr}`, f.menyra_pagese ? 'Pagesa: ' + pgPaEmoji(f.menyra_pagese, 'online') : null, ...pkKomenti(f), emriPlote(f), f.klienti_telefoni, [f.adresa, f.qyteti, f.shteti].filter(Boolean).join(', '), f.shenim, f.shitesja_emri && 'Shitësja: ' + f.shitesja_emri]
       .filter(Boolean).join(' · ').slice(0, 390);
     await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi, eksport: f.eksport, komenti,
       rreshtat: rreshtatProData(f) });
