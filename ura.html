@@ -94,6 +94,15 @@
   .chips { display:flex; gap:8px; flex-wrap:wrap; }
   .chips button { border:1px solid var(--vije); background:#f4f2f5; border-radius:999px; padding:7px 12px; cursor:pointer; font-size:14px; font-weight:600; }
   .chips button.on { background:var(--kryesor); color:#fff; border-color:var(--kryesor); }
+  .gj-ngjyrat { display:grid; grid-template-columns:repeat(auto-fill, minmax(74px, 1fr)); gap:6px; margin:0 0 10px; }
+  .gj-ngjyrat button { display:flex; flex-direction:column; align-items:center; gap:3px; border:2px solid transparent; background:#f8f6f9; border-radius:10px; padding:6px 2px; cursor:pointer; font-size:12px; font-weight:600; }
+  .gj-ngjyrat button.on { border-color:var(--kryesor); background:#fff; }
+  .gj-ngjyrat i { width:26px; height:26px; border-radius:50%; border:1px solid #0003; display:block; }
+  .or-karte { display:flex; gap:10px; align-items:center; }
+  .or-karte img, .or-karte .or-pafoto { width:84px; height:84px; object-fit:cover; border-radius:8px; flex:none; background:#f3eef4; display:grid; place-items:center; cursor:zoom-in; }
+  .or-btn { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .or-btn button { flex:1; min-width:70px; padding:9px 6px; border-radius:8px; border:1px solid var(--vije); background:#f4f2f5; font-weight:700; cursor:pointer; }
+  .or-btn button.on { background:var(--kryesor); color:#fff; border-color:var(--kryesor); }
   .htab { font-size:14px; min-width:780px; } .htab td { white-space:nowrap; } .htab td.wrap { white-space:normal; min-width:180px; }
   .plus { color:var(--ok); font-weight:700; } .minus { color:var(--gabim); font-weight:700; }
   #dk-skaneri { position:fixed; inset:0; background:#000; z-index:50; display:none; flex-direction:column; }
@@ -640,6 +649,18 @@
 
   <!-- ===== S'E KEMI: produktet që klientët i kërkojnë, por mungojnë ===== -->
   <!-- ===== ⚡ PRODUKTET PA KOD (067): shitur pa pritur, regjistrohen më vonë ===== -->
+  <!-- ===== ORIGJINA (e përkohshme, vetëm Super Admini): cakto Turqi / Kinë / Indi për çdo kod; të gjitha ngjyrat lëvizin bashkë ===== -->
+  <section class="faqe" id="f-origjina">
+    <h2>🌍 Origjina e artikujve</h2>
+    <p class="zbehte">Për çdo kod shtyp nga vjen: <b>Turqi</b>, <b>Kinë</b> ose <b>Indi</b>. Lëvizin bashkë të gjitha ngjyrat e kodit (p.sh. 00160/4, 00160/28…), dhe te 🔎 Gjej artikullin dalin menjëherë në grupin e ri.</p>
+    <div class="chips" id="or-filtrat" style="margin:6px 0 8px">
+      <button type="button" data-f="pa_caktuar" class="on">⏳ Pa caktuar (Turqi ose Kinë)</button><button type="button" data-f="turqi">Turqi</button><button type="button" data-f="kine">Kinë</button><button type="button" data-f="indi">Indi</button><button type="button" data-f="">Të gjitha</button></div>
+    <input id="or-kerko" placeholder="kërko kodin ose emrin…" autocomplete="off" style="margin-bottom:8px">
+    <div class="zbehte" id="or-nr"></div>
+    <div class="karta" id="or-lista"></div>
+    <div class="butona" style="justify-content:center"><button class="dyte" type="button" id="or-me-shume" hidden>Shfaq më shumë</button></div>
+  </section>
+
   <section class="faqe" id="f-pakod">
     <h2>⚡ Produktet e shitura pa kod</h2>
     <p class="zbehte">Shitëset i shitën pa e regjistruar artikullin, që klienti të mos priste. Regjistroji këtu kur s'ka klientë: herën tjetër gjenden me skanim.</p>
@@ -710,6 +731,8 @@
       <button class="kryesor" type="button" id="gj-skano">📷 Skano</button></div>
     <div class="chips" id="gj-kategorite" style="margin:10px 0 8px"></div>
     <div class="chips gj-nen" id="gj-nengrupet" style="margin:0 0 8px;padding-left:10px;border-left:3px solid var(--kryesor)" hidden></div>
+    <div class="chips" style="margin:0 0 8px"><button type="button" id="gj-ngjyra-btn">🎨 Ngjyra: <b id="gj-ngjyra-emri">të gjitha</b> ▾</button></div>
+    <div class="gj-ngjyrat" id="gj-ngjyrat" hidden></div>
     <label style="flex-direction:row;align-items:center;gap:8px;margin-bottom:6px"><input type="checkbox" id="gj-vetem-foto" style="min-width:0;width:18px;height:18px;margin:0;padding:0"> Vetëm me foto</label>
     <div class="zbehte" id="gj-nr"></div>
     <div class="gj-grid" id="gj-lista"></div>
@@ -1290,7 +1313,7 @@ const stokuHTML = (a) => (teGjithaMag()
 // ---------- Rolet dhe menytë ----------
 const MENYTE = {
   admin: [['paneli', '📊 Paneli'], ['arka', '🧾 Arka'], ['shitjet', '🛒 Shitjet'], ['telposta', '📮 Tel-Post'], ['mungesat', "🔍 S'e kemi"], ['pakod', '⚡ Pa kod'], ['blerjet', '📦 Blerjet'], ['furnitoret', '🚚 Furnitorët'], ['depo', '🏭 Depo'], ['pagesat', '💶 Arka dhe pagesat'],
-          ['stafi', '👷 Burime njerëzore'], ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['gjej', '🔎 Gjej artikullin'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['shitje', '➕ Faturë'], ['regjistrim', '📝 Regjistrim'], ['transfer', '🔁 Transfer']],
+          ['stafi', '👷 Burime njerëzore'], ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['gjej', '🔎 Gjej artikullin'], ['origjina', '🌍 Origjina'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['shitje', '➕ Faturë'], ['regjistrim', '📝 Regjistrim'], ['transfer', '🔁 Transfer']],
   depo: [['depo', '🏭 Depo'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['pakod', '⚡ Pa kod']],
   hr: [['stafi', '👷 Burime njerëzore']],   // përgjegjësi i burimeve njerëzore sheh vetëm këtë faqe (dhe s'ka qasje në të dhënat e Pro-Data-s)
   // Depo dhe Transferi (magazina të tjera) mbeten vetëm te Super Admini
@@ -3630,7 +3653,7 @@ async function gjKategoriteVizato() {
 }
 async function gjKerko(meShume = false) {
   const q = $('gj-kerko').value.trim(), el = $('gj-lista'), nr = ++gjNr, foto = $('gj-vetem-foto').checked;
-  const celes = JSON.stringify([q, gjKategoria, gjNengrupi, foto]), eRuajtur = meShume ? null : gjKesh.get(celes);
+  const celes = JSON.stringify([q, gjKategoria, gjNengrupi, foto, gjNgjyra]), eRuajtur = meShume ? null : gjKesh.get(celes);
   const lidhKartat = () => {
     el.querySelectorAll('[data-foto]').forEach((b) => b.onclick = () => shikoFototArtikullit(b.dataset.foto));
     el.querySelectorAll('.gj-shto').forEach((b) => b.onclick = () => gjShtoSasi(b.dataset.kodi));
@@ -3642,7 +3665,7 @@ async function gjKerko(meShume = false) {
     else { el.innerHTML = '<p class="zbehte" style="grid-column:1/-1">⏳ Po ngarkohen artikujt…</p>'; $('gj-me-shume').hidden = true; }
   }
   try {
-    const { data, error } = await sb.rpc('patron_artikujt_grupi', { p_kerko: q || null, p_grupi: gjKategoria, p_nengrupi: gjNengrupi, p_vetem_foto: foto, p_limit: GJ_FAQJA, p_offset: meShume ? gjNgarkuar : 0 });
+    const { data, error } = await sb.rpc('patron_artikujt_grupi', { p_kerko: q || null, p_grupi: gjKategoria, p_nengrupi: gjNengrupi, p_ngjyra: gjNgjyra, p_vetem_foto: foto, p_limit: GJ_FAQJA, p_offset: meShume ? gjNgarkuar : 0 });
     if (error) throw new Error(error.message);
     const url = await gjUrlVogla(data.map((a) => a.foto).filter(Boolean));
     if (nr !== gjNr) return;
@@ -3665,6 +3688,72 @@ async function gjKerko(meShume = false) {
 $('gj-kerko').onkeydown = (e) => { if (e.key === 'Enter') gjKerko(); };
 $('gj-vetem-foto').onchange = () => gjKerko();
 $('gj-me-shume').onclick = () => gjKerko(true);
+// Ngjyra (28.11.2026): numri pas "/" te kodi = lista e ngjyrave (tabela ngjyrat, 1 Bardhë … 31 Shampanjë)
+let gjNgjyra = null;
+async function gjNgjyratVizato() {
+  await bzNgarko();
+  const el = $('gj-ngjyrat');
+  el.innerHTML = [`<button type="button" data-nr="" class="${gjNgjyra == null ? 'on' : ''}"><i style="background:#fff;display:grid;place-items:center;font-style:normal">✕</i>Të gjitha</button>`,
+    ...(bzNgj || []).map((n) => `<button type="button" data-nr="${n.nr}" class="${n.nr === gjNgjyra ? 'on' : ''}"><i style="background:${bzMostra(n)}"></i>${n.nr} ${esc(n.emri)}</button>`)].join('');
+  el.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    gjNgjyra = b.dataset.nr ? +b.dataset.nr : null;
+    const n = (bzNgj || []).find((x) => x.nr === gjNgjyra);
+    $('gj-ngjyra-emri').textContent = n ? `${n.nr} ${n.emri}` : 'të gjitha';
+    $('gj-ngjyra-btn').classList.toggle('on', !!n);
+    el.hidden = true; gjKerko();
+  });
+}
+// ---------- 🌍 ORIGJINA (e përkohshme, Super Admini, 28.11.2026; tabela artikujt_origjina, migr. 070) ----------
+// Një kartë për çdo kod rrënjë (pa /ngjyrën): butoni Turqi / Kinë / Indi e lëviz me të gjitha ngjyrat; "↺" e kthen te rregulli automatik.
+const OR_EMRAT = { turqi: 'Turqi', kine: 'Kinë', indi: 'Indi', turqi_kine: 'Turqi ose Kinë' };
+let orFiltri = 'pa_caktuar', orNgarkuar = 0, orNr = 0;
+async function orNgarko(meShume = false) {
+  const nr = ++orNr, el = $('or-lista');
+  if (!meShume) { orNgarkuar = 0; el.innerHTML = '<p class="zbehte">⏳ Po ngarkohen kodet…</p>'; }
+  const { data, error } = await sb.rpc('origjina_lista', { p_filtri: orFiltri || null, p_kerko: $('or-kerko').value.trim() || null, p_limit: 30, p_offset: meShume ? orNgarkuar : 0 });
+  if (nr !== orNr) return;
+  if (error) { el.innerHTML = `<p class="mesazh gabim" style="display:block">❌ ${esc(error.message)}</p>`; return; }
+  const url = await gjUrlVogla(data.map((x) => x.foto).filter(Boolean));
+  if (nr !== orNr) return;
+  const html = data.map((x) => { const u = x.foto && url.get(x.foto);
+    return `<div class="karte or-karte" data-r="${esc(x.rrenja)}">
+      ${u ? `<img src="${esc(u)}" alt="" data-foto="${esc(x.foto)}" loading="lazy">` : '<div class="or-pafoto">📷</div>'}
+      <div style="flex:1;min-width:0"><b style="font-size:17px">${esc(x.rrenja)}</b> <span class="zbehte">· ${x.nr} ${x.nr == 1 ? 'ngjyrë' : 'ngjyra'}</span>
+        <div>${esc(x.emri || '')} · ${+x.cmimi > 0 ? eur(x.cmimi) + ' €' : 'pa çmim'}</div>
+        <div class="zbehte or-gjendja">${x.origjina ? '✅ Caktuar: <b>' + OR_EMRAT[x.origjina] + '</b>' : 'Automatikisht: ' + OR_EMRAT[x.grupi_auto]}</div>
+        <div class="or-btn">${['turqi', 'kine', 'indi'].map((o) => `<button type="button" data-o="${o}" class="${x.origjina === o ? 'on' : ''}">${OR_EMRAT[o]}</button>`).join('')}
+          ${x.origjina ? '<button type="button" data-o="" title="Ktheje te rregulli automatik" style="flex:0;min-width:44px">↺</button>' : ''}</div></div></div>`; }).join('');
+  if (meShume) el.insertAdjacentHTML('beforeend', html); else el.innerHTML = html || '<p class="zbehte">Asnjë kod këtu. 🎉</p>';
+  orNgarkuar += data.length;
+  const gjithsej = data.length ? +data[0].gjithsej : orNgarkuar;
+  $('or-nr').textContent = gjithsej ? `${orNgarkuar} nga ${gjithsej} kode${orFiltri === 'pa_caktuar' ? ' pa caktuar' : ''}` : '';
+  $('or-me-shume').hidden = orNgarkuar >= gjithsej;
+  el.querySelectorAll('img[data-foto]').forEach((i) => i.onclick = () => shikoFotot([i.dataset.foto], 'produktet-fotot'));
+  el.querySelectorAll('.or-btn button').forEach((b) => b.onclick = () => orCakto(b.closest('.or-karte'), b.dataset.o || null));
+}
+async function orCakto(k, origjina) {
+  const r = k.dataset.r; k.querySelectorAll('.or-btn button').forEach((b) => { b.disabled = true; });
+  const { error } = origjina
+    ? await sb.from('artikujt_origjina').upsert({ rrenja: r, origjina, caktuar_nga: perdoruesi.id, caktuar: new Date().toISOString() })
+    : await sb.from('artikujt_origjina').delete().eq('rrenja', r);
+  k.querySelectorAll('.or-btn button').forEach((b) => { b.disabled = false; });
+  if (error) return alert('Nuk u ruajt: ' + error.message);
+  gjKategorite = null; gjKesh.clear(); try { localStorage.removeItem('pd-gj-grupet'); } catch {}   // Gjej artikullin rillogarit grupet
+  k.querySelectorAll('.or-btn button[data-o]').forEach((b) => b.classList.toggle('on', !!origjina && b.dataset.o === origjina));
+  k.querySelector('.or-gjendja').innerHTML = origjina ? `✅ U lëviz te <b>${OR_EMRAT[origjina]}</b>` : '↺ U kthye te rregulli automatik';
+  if (orFiltri === 'pa_caktuar' && origjina) {   // del nga lista e të pacaktuarve: zbehet dhe hiqet pas pak
+    k.style.transition = 'opacity .4s'; k.style.opacity = '.35';
+    setTimeout(() => { k.remove(); orNgarkuar--; const m = $('or-nr').textContent.match(/nga (\d+)/); if (m) $('or-nr').textContent = `${orNgarkuar} nga ${+m[1] - 1} kode pa caktuar`; }, 700);
+  }
+}
+$('or-filtrat').querySelectorAll('button').forEach((b) => b.onclick = () => {
+  orFiltri = b.dataset.f; $('or-filtrat').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); orNgarko();
+});
+(() => { let t; $('or-kerko').oninput = () => { clearTimeout(t); t = setTimeout(() => orNgarko(), 300); }; })();
+$('or-me-shume').onclick = () => orNgarko(true);
+NGARKUESIT.origjina = async (ngaRealtime) => { if (!ngaRealtime) orNgarko(); };
+
+$('gj-ngjyra-btn').onclick = async () => { const el = $('gj-ngjyrat'); if (el.hidden) await gjNgjyratVizato(); el.hidden = !el.hidden; };
 $('gj-skano').onclick = () => dkSkaneri((kodi) => { $('gj-kerko').value = kodi; gjKerko(); });
 NGARKUESIT.gjej = async (ngaRealtime) => {
   if (ngaRealtime) return;
