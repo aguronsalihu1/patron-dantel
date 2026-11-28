@@ -276,6 +276,21 @@
   .gj-kodi { color:var(--zbehte); overflow-wrap:anywhere; margin:2px 0 6px; }
   .gj-fakt { overflow-wrap:anywhere; }
   .gj-fakt b { font-size:14px; }
+  /* një kod me shumë ngjyra (28.11.2026): e hapur zë gjithë rreshtin, ngjyrat poshtë */
+  .gj-karte .gj-ngjyrat-lista { display:none; }
+  .gj-karte.hapur { grid-column:1/-1; }
+  .gj-karte.hapur .gj-krye { display:grid; grid-template-columns:minmax(120px, min(50%, 260px)) 1fr; }
+  .gj-karte.hapur .gj-ngjyrat-lista { display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; padding:4px 10px 12px; border-top:1px solid var(--vije); }
+  .gj-ngj { border:1px solid var(--vije); border-radius:10px; overflow:hidden; background:#fff; font-size:12.5px; display:flex; flex-direction:column; }
+  .gj-ngj.jashte { opacity:.5; }
+  .gj-ngj.ekzakt { border:2px solid var(--kryesor); }
+  .gj-ngj-foto { display:block; width:100%; aspect-ratio:4/3; padding:0; border:0; border-radius:0; background:#f4f2f5; cursor:zoom-in; box-shadow:none; }
+  .gj-ngj-foto img { width:100%; height:100%; object-fit:cover; display:block; }
+  .gj-ngj-foto.pa { display:grid; place-items:center; cursor:default; font-size:22px; }
+  .gj-ngj-foto.pa i { width:46px; height:46px; border-radius:50%; border:1px solid #0003; display:block; }
+  .gj-ngj-tekst { padding:6px 8px 8px; display:flex; flex-direction:column; gap:2px; }
+  .gj-ngj-tekst .gj-shto { padding:5px; margin-top:4px; font-size:12px; }
+  .gj-rreth { display:inline-block; width:11px; height:11px; border-radius:50%; border:1px solid #0003; margin-right:4px; vertical-align:-1px; }
   .tl-porosi { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:10px; padding:11px 2px; border-top:1px solid var(--vije); }
   .tl-porosi b { overflow-wrap:anywhere; }
   .tl-porosi .tl-det { font-size:13px; color:var(--zbehte); line-height:1.4; overflow-wrap:anywhere; }
@@ -3653,7 +3668,7 @@ let gjNengrupi = null;
 async function gjKategoriteVizato() {
   if (!gjKategorite) { try { const z = JSON.parse(localStorage.getItem('pd-gj-grupet')); if (z && Date.now() - z.koha < 36e5) gjKategorite = z.lista; } catch {} }
   if (!gjKategorite) { const { data, error } = await sb.rpc('patron_grupet'); if (error) throw new Error(error.message); gjKategorite = data || []; try { localStorage.setItem('pd-gj-grupet', JSON.stringify({ koha: Date.now(), lista: gjKategorite })); } catch {} }
-  const shuma = (f) => gjKategorite.filter(f).reduce((s, k) => s + +k.nr, 0);
+  const shuma = (f) => gjKategorite.filter(f).reduce((s, k) => s + +(k.nr_kode ?? k.nr), 0);   // produkte (kode rrënjë), jo ngjyra
   const chip = (lloji, k, t, n, on) => `<button type="button" data-${lloji}="${esc(k || '')}" class="${on ? 'on' : ''}">${esc(t)} <span style="opacity:.7">${n}</span></button>`;
   $('gj-kategorite').innerHTML = [chip('g', null, 'Të gjitha', shuma(() => true), !gjKategoria),
     ...GJ_GRUPET.map(([k, t]) => [k, t, shuma((x) => x.grupi === k)]).filter(([, , n]) => n).map(([k, t, n]) => chip('g', k, t, n, k === gjKategoria))].join('');
@@ -3670,25 +3685,59 @@ async function gjKerko(meShume = false) {
   const lidhKartat = () => {
     el.querySelectorAll('[data-foto]').forEach((b) => b.onclick = () => shikoFototArtikullit(b.dataset.foto));
     el.querySelectorAll('.gj-shto').forEach((b) => b.onclick = () => gjShtoSasi(b.dataset.kodi));
+    el.querySelectorAll('.gj-ngj-hap').forEach((b) => b.onclick = () => {
+      const k = b.closest('.gj-karte'); k.classList.toggle('hapur');
+      b.innerHTML = b.innerHTML.replace(/[▾▴]/, k.classList.contains('hapur') ? '▴' : '▾');
+      if (k.classList.contains('hapur')) k.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
   };
-  const numri = (gjithsej) => { $('gj-nr').textContent = gjithsej ? `${gjNgarkuar} nga ${gjithsej} artikuj · me foto dalin të parët · kliko foton për ta hapur të madhe` : ''; $('gj-me-shume').hidden = gjNgarkuar >= gjithsej; };
+  const numri = (gjithsej) => { $('gj-nr').textContent = gjithsej ? `${gjNgarkuar} nga ${gjithsej} produkte · çdo kod me të gjitha ngjyrat e tij · me foto dalin të parët` : ''; $('gj-me-shume').hidden = gjNgarkuar >= gjithsej; };
   if (!meShume) {
     gjNgarkuar = 0;
     if (eRuajtur) { el.innerHTML = eRuajtur.html; lidhKartat(); gjNgarkuar = eRuajtur.n; numri(eRuajtur.gjithsej); }
     else { el.innerHTML = '<p class="zbehte" style="grid-column:1/-1">⏳ Po ngarkohen artikujt…</p>'; $('gj-me-shume').hidden = true; }
   }
   try {
-    const { data, error } = await sb.rpc('patron_artikujt_grupi', { p_kerko: q || null, p_grupi: gjKategoria, p_nengrupi: gjNengrupi, p_ngjyra: gjNgjyra, p_vetem_foto: foto, p_limit: GJ_FAQJA, p_offset: meShume ? gjNgarkuar : 0 });
+    // 28.11.2026: një kartë për çdo kod rrënjë (B-0000204), ngjyrat (/3, /4 …) poshtë me foton, sasinë dhe të shiturat e secilës (migr. 071)
+    const [{ data, error }] = await Promise.all([sb.rpc('patron_artikujt_rrenje', { p_kerko: q || null, p_grupi: gjKategoria, p_nengrupi: gjNengrupi, p_ngjyra: gjNgjyra, p_vetem_foto: foto, p_limit: GJ_FAQJA, p_offset: meShume ? gjNgarkuar : 0 }), bzNgarko()]);
     if (error) throw new Error(error.message);
-    const url = await gjUrlVogla(data.map((a) => a.foto).filter(Boolean));
+    const url = await gjUrlVogla([...new Set(data.flatMap((a) => [a.foto, ...(a.ngjyrat.length > 1 ? a.ngjyrat.map((c) => c.foto) : [])]).filter(Boolean))]);
     if (nr !== gjNr) return;
     const gjithsej = data.length ? +data[0].gjithsej : gjNgarkuar;
-    const html = data.map((a) => { const u = a.foto && url.get(a.foto), ekz = !!q && (a.barkodi === q || a.kodi === q);
-      return `<div class="gj-karte ${ekz ? 'ekzakt' : ''}">${u ? `<button class="gj-foto" type="button" data-foto="${esc(a.prodata_id)}" title="Hape të madhe"><img src="${esc(u)}" alt="${esc(a.emri || '')}" loading="lazy" decoding="async"></button>` : '<div class="gj-pafoto"><span>📷</span>Pa foto</div>'}
-        <div class="gj-info"><div class="gj-emri">${esc(a.emri || '')}</div><div class="gj-kodi">Kodi <b>${esc(a.kodi || '')}</b>${a.barkodi && a.barkodi !== a.kodi ? '<br>Barkodi ' + esc(a.barkodi) : ''}<br>${+a.cmimi > 0 ? eur(a.cmimi) + ' €' : 'Pa çmim'}</div>
-          <div class="gj-fakt">📍 Patron Dantel</div><div class="gj-fakt">📦 Sasia: <b>${gjSasi(a.sasia, a.njesia)}</b></div>
-          <div class="gj-fakt" title="Nga 1.1.2026">🛒 Të shitura: <b>${gjSasi(a.shitur, a.njesia)}</b></div>
-          ${mgLejuar() ? `<button class="dyte gj-shto" type="button" data-kodi="${esc(a.kodi || '')}" style="width:100%;margin-top:6px">➕ Shto sasi</button>` : ''}</div></div>`; }).join('');
+    const qL = q.toLowerCase(), ngjE = (n) => (bzNgj || []).find((x) => x.nr === n);
+    const cmimet = (a) => (+a.cmimi_min > 0 ? (+a.cmimi_max > +a.cmimi_min ? `${eur(a.cmimi_min)} – ${eur(a.cmimi_max)} €` : eur(a.cmimi_min) + ' €') : 'Pa çmim');
+    const shto = (kodi, tekst) => (mgLejuar() ? `<button class="dyte gj-shto" type="button" data-kodi="${esc(kodi || '')}" style="width:100%;margin-top:6px">${tekst}</button>` : '');
+    const fotoKryesore = (a, u) => (u ? `<button class="gj-foto" type="button" data-foto="${esc(a.foto_prodata_id)}" title="Hape të madhe"><img src="${esc(u)}" alt="${esc(a.emri || '')}" loading="lazy" decoding="async"></button>` : '<div class="gj-pafoto"><span>📷</span>Pa foto</div>');
+    const pllaka = (a, c) => {   // një ngjyrë e kodit
+      const u = c.foto && url.get(c.foto), n = ngjE(c.ngjyra), pjesa = c.kodi.startsWith(a.rrenja) ? c.kodi.slice(a.rrenja.length) || c.kodi : c.kodi;
+      const ekzC = !!q && (String(c.kodi).toLowerCase() === qL || String(c.barkodi || '').toLowerCase() === qL);
+      return `<div class="gj-ngj ${c.perputhet ? '' : 'jashte'} ${ekzC ? 'ekzakt' : ''}">
+        ${u ? `<button class="gj-ngj-foto" type="button" data-foto="${esc(c.prodata_id)}" title="Hape të madhe"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></button>`
+            : `<div class="gj-ngj-foto pa">${n ? `<i style="background:${bzMostra(n)}"></i>` : '📷'}</div>`}
+        <div class="gj-ngj-tekst"><b>${n ? `<i class="gj-rreth" style="background:${bzMostra(n)}"></i>` : ''}${esc(pjesa)}${n ? ' ' + esc(n.emri) : ''}</b>
+          <span>📦 <b>${gjSasi(c.sasia, c.njesia)}</b></span><span title="Nga 1.1.2026">🛒 ${gjSasi(c.shitur, c.njesia)}</span>
+          ${mgLejuar() ? `<button class="dyte gj-shto" type="button" data-kodi="${esc(c.kodi)}">➕ Shto sasi</button>` : ''}</div></div>`;
+    };
+    const html = data.map((a) => {
+      const u = a.foto && url.get(a.foto), ng = a.ngjyrat;
+      if (ng.length === 1) {   // kod pa ngjyra të tjera: si më parë
+        const c = ng[0], ekz = !!q && (String(c.kodi).toLowerCase() === qL || String(c.barkodi || '').toLowerCase() === qL);
+        return `<div class="gj-karte ${ekz ? 'ekzakt' : ''}">${fotoKryesore(a, u)}
+          <div class="gj-info"><div class="gj-emri">${esc(a.emri || '')}</div><div class="gj-kodi">Kodi <b>${esc(c.kodi || '')}</b>${c.barkodi && c.barkodi !== c.kodi ? '<br>Barkodi ' + esc(c.barkodi) : ''}<br>${cmimet(a)}</div>
+            <div class="gj-fakt">📍 Patron Dantel</div><div class="gj-fakt">📦 Sasia: <b>${gjSasi(c.sasia, c.njesia)}</b></div>
+            <div class="gj-fakt" title="Nga 1.1.2026">🛒 Të shitura: <b>${gjSasi(c.shitur, c.njesia)}</b></div>${shto(c.kodi, '➕ Shto sasi')}</div></div>`;
+      }
+      const ekz = !!q && (a.rrenja.toLowerCase() === qL || ng.some((c) => String(c.kodi).toLowerCase() === qL || String(c.barkodi || '').toLowerCase() === qL));
+      const hap = ekz || data.length <= 3 || gjNgjyra != null;   // kërkim i saktë / pak rezultate / ngjyrë e zgjedhur: ngjyrat dalin të hapura
+      const sipasNgjyres = gjNgjyra != null ? ng.filter((c) => c.perputhet).length : 0;
+      return `<div class="gj-karte gj-shume ${hap ? 'hapur' : ''} ${ekz ? 'ekzakt' : ''}">
+        <div class="gj-krye">${fotoKryesore(a, u)}
+          <div class="gj-info"><div class="gj-emri">${esc(a.emri || '')}</div><div class="gj-kodi">Kodi <b>${esc(a.rrenja)}</b><br>${cmimet(a)}</div>
+            <div class="gj-fakt">📍 Patron Dantel</div><div class="gj-fakt">📦 Gjithsej: <b>${gjSasi(a.sasia, a.njesia)}</b></div>
+            <div class="gj-fakt" title="Nga 1.1.2026">🛒 Të shitura: <b>${gjSasi(a.shitur, a.njesia)}</b></div>
+            <button class="dyte gj-ngj-hap" type="button" style="width:100%;margin-top:6px">🎨 ${ng.length} ngjyra${sipasNgjyres ? ` (${sipasNgjyres} e zgjedhur)` : ''} ${hap ? '▴' : '▾'}</button></div></div>
+        <div class="gj-ngjyrat-lista">${ng.map((c) => pllaka(a, c)).join('')}</div></div>`;
+    }).join('');
     const htmlPare = html || `<p class="zbehte" style="grid-column:1/-1">${q ? 'Asnjë artikull i Patron Dantelit me këtë kod ose emër.' : 'Asnjë artikull për këtë zgjedhje.'}</p>`;
     if (meShume) el.insertAdjacentHTML('beforeend', html);
     else if (!eRuajtur || eRuajtur.html !== htmlPare) el.innerHTML = htmlPare;   // s'ka ndryshuar: fotot mbeten në ekran pa u rivizatuar
