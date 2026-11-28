@@ -1563,9 +1563,11 @@ async function dergoKomande(lloji, celesi, payload) {
   const { error } = await sb.from('prodata_komandat').insert({ lloji, celesi_unik: celesi, payload, krijuar_nga: perdoruesi.id });
   if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message);
 }
+// 28.11.2026: ura zgjohet menjëherë (Realtime) dhe e kryen zakonisht për < 1 s, prandaj në 30 s e para pyesim çdo 300 ms, pastaj çdo 2 s.
 async function prisKomanden(celesi, sekonda = 240) {
-  for (let i = 0; i < sekonda / 2; i++) {
-    await new Promise((r) => setTimeout(r, 2000));
+  const fillimi = Date.now();
+  while (Date.now() - fillimi < sekonda * 1000) {
+    await new Promise((r) => setTimeout(r, Date.now() - fillimi < 30000 ? 300 : 2000));
     const { data: k } = await sb.from('prodata_komandat').select('statusi, rezultati, gabimi').eq('celesi_unik', celesi).maybeSingle();
     if (k && (k.statusi === 'kryer' || k.statusi === 'gabim')) return k;
   }
@@ -1727,9 +1729,10 @@ $('sh-direkt').onclick = async () => {
     const pkR = sh.rreshtat.filter((r) => r.pa_kod);
     const { data: f, error } = await sb.from('app_faturat').insert(shTeDhenat('ne_arke')).select('*').single();
     if (error) throw new Error(error.message);
-    await pkRuaj(f, pkR, 'fizik');
+    const pkP = pkRuaj(f, pkR, 'fizik');   // lista "Pa kod" (me foto) ruhet njëkohësisht me regjistrimin, jo para tij
     shPastro();   // para mesazhit: shPastro e fsheh mesazhin
     const k = await regjistroFaturen(f, 'sh-mesazh');
+    await pkP;
     if (!k || k.statusi === 'kryer') shPyetFaturen(f);
   } catch (e) { $('sh-mesazh').className = 'mesazh gabim'; $('sh-mesazh').textContent = '❌ ' + e.message; }
   btn.disabled = arka.disabled = false;
@@ -1765,10 +1768,12 @@ async function regjistroFaturen(f, mesazhId) {
   await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi,
     komenti: [`Fatura ${f.nr}`, f.menyra_pagese ? 'Pagesa: ' + pgPaEmoji(f.menyra_pagese, f.kanali) : null, f.shitesja_emri, f.klienti_emri, f.klienti_telefoni, f.posta_nr ? 'Posta ' + f.posta_nr : null, ...pkKomenti(f), f.shenim].filter(Boolean).join(' · ').slice(0, 390),
     rreshtat: rreshtatProData(f) });
-  await sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: perdoruesi.id, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi }).eq('id', f.id);
-  const k = await prisKomanden(celesi);
+  // shënimi "regjistruar" dhe pritja e urës bëhen njëkohësisht (28.11.2026), jo njëra pas tjetrës
+  const [, k] = await Promise.all([
+    sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: perdoruesi.id, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi }).eq('id', f.id),
+    prisKomanden(celesi)]);
   if (k && k.statusi === 'kryer') {
-    await sb.from('app_faturat').update({ porosia_nr: k.rezultati.prodata_nr }).eq('id', f.id);
+    sb.from('app_faturat').update({ porosia_nr: k.rezultati.prodata_nr }).eq('id', f.id).then(() => {});   // nuk e presim: mesazhi del menjëherë
     m.className = 'mesazh ok'; m.innerHTML = `✅ Fatura ${f.nr} u regjistrua në Pro-Data si porosi <b style="font-size:18px">${esc(k.rezultati.prodata_nr)}</b>.<br>
       Në Pro-Data: hap porosinë, ktheje në shitje dhe shtyp kuponin fiskal.`;
   } else if (k) { m.className = 'mesazh gabim'; m.innerHTML = '❌ Pro-Data nuk e pranoi: ' + esc(k.gabimi); }
@@ -4913,13 +4918,14 @@ $('onl-regjistro').onclick = async () => {
     onl.fatura = f;
     const celesi = `PD-F${f.nr}`;
     m.className = 'mesazh pritje'; m.textContent = '⏳ Po regjistrohet në Pro-Data…';
-    await pkRuaj(f, onl.rreshtat, 'online');
+    const pkP = pkRuaj(f, onl.rreshtat, 'online');   // njëkohësisht me regjistrimin (28.11.2026)
     const komenti = [`Online ${f.nr}`, f.menyra_pagese ? 'Pagesa: ' + pgPaEmoji(f.menyra_pagese, 'online') : null, ...pkKomenti(f), emriPlote(f), f.klienti_telefoni, [f.adresa, f.qyteti, f.shteti].filter(Boolean).join(', '), f.shenim, f.shitesja_emri && 'Shitësja: ' + f.shitesja_emri]
       .filter(Boolean).join(' · ').slice(0, 390);
     await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi, eksport: f.eksport, komenti,
       rreshtat: rreshtatProData(f) });
-    await sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: perdoruesi.id, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi }).eq('id', f.id);
-    const k = await prisKomanden(celesi);
+    const [, k] = await Promise.all([
+      sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: perdoruesi.id, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi }).eq('id', f.id),
+      prisKomanden(celesi), pkP]);
     if (k && k.statusi === 'kryer') {
       await sb.from('app_faturat').update({ porosia_nr: k.rezultati.prodata_nr }).eq('id', f.id);
       const fP = { ...f, porosia_nr: k.rezultati.prodata_nr };
