@@ -709,6 +709,7 @@
       <input id="gj-kerko" placeholder="kodi ose emri…" autocomplete="off" aria-label="Kërko artikull sipas barkodit, kodit ose emrit">
       <button class="kryesor" type="button" id="gj-skano">📷 Skano</button></div>
     <div class="chips" id="gj-kategorite" style="margin:10px 0 8px"></div>
+    <div class="chips gj-nen" id="gj-nengrupet" style="margin:0 0 8px;padding-left:10px;border-left:3px solid var(--kryesor)" hidden></div>
     <label style="flex-direction:row;align-items:center;gap:8px;margin-bottom:6px"><input type="checkbox" id="gj-vetem-foto" style="min-width:0;width:18px;height:18px;margin:0;padding:0"> Vetëm me foto</label>
     <div class="zbehte" id="gj-nr"></div>
     <div class="gj-grid" id="gj-lista"></div>
@@ -1980,7 +1981,7 @@ let fotoKeshKohe;
 const fotoKeshRuaj = () => { clearTimeout(fotoKeshKohe); fotoKeshKohe = setTimeout(() => { try { localStorage.setItem('pd-foto-url', JSON.stringify([...fotoKesh].slice(-3000).map(([k, v]) => [k, v.url, v.deri]))); } catch {} }, 800); };
 function fotoKeshPastro() {
   fotoKesh.clear(); clearTimeout(fotoKeshKohe);
-  try { localStorage.removeItem('pd-foto-url'); localStorage.removeItem('pd-gj-kat'); } catch {}
+  try { localStorage.removeItem('pd-foto-url'); localStorage.removeItem('pd-gj-kat'); localStorage.removeItem('pd-gj-grupet'); } catch {}
   if (window.caches) caches.keys().then((kk) => kk.filter((k) => k.startsWith('pd-foto')).forEach((k) => caches.delete(k))).catch(() => {});
 }
 async function urlFotosh(bucket, rruget) {   // → Map(rruga → url); pyet serverin vetëm për ato që s'janë në pajisje
@@ -3608,16 +3609,28 @@ async function gjShtoSasi(kodi) {   // nga galeria direkt te forma "Shto sasi" e
   const b = document.querySelector('#mg-rezultati .mg-karte.ekziston .mg-shto');
   if (b) { b.click(); $('mg-forma').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
+// Grupet (Aguroni, 28.11.2026; rregullat te supabase/069): origjina nga kodi; kodet e vjetra: > 99 € = Indi, deri 99 € = Turqi ose Kinë, A- = Kinë
+const GJ_GRUPET = [['bazike', '🧵 Materiale bazike'], ['turqi', 'Turqi'], ['kine', 'Kinë'], ['indi', 'Indi'],
+  ['turqi_kine', 'Turqi ose Kinë (kode të vjetra)'], ['copa', '✂️ Copa'], ['tjera', 'Të tjera']];
+const GJ_NENGRUPET = ['Dantella', 'Tyl & rrjeta', 'Aksesorë', 'Fustane', 'Saten', 'Tyl', 'Knit', 'Organtin', 'Zhorzhet & krep', 'Gomë', 'Bisera', 'Astar', 'Të tjera'];
+let gjNengrupi = null;
 async function gjKategoriteVizato() {
-  if (!gjKategorite) { try { const z = JSON.parse(localStorage.getItem('pd-gj-kat')); if (z && Date.now() - z.koha < 36e5) gjKategorite = z.lista; } catch {} }
-  if (!gjKategorite) { const { data, error } = await sb.rpc('patron_kategorite'); if (error) throw new Error(error.message); gjKategorite = data || []; try { localStorage.setItem('pd-gj-kat', JSON.stringify({ koha: Date.now(), lista: gjKategorite })); } catch {} }
-  const tot = gjKategorite.reduce((s, k) => s + +k.nr, 0);
-  $('gj-kategorite').innerHTML = [[null, 'Të gjitha', tot], ...gjKategorite.map((k) => [k.kategoria, k.kategoria, k.nr])].map(([k, t, n]) => `<button type="button" data-k="${esc(k || '')}" class="${k === gjKategoria ? 'on' : ''}">${esc(t)} ${n}</button>`).join('');
-  $('gj-kategorite').querySelectorAll('button').forEach((b) => b.onclick = () => { gjKategoria = b.dataset.k || null; gjKategoriteVizato(); gjKerko(); });
+  if (!gjKategorite) { try { const z = JSON.parse(localStorage.getItem('pd-gj-grupet')); if (z && Date.now() - z.koha < 36e5) gjKategorite = z.lista; } catch {} }
+  if (!gjKategorite) { const { data, error } = await sb.rpc('patron_grupet'); if (error) throw new Error(error.message); gjKategorite = data || []; try { localStorage.setItem('pd-gj-grupet', JSON.stringify({ koha: Date.now(), lista: gjKategorite })); } catch {} }
+  const shuma = (f) => gjKategorite.filter(f).reduce((s, k) => s + +k.nr, 0);
+  const chip = (lloji, k, t, n, on) => `<button type="button" data-${lloji}="${esc(k || '')}" class="${on ? 'on' : ''}">${esc(t)} <span style="opacity:.7">${n}</span></button>`;
+  $('gj-kategorite').innerHTML = [chip('g', null, 'Të gjitha', shuma(() => true), !gjKategoria),
+    ...GJ_GRUPET.map(([k, t]) => [k, t, shuma((x) => x.grupi === k)]).filter(([, , n]) => n).map(([k, t, n]) => chip('g', k, t, n, k === gjKategoria))].join('');
+  const rendi = gjKategoria === 'bazike' ? ['Saten', 'Tyl', 'Knit', 'Organtin', 'Zhorzhet & krep', 'Gomë', 'Bisera', 'Astar', 'Dantella', 'Të tjera'] : GJ_NENGRUPET;
+  const nen = gjKategoria ? rendi.map((k) => [k, shuma((x) => x.grupi === gjKategoria && x.nengrupi === k)]).filter(([, n]) => n) : [];
+  $('gj-nengrupet').hidden = nen.length < 2;
+  $('gj-nengrupet').innerHTML = [chip('n', null, 'Të gjitha', shuma((x) => x.grupi === gjKategoria), !gjNengrupi), ...nen.map(([k, n]) => chip('n', k, k, n, k === gjNengrupi))].join('');
+  $('gj-kategorite').querySelectorAll('button').forEach((b) => b.onclick = () => { gjKategoria = b.dataset.g || null; gjNengrupi = null; gjKategoriteVizato(); gjKerko(); });
+  $('gj-nengrupet').querySelectorAll('button').forEach((b) => b.onclick = () => { gjNengrupi = b.dataset.n || null; gjKategoriteVizato(); gjKerko(); });
 }
 async function gjKerko(meShume = false) {
   const q = $('gj-kerko').value.trim(), el = $('gj-lista'), nr = ++gjNr, foto = $('gj-vetem-foto').checked;
-  const celes = JSON.stringify([q, gjKategoria, foto]), eRuajtur = meShume ? null : gjKesh.get(celes);
+  const celes = JSON.stringify([q, gjKategoria, gjNengrupi, foto]), eRuajtur = meShume ? null : gjKesh.get(celes);
   const lidhKartat = () => {
     el.querySelectorAll('[data-foto]').forEach((b) => b.onclick = () => shikoFototArtikullit(b.dataset.foto));
     el.querySelectorAll('.gj-shto').forEach((b) => b.onclick = () => gjShtoSasi(b.dataset.kodi));
@@ -3629,7 +3642,7 @@ async function gjKerko(meShume = false) {
     else { el.innerHTML = '<p class="zbehte" style="grid-column:1/-1">⏳ Po ngarkohen artikujt…</p>'; $('gj-me-shume').hidden = true; }
   }
   try {
-    const { data, error } = await sb.rpc('patron_artikujt_faqe', { p_kerko: q || null, p_kategoria: gjKategoria, p_vetem_foto: foto, p_limit: GJ_FAQJA, p_offset: meShume ? gjNgarkuar : 0 });
+    const { data, error } = await sb.rpc('patron_artikujt_grupi', { p_kerko: q || null, p_grupi: gjKategoria, p_nengrupi: gjNengrupi, p_vetem_foto: foto, p_limit: GJ_FAQJA, p_offset: meShume ? gjNgarkuar : 0 });
     if (error) throw new Error(error.message);
     const url = await gjUrlVogla(data.map((a) => a.foto).filter(Boolean));
     if (nr !== gjNr) return;
