@@ -1851,11 +1851,24 @@ function komentiPorosise(f) {
 // Deri atëherë Super Admini mund ta ndryshojë (ura zëvendëson rreshtat e porosisë, numri mbetet i njëjtë) ose ta anulojë
 // (ura e fshin porosinë, si stafi). Pas kuponit ura refuzon: korrigjohet vetëm në Pro-Data, me kthim / notë krediti.
 // Versioni i vjetër i faturës ruhet te app_faturat.historiku (072).
-const krLejohet = (f) => profili.roli === 'admin' && f.statusi === 'regjistruar' && !!f.porosia_nr && !!f.komanda_celesi;
-const krButonat = (f) => (krLejohet(f) ? `<button class="dyte kr-ndrysho" data-nr="${f.nr}" title="Ndrysho shitjen (edhe në Pro-Data)">✏️</button> <button class="rrezik kr-anulo" data-nr="${f.nr}" title="Anulo shitjen (fshihet porosia në Pro-Data)">🗑️</button>` : '');
+const krLejohet = (f) => profili.roli === 'admin' && f.statusi === 'regjistruar' && !!f.porosia_nr && !!f.komanda_celesi && !f.shitja_nr;
+// Porosia → shitje (073): ura e bën vetë çdo mbrëmje në 23:00; Super Admini mund ta bëjë menjëherë. Pas kësaj s'ka më ✏️ / 🗑️.
+async function krShitjeTani(nr, pas) {
+  const f = await krMerr(nr); if (!f) return;
+  if (!confirm(`Ta regjistroj shitjen nr. ${f.nr} (${eur(f.totali)} €) tani si SHITJE në Pro-Data?\n\nUlet stoku dhe hyn në libra${f.kanali === 'online' ? '' : ', bashkë me pagesën në arkë (' + (pgPaEmoji(f.menyra_pagese, f.kanali) || 'Cash') + ')'}.\nKuponi fiskal mbetet ai i arkës manuale. Pas kësaj shitja s'ndryshohet më këtu.`)) return;
+  const celesi = `PD-F${f.nr}-SH`;
+  try {
+    await dergoKomande('shitje_nga_porosia', celesi, { fatura_id: f.id, porosia_nr: f.porosia_nr, celesi_origjinal: f.komanda_celesi, burimi: 'butoni' });
+    const k = await prisKomanden(celesi, 90);
+    alert(k && k.statusi === 'kryer' ? `✅ U regjistrua si shitje: ${k.rezultati.prodata_nr}${k.rezultati.pagesa_nr ? ' + pagesa ' + k.rezultati.pagesa_nr : ''}.` : k ? '❌ ' + k.gabimi : '⚠️ Ura nuk u përgjigj. Komanda mbetet në radhë: shiko Administrimi → Komandat.');
+  } catch (e) { alert('❌ ' + e.message); }
+  if (pas) pas();
+}
+const krButonat = (f) => (krLejohet(f) ? `<button class="dyte kr-ndrysho" data-nr="${f.nr}" title="Ndrysho shitjen (edhe në Pro-Data)">✏️</button> <button class="rrezik kr-anulo" data-nr="${f.nr}" title="Anulo shitjen (fshihet porosia në Pro-Data)">🗑️</button> <button class="dyte kr-shitje" data-nr="${f.nr}" title="Regjistroje tani si shitje në Pro-Data (përndryshe në 23:00)">✅</button>` : '');
 function krLidh(el, pas) {
   el.querySelectorAll('.kr-ndrysho').forEach((b) => b.onclick = () => krNdrysho(+b.dataset.nr));
   el.querySelectorAll('.kr-anulo').forEach((b) => b.onclick = () => krAnulo(+b.dataset.nr, pas));
+  el.querySelectorAll('.kr-shitje').forEach((b) => b.onclick = () => krShitjeTani(+b.dataset.nr, pas));
 }
 async function krMerr(nr) {
   const { data: f, error } = await sb.from('app_faturat').select('*').eq('nr', nr).maybeSingle();
@@ -1950,7 +1963,8 @@ async function arkaHap(nr) {
       <div class="butona"><button class="rrezik" id="ar-anulo">Anulo faturën</button></div>`
       : (f.porosia_nr ? `<p>Pro-Data: porosia <b>${esc(f.porosia_nr)}</b></p>` : '') + (f.menyra_pagese ? `<p>Pagesa: <b>${esc(pgEmri(f.menyra_pagese, f.kanali))}</b></p>` : '')
         + (f.ndryshuar_koha ? `<p class="zbehte">✏️ Ndryshuar më ${esc(oraKS(f.ndryshuar_koha))}</p>` : '') + (f.anulimi_arsyeja ? `<p class="zbehte">🗑️ Anuluar: ${esc(f.anulimi_arsyeja)}</p>` : '')
-        + (krLejohet(f) ? `<div class="butona" id="ar-korrigjo"><button class="dyte kr-ndrysho" data-nr="${f.nr}">✏️ Ndrysho shitjen</button><button class="rrezik kr-anulo" data-nr="${f.nr}">🗑️ Anulo shitjen</button></div>` : '')}
+        + (f.shitja_nr ? `<p>Shitja në Pro-Data: <b>${esc(f.shitja_nr)}</b>${f.shitja_pagesa_nr ? ' · pagesa ' + esc(f.shitja_pagesa_nr) : ''}</p>` : '')
+        + (krLejohet(f) ? `<div class="butona" id="ar-korrigjo"><button class="dyte kr-ndrysho" data-nr="${f.nr}">✏️ Ndrysho shitjen</button><button class="rrezik kr-anulo" data-nr="${f.nr}">🗑️ Anulo shitjen</button><button class="dyte kr-shitje" data-nr="${f.nr}" title="Përndryshe ura e bën vetë sonte në 23:00">🧾 Bëje shitje tani</button></div>` : '')}
     <div class="mesazh" id="ar-mesazh"></div>
     <div class="butona"><button class="dyte" id="ar-print-80">🖨️ Printo faturën (e vogël)</button><button class="dyte" id="ar-print-a4">🖨️ Printo A4</button></div></div>`;
   $('ar-print-80').onclick = () => printoFaturenArka(f.nr, '80');
@@ -5444,11 +5458,11 @@ NGARKUESIT.shitjet = async () => {
   const fillim = new Date(new Date(prej + 'T00:00:00Z').getTime() - 3 * 3600e3).toISOString();
   await ngarkoPikat();
   const mags = depMagazinat();
-  let qApp = sb.from('app_faturat').select('nr, krijuar, shitesja_emri, klienti_emri, totali, statusi, porosia_nr, menyra_pagese, kanali, komanda_celesi, ndryshuar_koha, anulimi_arsyeja').gte('krijuar', fillim);
+  let qApp = sb.from('app_faturat').select('nr, krijuar, shitesja_emri, klienti_emri, totali, statusi, porosia_nr, menyra_pagese, kanali, komanda_celesi, ndryshuar_koha, anulimi_arsyeja, shitja_nr').gte('krijuar', fillim);
   let qPd = sb.from('prodata_shitjet').select('*').gte('data', prej + 'T00:00:00+02:00').lte('data', deri + 'T23:59:59+02:00');
   if (mags) { qApp = qApp.in('magazina', mags); qPd = qPd.in('magazina', mags); }
   const [{ data: app }, { data: pd }] = await Promise.all([qApp.order('krijuar', { ascending: false }).limit(300), qPd.order('data', { ascending: false }).limit(500)]);
-  $('sl-app').innerHTML = (app || []).filter((f) => ditaKS(f.krijuar) <= deri).map((f) => `<tr><td>${f.nr}</td><td>${oraKS(f.krijuar)}</td><td>${esc(f.shitesja_emri || '')}</td><td>${esc(f.klienti_emri || 'Qytetar')}</td><td class="num">${eur(f.totali)}</td><td>${esc(pgEmri(f.menyra_pagese, f.kanali) || '—')}</td><td>${shenje(f.statusi)}${f.ndryshuar_koha ? ' <span title="Ndryshuar më ' + esc(oraKS(f.ndryshuar_koha)) + '">✏️</span>' : ''}${f.anulimi_arsyeja ? '<br><span class="zbehte">' + esc(f.anulimi_arsyeja) + '</span>' : ''}</td><td>${esc(f.porosia_nr || '')}</td>
+  $('sl-app').innerHTML = (app || []).filter((f) => ditaKS(f.krijuar) <= deri).map((f) => `<tr><td>${f.nr}</td><td>${oraKS(f.krijuar)}</td><td>${esc(f.shitesja_emri || '')}</td><td>${esc(f.klienti_emri || 'Qytetar')}</td><td class="num">${eur(f.totali)}</td><td>${esc(pgEmri(f.menyra_pagese, f.kanali) || '—')}</td><td>${shenje(f.statusi)}${f.ndryshuar_koha ? ' <span title="Ndryshuar më ' + esc(oraKS(f.ndryshuar_koha)) + '">✏️</span>' : ''}${f.anulimi_arsyeja ? '<br><span class="zbehte">' + esc(f.anulimi_arsyeja) + '</span>' : ''}</td><td>${f.shitja_nr ? '<b>' + esc(f.shitja_nr) + '</b><br><span class="zbehte">' + esc(f.porosia_nr || '') + '</span>' : esc(f.porosia_nr || '') + (f.statusi === 'regjistruar' && f.porosia_nr ? '<br><span class="zbehte">shitje në 23:00</span>' : '')}</td>
     <td style="white-space:nowrap">${f.statusi === 'anuluar' ? '' : `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="80" title="Faturë e vogël te XP-80C">🧾</button> <button class="dyte sl-pr" data-nr="${f.nr}" data-f="a4" title="Faturë A4 te HP">📄</button> ${krButonat(f)}`}</td></tr>`).join('') || '<tr><td colspan="9" class="zbehte">Asnjë</td></tr>';
   document.querySelectorAll('#sl-app .sl-pr').forEach((b) => b.onclick = () => printoFaturenArka(+b.dataset.nr, b.dataset.f, 'arka-' + b.dataset.f));
   krLidh($('sl-app'), NGARKUESIT.shitjet);
