@@ -267,6 +267,9 @@
   .gj-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(135px, 1fr)); gap:10px; margin-top:10px; }
   .gj-karte { display:flex; flex-direction:column; background:#fff; border:1px solid var(--vije); border-radius:14px; overflow:hidden; }
   .gj-karte.ekzakt { border:2px solid var(--kryesor); }
+  .gj-foto-kerkim { display:flex; gap:12px; align-items:center; margin:10px 0 0; padding:10px; border:1px solid var(--vije); border-radius:14px; background:#fff; }
+  .gj-foto-kerkim img { width:84px; height:84px; object-fit:cover; border-radius:10px; flex:none; }
+  .gj-ngjashm { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:999px; background:#f3eef4; font-weight:600; font-size:12px; }
   .gj-foto { display:block; width:100%; aspect-ratio:4/5; padding:0; border:0; border-radius:0; background:#f4f2f5; cursor:zoom-in; box-shadow:none; }
   .gj-foto img { width:100%; height:100%; object-fit:cover; display:block; }
   .gj-pafoto { width:100%; aspect-ratio:4/5; background:#f4f2f5; color:var(--zbehte); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:12px; gap:4px; }
@@ -758,6 +761,9 @@
     <div class="ar-skano-kuti"><span class="ikona">▥</span>
       <input id="gj-kerko" placeholder="kodi ose emri…" autocomplete="off" aria-label="Kërko artikull sipas barkodit, kodit ose emrit">
       <button class="kryesor" type="button" id="gj-skano">📷 Skano</button></div>
+    <div class="butona" style="margin:8px 0 0"><button class="dyte" type="button" id="gj-foto-btn">🖼️ Kërko me foto</button>
+      <input type="file" id="gj-foto-input" accept="image/*" hidden></div>
+    <div class="gj-foto-kerkim" id="gj-foto-kerkim" hidden></div>
     <div class="chips" id="gj-kategorite" style="margin:10px 0 8px"></div>
     <div class="chips gj-nen" id="gj-nengrupet" style="margin:0 0 8px;padding-left:10px;border-left:3px solid var(--kryesor)" hidden></div>
     <div class="chips" style="margin:0 0 8px"><button type="button" id="gj-ngjyra-btn">🎨 Ngjyra: <b id="gj-ngjyra-emri">të gjitha</b> ▾</button></div>
@@ -3866,6 +3872,59 @@ async function gjKerko(meShume = false) {
 $('gj-kerko').onkeydown = (e) => { if (e.key === 'Enter') gjKerko(); };
 $('gj-vetem-foto').onchange = () => gjKerko();
 $('gj-me-shume').onclick = () => gjKerko(true);
+// ---------- KËRKO ME FOTO (Aguroni, 30.11.2026; migr. 074) ----------
+// Telefoni llogarit "gjurmën" e fotos me modelin DINOv2-small (i njëjti model, dtype dhe normalizim si ura/foto_vektori.js në PC)
+// dhe Supabase gjen fotot e artikujve me gjurmë më të afërt. Fotoja s'dërgohet askund: vetëm 384 numrat shkojnë te Supabase.
+// Modeli (~25 MB) shkarkohet nga Hugging Face vetëm herën e parë; pastaj shfletuesi e mban.
+const GJ_MODELI = 'Xenova/dinov2-small', GJ_TRANSFORMERS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js';
+let gjModeli = null;
+async function gjFotoModeli(statusi) {
+  if (!gjModeli) gjModeli = (async () => {
+    statusi('⏳ Po ngarkohet modeli i fotove (vetëm herën e parë, rreth 25 MB)…');
+    const t = await import(GJ_TRANSFORMERS);
+    const [procesori, modeli] = await Promise.all([t.AutoProcessor.from_pretrained(GJ_MODELI), t.AutoModel.from_pretrained(GJ_MODELI, { dtype: 'q8' })]);
+    return { t, procesori, modeli };
+  })().catch((e) => { gjModeli = null; throw e; });
+  return gjModeli;
+}
+async function gjFotoVektori(blob, statusi) {
+  const { t, procesori, modeli } = await gjFotoModeli(statusi);
+  statusi('⏳ Po krahasohet fotoja me artikujt…');
+  const d = await modeli(await procesori(await t.RawImage.fromBlob(blob)));
+  const v = Array.from((d.pooler_output || d.last_hidden_state).data).slice(0, 384);
+  const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
+  return v.map((x) => x / n);
+}
+$('gj-foto-btn').onclick = () => $('gj-foto-input').click();
+$('gj-foto-input').onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const kuti = $('gj-foto-kerkim'), el = $('gj-lista'), nr = ++gjNr;
+  let blob;
+  try { blob = await zvogelo(file, 480); } catch (err) { return alert(err.message); }   // si fotot e vogla të artikujve (thumb, 480 px)
+  const pamja = URL.createObjectURL(blob);
+  const statusi = (t) => { kuti.innerHTML = `<img src="${pamja}" alt="Fotoja e kërkimit"><div style="flex:1"><b>📷 Kërkim me foto</b><div class="zbehte">${esc(t)}</div></div>`; };
+  kuti.hidden = false; statusi('⏳ Po përgatitet…');
+  el.innerHTML = ''; $('gj-nr').textContent = ''; $('gj-me-shume').hidden = true;
+  try {
+    const v = await gjFotoVektori(blob, statusi);
+    const { data, error } = await sb.rpc('gjej_sipas_fotos', { p_vektori: JSON.stringify(v), p_limit: 24 });
+    if (error) throw new Error(error.message);
+    if (nr !== gjNr) return;
+    const url = await gjUrlVogla([...new Set(data.map((a) => a.foto).filter(Boolean))]);
+    kuti.innerHTML = `<img src="${pamja}" alt="Fotoja e kërkimit"><div style="flex:1"><b>📷 ${data.length} artikujt më të ngjashëm</b>
+      <div class="zbehte">Prek një artikull për ta parë me të gjitha ngjyrat e tij.</div></div><button class="dyte" type="button" id="gj-foto-mbyll">✕ Mbyll</button>`;
+    $('gj-foto-mbyll').onclick = () => { kuti.hidden = true; URL.revokeObjectURL(pamja); gjKerko(); };
+    el.innerHTML = data.map((a) => { const u = a.foto && url.get(a.foto);
+      return `<div class="gj-karte">${u ? `<button class="gj-foto" type="button" data-foto="${esc(a.prodata_id)}" title="Hape të madhe"><img src="${esc(u)}" alt="${esc(a.emri || '')}" loading="lazy" decoding="async"></button>` : '<div class="gj-pafoto"><span>📷</span>Pa foto</div>'}
+        <div class="gj-info"><span class="gj-ngjashm">${Math.max(0, Math.round(+a.ngjashmeria * 100))}% e ngjashme</span><div class="gj-emri">${esc(a.emri || '')}</div>
+          <div class="gj-kodi">Kodi <b>${esc(a.kodi || '')}</b><br>${+a.cmimi > 0 ? eur(a.cmimi) + ' €' : 'Pa çmim'}</div>
+          <div class="gj-fakt">📦 Sasia: <b>${gjSasi(a.sasia, a.njesia)}</b></div>
+          <button class="dyte gj-foto-hap" type="button" data-rrenja="${esc(a.rrenja || a.kodi || '')}" style="width:100%;margin-top:6px">🎨 Shiko kodin</button></div></div>`; }).join('')
+      || '<p class="zbehte" style="grid-column:1/-1">Asnjë artikull me foto të ngjashme. (Fotot e artikujve po lexohen ende: provo sërish pas mbrëmjes.)</p>';
+    el.querySelectorAll('[data-foto]').forEach((b) => b.onclick = () => shikoFototArtikullit(b.dataset.foto));
+    el.querySelectorAll('.gj-foto-hap').forEach((b) => b.onclick = () => { kuti.hidden = true; $('gj-kerko').value = b.dataset.rrenja; gjKerko(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  } catch (err) { if (nr === gjNr) statusi('❌ ' + err.message); }
+};
 // Ngjyra (28.11.2026): numri pas "/" te kodi = lista e ngjyrave (tabela ngjyrat, 1 Bardhë … 31 Shampanjë)
 let gjNgjyra = null;
 async function gjNgjyratVizato() {
