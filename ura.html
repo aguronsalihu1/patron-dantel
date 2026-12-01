@@ -3895,6 +3895,24 @@ async function gjFotoVektori(blob, statusi) {
   const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
   return v.map((x) => x / n);
 }
+// A e lëviz dot ky shfletues modelin? (iPhone me iOS < 16.4 s'ka WebAssembly SIMD) — provë e vogël, pa shkarkuar asgjë.
+const gjKaSimd = (() => { try { return typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); } catch (_) { return false; } })();
+// Rruga tjetër (075): fotoja e zvogëluar shkon te Supabase-i ynë, ura e fotove në PC e lexon brenda pak sekondash dhe e fshin.
+async function gjFotoVektoriPC(blob, statusi) {
+  statusi('⏳ Po dërgohet fotoja te PC-ja…');
+  const b64 = await new Promise((ok, gab) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => gab(new Error('Fotoja nuk u lexua')); r.readAsDataURL(blob); });
+  const { data: k, error } = await sb.from('foto_kerkimet').insert({ foto: b64 }).select('id').single();
+  if (error) throw new Error(error.message);
+  statusi('⏳ PC-ja po e lexon foton…');
+  for (let i = 0; i < 45; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    const { data: r, error: e2 } = await sb.from('foto_kerkimet').select('statusi, vektori, gabimi').eq('id', k.id).single();
+    if (e2) throw new Error(e2.message);
+    if (r.statusi === 'kryer') return JSON.parse(r.vektori);
+    if (r.statusi === 'gabim') throw new Error(r.gabimi || 'PC-ja nuk e lexoi dot foton');
+  }
+  throw new Error('PC-ja e urës nuk u përgjigj (a është ndezur?). Provo sërish pas pak.');
+}
 $('gj-foto-btn').onclick = () => $('gj-foto-input').click();
 $('gj-foto-input').onchange = async (e) => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
@@ -3906,7 +3924,9 @@ $('gj-foto-input').onchange = async (e) => {
   kuti.hidden = false; statusi('⏳ Po përgatitet…');
   el.innerHTML = ''; $('gj-nr').textContent = ''; $('gj-me-shume').hidden = true;
   try {
-    const v = await gjFotoVektori(blob, statusi);
+    let v;
+    if (!gjKaSimd) v = await gjFotoVektoriPC(blob, statusi);
+    else try { v = await gjFotoVektori(blob, statusi); } catch (_) { v = await gjFotoVektoriPC(blob, statusi); }   // telefoni s'mundi: e lexon PC-ja
     const { data, error } = await sb.rpc('gjej_sipas_fotos', { p_vektori: JSON.stringify(v), p_limit: 24 });
     if (error) throw new Error(error.message);
     if (nr !== gjNr) return;
