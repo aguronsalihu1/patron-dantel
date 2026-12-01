@@ -3896,6 +3896,7 @@ async function gjFotoVektori(blob, statusi) {
   return v.map((x) => x / n);
 }
 // A e lëviz dot ky shfletues modelin? (iPhone me iOS < 16.4 s'ka WebAssembly SIMD) — provë e vogël, pa shkarkuar asgjë.
+let gjTelefoniSMundi = false;   // pas dështimit të parë të modelit në telefon, kërkimet e tjera shkojnë direkt te PC-ja
 const gjKaSimd = (() => { try { return typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); } catch (_) { return false; } })();
 // Rruga tjetër (075): fotoja e zvogëluar shkon te Supabase-i ynë, ura e fotove në PC e lexon brenda pak sekondash dhe e fshin.
 async function gjFotoVektoriPC(blob, statusi) {
@@ -3925,8 +3926,8 @@ $('gj-foto-input').onchange = async (e) => {
   el.innerHTML = ''; $('gj-nr').textContent = ''; $('gj-me-shume').hidden = true;
   try {
     let v;
-    if (!gjKaSimd) v = await gjFotoVektoriPC(blob, statusi);
-    else try { v = await gjFotoVektori(blob, statusi); } catch (_) { v = await gjFotoVektoriPC(blob, statusi); }   // telefoni s'mundi: e lexon PC-ja
+    if (!gjKaSimd || gjTelefoniSMundi) v = await gjFotoVektoriPC(blob, statusi);
+    else try { v = await gjFotoVektori(blob, statusi); } catch (_) { gjTelefoniSMundi = true; v = await gjFotoVektoriPC(blob, statusi); }   // telefoni s'mundi: e lexon PC-ja
     const { data, error } = await sb.rpc('gjej_sipas_fotos', { p_vektori: JSON.stringify(v), p_limit: 24 });
     if (error) throw new Error(error.message);
     if (nr !== gjNr) return;
