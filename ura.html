@@ -3874,7 +3874,7 @@ $('gj-vetem-foto').onchange = () => gjKerko();
 $('gj-me-shume').onclick = () => gjKerko(true);
 // ---------- KËRKO ME FOTO (Aguroni, 30.11.2026; migr. 074) ----------
 // Telefoni llogarit "gjurmën" e fotos me modelin DINOv2-small (i njëjti model, dtype dhe normalizim si ura/foto_vektori.js në PC)
-// dhe Supabase gjen fotot e artikujve me gjurmë më të afërt. Fotoja s'dërgohet askund: vetëm 384 numrat shkojnë te Supabase.
+// dhe Supabase gjen fotot e artikujve me gjurmë më të afërt. (Rruga kryesore tani: PC-ja, shih poshtë gjFotoVektoriPC.)
 // Modeli (~25 MB) shkarkohet nga Hugging Face vetëm herën e parë; pastaj shfletuesi e mban.
 const GJ_MODELI = 'Xenova/dinov2-small', GJ_TRANSFORMERS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js';
 let gjModeli = null;
@@ -3898,14 +3898,14 @@ async function gjFotoVektori(blob, statusi) {
 // A e lëviz dot ky shfletues modelin? (iPhone me iOS < 16.4 s'ka WebAssembly SIMD) — provë e vogël, pa shkarkuar asgjë.
 let gjTelefoniSMundi = false;   // pas dështimit të parë të modelit në telefon, kërkimet e tjera shkojnë direkt te PC-ja
 const gjKaSimd = (() => { try { return typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); } catch (_) { return false; } })();
-// Rruga tjetër (075): fotoja e zvogëluar shkon te Supabase-i ynë, ura e fotove në PC e lexon brenda pak sekondash dhe e fshin.
-async function gjFotoVektoriPC(blob, statusi) {
+// Rruga kryesore (075): fotoja e zvogëluar shkon te Supabase-i ynë, ura e fotove në PC e lexon brenda pak sekondash dhe e fshin.
+async function gjFotoVektoriPC(blob, statusi, sekonda = 45) {
   statusi('⏳ Po dërgohet fotoja te PC-ja…');
   const b64 = await new Promise((ok, gab) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => gab(new Error('Fotoja nuk u lexua')); r.readAsDataURL(blob); });
   const { data: k, error } = await sb.from('foto_kerkimet').insert({ foto: b64 }).select('id').single();
   if (error) throw new Error(error.message);
   statusi('⏳ PC-ja po e lexon foton…');
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < sekonda; i++) {
     await new Promise((r) => setTimeout(r, 1000));
     const { data: r, error: e2 } = await sb.from('foto_kerkimet').select('statusi, vektori, gabimi').eq('id', k.id).single();
     if (e2) throw new Error(e2.message);
@@ -3925,9 +3925,16 @@ $('gj-foto-input').onchange = async (e) => {
   kuti.hidden = false; statusi('⏳ Po përgatitet…');
   el.innerHTML = ''; $('gj-nr').textContent = ''; $('gj-me-shume').hidden = true;
   try {
+    // PC-ja e lexon foton e para (30.11.2026): modeli në telefon zë shumë memorie dhe iPhone-i e rinis faqen pak pas rezultateve.
+    // Modeli i telefonit përdoret vetëm si rezervë, kur PC-ja s'përgjigjet brenda 15 s.
+    const telefoniMund = gjKaSimd && !gjTelefoniSMundi;
     let v;
-    if (!gjKaSimd || gjTelefoniSMundi) v = await gjFotoVektoriPC(blob, statusi);
-    else try { v = await gjFotoVektori(blob, statusi); } catch (_) { gjTelefoniSMundi = true; v = await gjFotoVektoriPC(blob, statusi); }   // telefoni s'mundi: e lexon PC-ja
+    try { v = await gjFotoVektoriPC(blob, statusi, telefoniMund ? 15 : 45); }
+    catch (ePC) {
+      if (!telefoniMund) throw ePC;
+      statusi('⏳ PC-ja s\'u përgjigj — po provohet në telefon…');
+      try { v = await gjFotoVektori(blob, statusi); } catch (_) { gjTelefoniSMundi = true; throw ePC; }
+    }
     const { data, error } = await sb.rpc('gjej_sipas_fotos', { p_vektori: JSON.stringify(v), p_limit: 24 });
     if (error) throw new Error(error.message);
     if (nr !== gjNr) return;
