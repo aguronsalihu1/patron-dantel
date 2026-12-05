@@ -34,6 +34,12 @@
   nav button { border:0; background:#fff; color:var(--tekst); padding:9px 14px; border-radius:999px; cursor:pointer; font-size:14px; white-space:nowrap; box-shadow:0 1px 2px rgba(40,20,50,.08); }
   nav button:hover { background:#f3e9f3; }
   nav button.aktive { background:var(--kryesor); color:#fff; font-weight:600; }
+  nav.dy-rreshta { flex-direction:column; gap:8px; overflow:visible; }
+  nav .meny-rr { display:flex; gap:6px; overflow-x:auto; }
+  nav .meny-lart button { font-weight:600; }
+  nav .meny-poshte { gap:4px; padding-top:8px; border-top:1px solid var(--vije); }   /* një rresht; kur s'zë, rrëshqet anash */
+  nav .meny-poshte button { font-size:12.5px; padding:6px 9px; }
+  @media (min-width:701px) { nav .meny-poshte .ik { display:none; } }
   main { padding:0 12px 30px; }
   #aplikacioni.pa-meny main { padding-top:14px; }
   section.faqe { display:none; background:var(--kart); border:0; border-radius:16px; padding:18px; box-shadow:var(--hije); }
@@ -1373,6 +1379,7 @@ const MENYTE = {
   shitese_online: [['onl_home', '🏠 Kryefaqja'], ['onl_shitje', '🛒 Shitje'], ['tp_lista', '📮 Tel-Post'], ['llogaria', '👤 Llogaria ime'], ['mall', '📦 Regjistro mall'], ['mungesat', "🔍 S'e kemi"]],
   shitese_fizike: [['fiz_home', '🏠 Kryefaqja'], ['shitje', '🧾 Shitje'], ['gjej', '🔎 Gjej artikullin'], ['llogaria', '👤 Llogaria ime'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['regjistrim', '📝 Regjistrim'], ['mungesat', "🔍 S'e kemi"]],
 };
+const MENYJA_LART = ['paneli', 'shitjet', 'telposta', 'tp_lista', 'produktet', 'klientet', 'admin'];   // rreshti i parë i menysë (06.12.2026)
 // Shitëset (online dhe fizike) kanë kryefaqe me butona të mëdhenj në vend të menysë lart
 const KRYEFAQJA = { shitese_online: 'onl_home', shitese_fizike: 'fiz_home' };
 const NEN_REGJISTRIM = { shitese_online: ['hyrje', 'dalje'], shitese_fizike: ['dalje', 'shpenzim', 'hyrje'], arka: ['hyrje', 'dalje', 'shpenzim'], admin: ['hyrje', 'dalje', 'shpenzim'] };
@@ -1440,7 +1447,12 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
   // shitëset online kanë 3 butonat e kryefaqes; menyja lart u hoq, kthimi bëhet me 🏠
   const paMeny = !!KRYEFAQJA[profili.roli];
   $('menyja').hidden = paMeny; $('aplikacioni').classList.toggle('pa-meny', paMeny);
-  $('menyja').innerHTML = MENYTE[profili.roli].map(([k, t]) => `<button data-faqe="${k}">${t}</button>`).join('');
+  // Menyja në dy rreshta (Aguroni, 06.12.2026): lart faqet kryesore me këtë renditje, poshtë të gjitha të tjerat
+  const butoni = ([k, t]) => `<button data-faqe="${k}">${t}</button>`, menyja = MENYTE[profili.roli];
+  const lart = MENYJA_LART.map((k) => menyja.find(([x]) => x === k)).filter(Boolean), poshte = menyja.filter((m) => !lart.includes(m));
+  $('menyja').classList.toggle('dy-rreshta', lart.length > 0 && poshte.length > 0);
+  const butoniP = ([k, t]) => `<button data-faqe="${k}">${esc(t).replace(/^(\S+)\s+/, '<span class="ik">$1 </span>')}</button>`;   // ikona fshihet në kompjuter, që rreshti të zërë
+  $('menyja').innerHTML = lart.length && poshte.length ? `<div class="meny-rr meny-lart">${lart.map(butoni).join('')}</div><div class="meny-rr meny-poshte">${poshte.map(butoniP).join('')}</div>` : menyja.map(butoni).join('');
   document.querySelectorAll('#menyja button').forEach((b) => b.onclick = () => hapFaqen(b.dataset.faqe));
   await ngarkoPikat().catch(() => {});
   PD_MAG = '002'; MAG_E_MIA = ['002'];
