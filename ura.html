@@ -1094,7 +1094,7 @@
     <h3>Sipas kategorisë</h3><div class="st-bar-lista" id="kl-kategorite"></div>
     <div class="chips" id="kl-filtri" style="margin-top:14px"></div>
     <div class="rresht" style="margin-top:10px"><label style="flex:1">Kërko <input id="kl-kerko" placeholder="emri, kodi, telefoni, qyteti…" autocomplete="off" style="width:100%"></label></div>
-    <div class="tabela"><table><thead><tr><th>#</th><th>Klienti</th><th>Telefoni</th><th>Qyteti</th><th>Kategoria</th><th class="num">Fatura</th><th class="num">Vlera €</th><th class="num">Mesatarja €</th><th>Blerja e fundit</th></tr></thead>
+    <div class="tabela"><table><thead><tr><th>#</th><th>Klienti</th><th>Departamenti</th><th>Telefoni</th><th>Qyteti</th><th>Kategoria</th><th class="num">Fatura</th><th class="num">Vlera €</th><th class="num">Mesatarja €</th><th>Blerja e fundit</th></tr></thead>
       <tbody id="kl-tabela"></tbody></table></div>
     <p class="zbehte" id="kl-shenim"></p>
     <div id="kl-kartela"></div>
@@ -6892,6 +6892,9 @@ NGARKUESIT.klientet = async (ngaRealtime) => {
     klVizato();
   } catch (e) { $('kl-shenim').textContent = '❌ ' + e.message; }
 };
+// Departamenti i klientit (06.12.2026): nga magazinat ku ka blerë (079); magazinat pa departament dalin me emrin e tyre
+const klDepartamenti = (k) => [...new Set((k.magazinat || []).map((m) => { const p = pikat.find((x) => iPerket(x, DB1, m)), mg = (magazinat || []).find((x) => x.kodi === m);
+  return p ? p.emri : mg ? mg.emri : m; }))].join(', ') || '—';
 function klVizato() {
   const kat = (k) => k.kategoria || '';
   const vl = (f) => klLista.filter(f).reduce((s, k) => s + k.vlera, 0);
@@ -6905,15 +6908,16 @@ function klVizato() {
   $('kl-kategorite').innerHTML = bareHTML(kategorite.map((x) => ({ ...x, djathtas: `${eur(x.vlera)} € · ${x.n} klientë · ${totEmer ? Math.round(x.vlera / totEmer * 100) : 0}%` })), maxK);
   const q = $('kl-kerko').value.trim().toLowerCase();
   const rr = klLista.filter((k) => klFiltri === 'te_gjithe' || (klFiltri === 'pa' ? !kat(k) : klFiltri === 'sugj' ? !kat(k) && k.sugjerim === 'profesioniste' : kat(k) === klFiltri))
-    .filter((k) => !q || [k.emri, k.kodi, k.telefoni, k.qyteti].some((v) => String(v || '').toLowerCase().includes(q)))
+    .filter((k) => !q || [k.emri, k.kodi, k.telefoni, k.qyteti, klDepartamenti(k)].some((v) => String(v || '').toLowerCase().includes(q)))
     .sort((a, b) => b.vlera - a.vlera).slice(0, 300);
   $('kl-tabela').innerHTML = rr.map((k, i) => `<tr class="klikohet" data-k="${esc(k.klienti)}"><td>${i + 1}</td>
       <td><b>${esc(k.emri || '(pa emër)')}</b><br><span class="zbehte">${k.kodi ? 'Kodi ' + esc(k.kodi) : '🛒 Online'}</span></td>
+      <td>${esc(klDepartamenti(k))}</td>
       <td>${esc(k.telefoni || '')}</td><td>${esc(k.qyteti || '')}</td>
       <td><select class="kat-sel"><option value="">— zgjidh —</option>${Object.entries(KL_KATEGORITE).map(([v, t]) => `<option value="${v}" ${kat(k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
         ${!kat(k) && k.sugjerim === 'profesioniste' ? '<br><span class="sugj">💡 profesioniste?</span>' : ''}</td>
       <td class="num">${k.fatura}</td><td class="num"><b>${eur(k.vlera)}</b></td><td class="num">${eur(k.fatura ? k.vlera / k.fatura : 0)}</td><td>${esc(k.e_fundit || '')}</td></tr>`).join('')
-    || '<tr><td colspan="9" class="zbehte">Asnjë klient për këtë zgjedhje.</td></tr>';
+    || '<tr><td colspan="10" class="zbehte">Asnjë klient për këtë zgjedhje.</td></tr>';
   document.querySelectorAll('#kl-tabela tr[data-k]').forEach((tr) => {
     const k = klLista.find((x) => x.klienti === tr.dataset.k);
     const sel = tr.querySelector('.kat-sel');
