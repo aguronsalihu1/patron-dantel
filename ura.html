@@ -1096,13 +1096,13 @@
   <section class="faqe" id="f-produktet">
     <div class="rresht" style="justify-content:space-between"><h2 style="margin:0">🧵 Kartela e produkteve</h2>
       <div class="rresht" style="margin:0">
-        <label>Periudha <select class="st-periudha" id="pr-periudha"></select></label>
         <label>Pika <select id="pr-pika"><option value="">Të gjitha pikat</option></select></label>
       </div></div>
+    <div class="chips" id="pr-periudhat" style="margin:10px 0 12px"></div>
     <div class="karta" id="pr-permb"></div>
     <h3>Kategoritë <span class="zbehte" style="font-weight:normal">(krahasuar me periudhën e mëparshme të njëjtë)</span></h3><div class="st-bar-lista" id="pr-kategorite"></div>
     <h3>Kategoritë muaj pas muaji (€)</h3><div class="tabela" id="pr-mujore"></div>
-    <h3>Produktet më të shitura</h3>
+    <h3 id="pr-tit">Produktet më të shitura</h3>
     <div class="chips" id="pr-kat-filtri"></div>
     <div class="rresht" style="margin-top:10px">
       <label style="flex:1">Kërko <input id="pr-kerko" placeholder="emri ose kodi…" autocomplete="off" style="width:100%"></label>
@@ -6825,6 +6825,13 @@ const ISO = (d) => d.toISOString().slice(0, 10);
 function stPeriudha(v) {   // → { prej, deri, para: { prej, deri } } (periudha e mëparshme e njëjtë, për krahasim)
   const sot = new Date(dataKS() + 'T12:00:00Z'), dite = (n) => new Date(sot - n * 864e5);
   let prej, deri = sot;
+  if (v === 'sot' || v === 'java' || v === 'viti' || (v === 'muaj' && stPeriudha.njejtatDite)) {   // 05.12.2026: krahasohet me të njëjtën pjesë të ditës/javës/muajit/vitit të kaluar
+    const nga = v === 'sot' ? sot : v === 'java' ? dite((sot.getUTCDay() + 6) % 7) : v === 'muaj' ? new Date(Date.UTC(sot.getUTCFullYear(), sot.getUTCMonth(), 1, 12)) : new Date(Date.UTC(sot.getUTCFullYear(), 0, 1, 12));
+    const mbrapa = (d, viteM, muajM) => { const fundi = new Date(Date.UTC(d.getUTCFullYear() - viteM, d.getUTCMonth() - muajM + 1, 0, 12)).getUTCDate();
+      return new Date(Date.UTC(d.getUTCFullYear() - viteM, d.getUTCMonth() - muajM, Math.min(d.getUTCDate(), fundi), 12)); };
+    const pas = v === 'viti' ? (d) => mbrapa(d, 1, 0) : v === 'muaj' ? (d) => mbrapa(d, 0, 1) : (d) => new Date(d - (v === 'sot' ? 1 : 7) * 864e5);
+    return { prej: ISO(nga), deri: ISO(sot), para: { prej: ISO(pas(nga)), deri: ISO(pas(sot)) } };
+  }
   if (v === '2026') prej = new Date('2026-01-01T12:00:00Z');
   else if (v === 'muaj') prej = new Date(Date.UTC(sot.getUTCFullYear(), sot.getUTCMonth(), 1, 12));
   else if (v === 'muajp') { prej = new Date(Date.UTC(sot.getUTCFullYear(), sot.getUTCMonth() - 1, 1, 12)); deri = new Date(Date.UTC(sot.getUTCFullYear(), sot.getUTCMonth(), 0, 12)); }
@@ -6932,15 +6939,27 @@ async function klKartela(k) {
 }
 
 // --- Produktet ---
-let prLista = [], prPara = new Map(), prKat = 'te_gjitha';
-$('pr-periudha').onchange = $('pr-pika').onchange = () => NGARKUESIT.produktet();
+let prLista = [], prPara = new Map(), prKat = 'te_gjitha', prPer = 'sot';
+// 05.12.2026 (Aguroni): çka shitet më shumë sot / këtë javë / këtë muaj / këtë vit. Shitjet e sotme të aplikacionit numërohen
+// edhe para se të bëhen shitje në Pro-Data në 23:00 (077).
+const PR_PERIUDHAT = [['sot', 'Sot'], ['java', 'Kjo javë'], ['muaj', 'Ky muaj'], ['viti', 'Ky vit'], ['30', '30 ditë'], ['90', '90 ditë'], ['muajp', 'Muaji i kaluar']];
+const PR_KRAHASIMI = { sot: 'dje', java: 'të njëjtat ditë të javës së kaluar', muaj: 'të njëjtat ditë të muajit të kaluar', viti: 'të njëjtën periudhë të vitit të kaluar' };
+function prPeriudhatVizato() {
+  $('pr-periudhat').innerHTML = PR_PERIUDHAT.map(([k, t]) => `<button type="button" data-p="${k}" class="${k === prPer ? 'on' : ''}">${t}</button>`).join('');
+  $('pr-periudhat').querySelectorAll('button').forEach((b) => b.onclick = () => { prPer = b.dataset.p; prPeriudhatVizato(); NGARKUESIT.produktet(); });
+}
+prPeriudhatVizato();
+$('pr-pika').onchange = () => NGARKUESIT.produktet();
 (() => { let t; $('pr-kerko').oninput = () => { clearTimeout(t); t = setTimeout(prVizato, 200); }; })();
 $('pr-rendit').onchange = () => prVizato();
 NGARKUESIT.produktet = async (ngaRealtime) => {
   if (ngaRealtime) return;
   if ($('pr-pika').options.length <= 1) $('pr-pika').innerHTML = (teGjithaMag() ? '<option value="">Të gjitha pikat</option>' : '') + magazinatE().map((m) => `<option value="${esc(m.kodi)}">${esc(m.kodi)} – ${esc(m.emri)}</option>`).join('');
-  const eAdmin = profili.roli === 'admin', p = stPeriudha($('pr-periudha').value), mag = eAdmin ? null : ($('pr-pika').value || null);
+  stPeriudha.njejtatDite = true; const pp = stPeriudha(prPer); stPeriudha.njejtatDite = false;   // "Ky muaj" këtu: me të njëjtat ditë të muajit të kaluar (faqet e tjera s'ndryshojnë)
+  const eAdmin = profili.roli === 'admin', p = pp, mag = eAdmin ? null : ($('pr-pika').value || null);
+  const nrThirrjes = (NGARKUESIT.produktet.nr = (NGARKUESIT.produktet.nr || 0) + 1);   // klikime të shpejta: vizatohet vetëm e fundit
   $('pr-shenim').textContent = '⏳ Po llogariten statistikat…';
+  $('pr-tit').textContent = `Produktet më të shitura · ${(PR_PERIUDHAT.find(([k]) => k === prPer) || [, ''])[1]}`;
   try {
     if (eAdmin) await ngarkoPikat();
     const mags = eAdmin ? depMagazinat() : null;
@@ -6948,7 +6967,8 @@ NGARKUESIT.produktet = async (ngaRealtime) => {
       rpcTeGjitha('stat_produktet', { p_prej: p.prej, p_deri: p.deri, p_magazina: mag, p_magazinat: mags }, 'vlera'),
       rpcTeGjitha('stat_produktet', { p_prej: p.para.prej, p_deri: p.para.deri, p_magazina: mag, p_magazinat: mags }, 'vlera'),
       rpcTeGjitha('stat_kategorite_mujore', { p_prej: p.prej, p_deri: p.deri, p_magazina: mag, p_magazinat: mags }, 'vlera')]);
-    prLista = tani.map((r) => ({ ...r, vlera: +r.vlera || 0, sasia: +r.sasia || 0, fatura: +r.fatura || 0, kliente: +r.kliente || 0 }));
+    if (nrThirrjes !== NGARKUESIT.produktet.nr) return;
+    prLista =tani.map((r) => ({ ...r, vlera: +r.vlera || 0, sasia: +r.sasia || 0, fatura: +r.fatura || 0, kliente: +r.kliente || 0 }));
     prPara = new Map(para.map((r) => [r.artikulli_id, { ...r, vlera: +r.vlera || 0 }]));
     // tabela muaj × kategori
     const muajt = [...new Set(mujore.map((x) => x.muaji))].sort(), kat = [...new Set(mujore.map((x) => x.kategoria))];
@@ -6956,7 +6976,7 @@ NGARKUESIT.produktet = async (ngaRealtime) => {
     kat.sort((a, b) => muajt.reduce((s, m) => s + v(m, b), 0) - muajt.reduce((s, m) => s + v(m, a), 0));
     $('pr-mujore').innerHTML = `<table class="st-mujore"><thead><tr><th>Kategoria</th>${muajt.map((m) => `<th>${m}</th>`).join('')}<th>Gjithsej</th></tr></thead><tbody>
       ${kat.map((k) => `<tr><td><b>${esc(k)}</b></td>${muajt.map((m, i) => `<td>${v(m, k) ? Math.round(v(m, k)).toLocaleString('sq-AL') : '—'}${i ? ' ' + (v(muajt[i - 1], k) ? ndryshimi(v(m, k), v(muajt[i - 1], k)) : '') : ''}</td>`).join('')}<td><b>${Math.round(muajt.reduce((s, m) => s + v(m, k), 0)).toLocaleString('sq-AL')}</b></td></tr>`).join('')}</tbody></table>`;
-    $('pr-shenim').textContent = `Periudha ${p.prej} – ${p.deri}, krahasuar me ${p.para.prej} – ${p.para.deri}${p.para.prej < '2026-01-01' ? ' (të dhënat nisin nga 1.1.2026)' : ''}. Kategoria nxirret nga emri i produktit.`;
+    $('pr-shenim').textContent = `Periudha ${p.prej} – ${p.deri}, krahasuar me ${PR_KRAHASIMI[prPer] ? PR_KRAHASIMI[prPer] + ' (' : ''}${p.para.prej} – ${p.para.deri}${PR_KRAHASIMI[prPer] ? ')' : ''}${p.para.prej < '2026-01-01' ? ' (të dhënat nisin nga 1.1.2026)' : ''}. Përfshihen edhe shitjet e aplikacionit që hyjnë në Pro-Data në 23:00. Kategoria nxirret nga emri i produktit.`;
     prVizato();
   } catch (e) { $('pr-shenim').textContent = '❌ ' + e.message; }
 };
