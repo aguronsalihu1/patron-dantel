@@ -314,8 +314,10 @@
   .tp-ditet .kol i { display:block; width:100%; min-height:2px; background:var(--kryesor); border-radius:4px 4px 0 0; }
   .tp-ditet .kol:hover i, .tp-ditet .kol:focus i { background:var(--kryesor-err); }
   .tp-ditet-x { display:flex; justify-content:space-between; font-size:12px; color:var(--zbehte); margin-top:4px; }
-  #sf-panel .tp-rr .vl { font-size:13px; margin:0; line-height:1.25; }
-  #sf-panel .tp-rr .vl small { display:block; }
+  #sf-panel .tp-rr .vl, #pr-grafet .tp-rr .vl { font-size:13px; margin:0; line-height:1.25; }
+  #sf-panel .tp-rr .vl small, #pr-grafet .tp-rr .vl small { display:block; }
+  #pr-grafet { margin-bottom:14px; }
+  #pr-grafet .tp-rr { grid-template-columns:minmax(90px, 44%) minmax(40px, 1fr) auto; }
   .sf-x { display:flex; gap:2px; font-size:11px; color:var(--zbehte); margin-top:4px; }
   .sf-x span { flex:1 1 0; min-width:3px; max-width:46px; text-align:center; overflow:hidden; white-space:nowrap; }
   .tp-tt { position:fixed; z-index:50; background:#22182a; color:#fff; border-radius:8px; padding:6px 10px; font-size:13px; line-height:1.3; pointer-events:none; max-width:240px; }
@@ -1100,6 +1102,7 @@
       </div></div>
     <div class="chips" id="pr-periudhat" style="margin:10px 0 12px"></div>
     <div class="karta" id="pr-permb"></div>
+    <div id="pr-grafet"></div><div class="tp-tt" id="pr-tt" hidden></div>
     <h3>Kategoritë <span class="zbehte" style="font-weight:normal">(krahasuar me periudhën e mëparshme të njëjtë)</span></h3><div class="st-bar-lista" id="pr-kategorite"></div>
     <h3>Kategoritë muaj pas muaji (€)</h3><div class="tabela" id="pr-mujore"></div>
     <h3 id="pr-tit">Produktet më të shitura</h3>
@@ -5678,15 +5681,18 @@ function sfVizato() {
     </div>`;
 }
 $('sf-rifresko').onclick = sfNgarko;
-['mouseover', 'focusin', 'click'].forEach((ev) => $('sf-panel').addEventListener(ev, (e) => {   // shënimi mbi shiritat dhe shtyllat (maus dhe prekje)
-  const t = e.target.closest && e.target.closest('[data-tt]'), tt = $('sf-tt');
-  if (!t) { if (ev !== 'focusin') tt.hidden = true; return; }
-  tt.textContent = t.dataset.tt; tt.hidden = false;
-  const r = t.getBoundingClientRect(), g = tt.offsetWidth;
-  tt.style.left = Math.max(8, Math.min(innerWidth - g - 8, r.left + r.width / 2 - g / 2)) + 'px'; tt.style.top = Math.max(8, r.top - tt.offsetHeight - 8) + 'px';
-}));
-$('sf-panel').addEventListener('mouseleave', () => { $('sf-tt').hidden = true; });
-window.addEventListener('scroll', () => { $('sf-tt').hidden = true; }, { passive: true });
+function ttLidh(panel, tt) {   // shënimi mbi shiritat dhe shtyllat (maus dhe prekje): Shitje fizike, Produktet
+  ['mouseover', 'focusin', 'click'].forEach((ev) => panel.addEventListener(ev, (e) => {
+    const t = e.target.closest && e.target.closest('[data-tt]');
+    if (!t) { if (ev !== 'focusin') tt.hidden = true; return; }
+    tt.textContent = t.dataset.tt; tt.hidden = false;
+    const r = t.getBoundingClientRect(), g = tt.offsetWidth;
+    tt.style.left = Math.max(8, Math.min(innerWidth - g - 8, r.left + r.width / 2 - g / 2)) + 'px'; tt.style.top = Math.max(8, r.top - tt.offsetHeight - 8) + 'px';
+  }));
+  panel.addEventListener('mouseleave', () => { tt.hidden = true; });
+  window.addEventListener('scroll', () => { tt.hidden = true; }, { passive: true });
+}
+ttLidh($('sf-panel'), $('sf-tt'));
 
 NGARKUESIT.shitjet = async () => {
   $('sf-panel').hidden = !(profili && profili.roli === 'admin');   // paneli: vetëm Super Admini
@@ -6963,11 +6969,13 @@ NGARKUESIT.produktet = async (ngaRealtime) => {
   try {
     if (eAdmin) await ngarkoPikat();
     const mags = eAdmin ? depMagazinat() : null;
-    const [tani, para, mujore] = await Promise.all([
+    const [tani, para, mujore, ditore] = await Promise.all([
       rpcTeGjitha('stat_produktet', { p_prej: p.prej, p_deri: p.deri, p_magazina: mag, p_magazinat: mags }, 'vlera'),
       rpcTeGjitha('stat_produktet', { p_prej: p.para.prej, p_deri: p.para.deri, p_magazina: mag, p_magazinat: mags }, 'vlera'),
-      rpcTeGjitha('stat_kategorite_mujore', { p_prej: p.prej, p_deri: p.deri, p_magazina: mag, p_magazinat: mags }, 'vlera')]);
+      rpcTeGjitha('stat_kategorite_mujore', { p_prej: p.prej, p_deri: p.deri, p_magazina: mag, p_magazinat: mags }, 'vlera'),
+      rpcTeGjitha('stat_ditore', { p_prej: p.prej, p_deri: p.deri, p_magazina: mag, p_magazinat: mags }, 'vlera')]);
     if (nrThirrjes !== NGARKUESIT.produktet.nr) return;
+    prDitore = ditore.map((r) => ({ ...r, vlera: +r.vlera || 0 })); prDritarja = p;
     prLista =tani.map((r) => ({ ...r, vlera: +r.vlera || 0, sasia: +r.sasia || 0, fatura: +r.fatura || 0, kliente: +r.kliente || 0 }));
     prPara = new Map(para.map((r) => [r.artikulli_id, { ...r, vlera: +r.vlera || 0 }]));
     // tabela muaj × kategori
@@ -6977,9 +6985,42 @@ NGARKUESIT.produktet = async (ngaRealtime) => {
     $('pr-mujore').innerHTML = `<table class="st-mujore"><thead><tr><th>Kategoria</th>${muajt.map((m) => `<th>${m}</th>`).join('')}<th>Gjithsej</th></tr></thead><tbody>
       ${kat.map((k) => `<tr><td><b>${esc(k)}</b></td>${muajt.map((m, i) => `<td>${v(m, k) ? Math.round(v(m, k)).toLocaleString('sq-AL') : '—'}${i ? ' ' + (v(muajt[i - 1], k) ? ndryshimi(v(m, k), v(muajt[i - 1], k)) : '') : ''}</td>`).join('')}<td><b>${Math.round(muajt.reduce((s, m) => s + v(m, k), 0)).toLocaleString('sq-AL')}</b></td></tr>`).join('')}</tbody></table>`;
     $('pr-shenim').textContent = `Periudha ${p.prej} – ${p.deri}, krahasuar me ${PR_KRAHASIMI[prPer] ? PR_KRAHASIMI[prPer] + ' (' : ''}${p.para.prej} – ${p.para.deri}${PR_KRAHASIMI[prPer] ? ')' : ''}${p.para.prej < '2026-01-01' ? ' (të dhënat nisin nga 1.1.2026)' : ''}. Përfshihen edhe shitjet e aplikacionit që hyjnë në Pro-Data në 23:00. Kategoria nxirret nga emri i produktit.`;
-    prVizato();
+    prVizato(); prGrafet();
   } catch (e) { $('pr-shenim').textContent = '❌ ' + e.message; }
 };
+// Grafet (05.12.2026, Aguroni: "si te Shitje fizike"): ditët, ditët e javës, pikat, top produktet, rritja dhe rënia
+let prDitore = [], prDritarja = null;
+function prGrafet() {
+  const el = $('pr-grafet'), p = prDritarja;
+  if (!prLista.length || !p) { el.innerHTML = ''; return; }
+  const dt = (x) => `${x.slice(8)}.${x.slice(5, 7)}`, jav = (x) => SF_JAVA[(new Date(x + 'T12:00:00Z').getUTCDay() + 6) % 7];
+  const ditet = new Map(); prDitore.forEach((r) => { const d = String(r.data).slice(0, 10), x = ditet.get(d) || { v: 0, k: 0, pr: 0 }; x.v += r.vlera; x.k += +r.kliente || 0; x.pr += +r.produkte || 0; ditet.set(d, x); });
+  const seri = []; for (let d = p.prej; d <= p.deri && seri.length < 400; d = ditaPlus(d, 1)) seri.push({ d, ...(ditet.get(d) || { v: 0, k: 0, pr: 0 }) });
+  const ePara = seri.reduce((m, x) => (x.v > m.v ? x : m), seri[0]);
+  const java = SF_JAVA.map(() => ({ v: 0, n: 0 })); seri.forEach((x) => { const j = java[(new Date(x.d + 'T12:00:00Z').getUTCDay() + 6) % 7]; j.v += x.v; j.n++; });
+  const sipasMag = new Map(); prDitore.forEach((r) => sipasMag.set(r.magazina, (sipasMag.get(r.magazina) || 0) + r.vlera));
+  const emriMag = (k) => { const pk = (pikat || []).find((x) => iPerket(x, DB1, k)), m = (magazinat || []).find((x) => x.kodi === k);
+    return pk ? `${pk.emri} (${k})` : m ? `${k} – ${m.emri}` : k; };
+  const pikatR = [...sipasMag].sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ emri: emriMag(k), v, tt: `${emriMag(k)}: ${tpPara(v)}` }));
+  const prod = (r) => ({ html: `<b>${esc(r.kodi || '')}</b> ${esc(r.emri || '')}`, emri: `${r.kodi || ''} ${r.emri || ''}`.trim() });
+  const top = prLista.slice().sort((a, b) => b.vlera - a.vlera).slice(0, 10).map((r) => ({ ...prod(r), v: r.vlera, s: r.sasia, tt: `${r.kodi || ''} ${r.emri || ''}: ${tpPara(r.vlera)} · sasia ${sfNum(r.sasia)}` }));
+  const ndr = new Map(prLista.map((r) => [r.artikulli_id, { r, d: r.vlera - ((prPara.get(r.artikulli_id) || {}).vlera || 0) }]));
+  prPara.forEach((r, id) => { if (!ndr.has(id)) ndr.set(id, { r, d: -r.vlera }); });
+  const ndrL = [...ndr.values()], meParaV = (x) => (prPara.get(x.r.artikulli_id) || {}).vlera || 0;
+  const rriten = ndrL.filter((x) => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 8).map((x) => ({ ...prod(x.r), v: x.d, para: meParaV(x), tt: `${x.r.kodi || ''} ${x.r.emri || ''}: +${tpPara(x.d)} (më parë ${tpPara(meParaV(x))})` }));
+  const bien = ndrL.filter((x) => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 8).map((x) => ({ ...prod(x.r), v: -x.d, para: meParaV(x), tt: `${x.r.kodi || ''} ${x.r.emri || ''}: −${tpPara(-x.d)} (më parë ${tpPara(meParaV(x))})` }));
+  const krah = PR_KRAHASIMI[prPer] || 'periudhën e mëparshme';
+  el.innerHTML = `<div class="tp-grafike">
+    ${seri.length > 1 ? `<div class="karte" style="grid-column:1/-1"><h4>📈 Shitjet për ditë</h4>${sfKolonat(seri.map((x) => ({ v: x.v, tt: `${dt(x.d)} (${jav(x.d)}): ${tpPara(x.v)} · ${x.pr} produkte · ${x.k} klientë` })))}
+      <div class="tp-ditet-x"><span>${dt(seri[0].d)}</span><span>dita më e mirë: ${dt(ePara.d)} · ${tpPara(ePara.v)}</span><span>${dt(seri[seri.length - 1].d)}</span></div></div>` : ''}
+    ${seri.length >= 14 ? `<div class="karte"><h4>📅 Ditët e javës</h4>${sfKolonat(java.map((x, i) => ({ l: SF_JAVA[i], v: x.v, tt: `${SF_JAVA[i]}: ${tpPara(x.v)} gjithsej · mesatarisht ${tpPara(x.n ? x.v / x.n : 0)} në ditë` })))}</div>` : ''}
+    ${pikatR.length > 1 ? `<div class="karte"><h4>🏬 Pikat</h4>${sfShiritat(pikatR, (x) => tpPara(x.v))}</div>` : ''}
+    <div class="karte"><h4>🏆 10 produktet më të shitura</h4>${sfShiritat(top, (x) => `${tpPara(x.v)}<small>sasia ${sfNum(x.s)}</small>`)}</div>
+    <div class="karte"><h4>🚀 Rriten më shumë <small class="zbehte" style="font-weight:400">kundrejt ${esc(krah)}</small></h4>${sfShiritat(rriten, (x) => `+${tpPara(x.v)}<small>më parë ${tpPara(x.para)}</small>`)}</div>
+    <div class="karte"><h4>📉 Bien më shumë <small class="zbehte" style="font-weight:400">kundrejt ${esc(krah)}</small></h4>${sfShiritat(bien, (x) => `−${tpPara(x.v)}<small>më parë ${tpPara(x.para)}</small>`)}</div>
+  </div>`;
+}
+ttLidh($('f-produktet'), $('pr-tt'));
 function prVizato() {
   const totali = prLista.reduce((s, r) => s + r.vlera, 0), totPara = [...prPara.values()].reduce((s, r) => s + r.vlera, 0);
   const kat = {};
