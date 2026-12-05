@@ -314,6 +314,10 @@
   .tp-ditet .kol i { display:block; width:100%; min-height:2px; background:var(--kryesor); border-radius:4px 4px 0 0; }
   .tp-ditet .kol:hover i, .tp-ditet .kol:focus i { background:var(--kryesor-err); }
   .tp-ditet-x { display:flex; justify-content:space-between; font-size:12px; color:var(--zbehte); margin-top:4px; }
+  #sf-panel .tp-rr .vl { font-size:13px; margin:0; line-height:1.25; }
+  #sf-panel .tp-rr .vl small { display:block; }
+  .sf-x { display:flex; gap:2px; font-size:11px; color:var(--zbehte); margin-top:4px; }
+  .sf-x span { flex:1 1 0; min-width:3px; max-width:46px; text-align:center; overflow:hidden; white-space:nowrap; }
   .tp-tt { position:fixed; z-index:50; background:#22182a; color:#fff; border-radius:8px; padding:6px 10px; font-size:13px; line-height:1.3; pointer-events:none; max-width:240px; }
   .tp-levizjet { max-height:380px; overflow-y:auto; padding-top:4px; padding-bottom:4px; }
   .tp-lev { display:grid; grid-template-columns:24px minmax(0, 1fr); gap:6px; padding:7px 0; border-bottom:1px solid #f2eef4; font-size:13px; line-height:1.3; }
@@ -802,7 +806,16 @@
 
   <!-- ===== SHITJET (lista) ===== -->
   <section class="faqe" id="f-shitjet">
-    <div class="rresht" style="justify-content:space-between"><h2 style="margin:0">Shitjet</h2>
+    <!-- 🏬 SHITJE FIZIKE: paneli informues (Super Admini, 05.12.2026) -->
+    <div id="sf-panel" hidden>
+      <div class="rresht" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">🏬 Shitje fizike</h2><button class="dyte" type="button" id="sf-rifresko">↻ Rifresko</button></div>
+      <div class="zbehte" id="sf-info" style="margin-bottom:10px"></div>
+      <div class="chips" id="sf-periudha" style="margin-bottom:10px"></div>
+      <div id="sf-analiza"><p class="zbehte">⏳ Po ngarkohen shitjet…</p></div>
+      <div class="tp-tt" id="sf-tt" hidden></div>
+      <hr style="border:0;border-top:1px solid var(--vije);margin:22px 0 16px">
+    </div>
+    <div class="rresht" style="justify-content:space-between"><h2 style="margin:0">🧾 Lista e shitjeve</h2>
       <label>Periudha <select id="sl-periudha"><option value="sot">Sot</option><option value="dje">Dje</option><option value="7" selected>7 ditët e fundit</option><option value="muaj">Ky muaj</option></select></label></div>
     <h3>Faturat nga aplikacioni</h3>
     <div class="tabela"><table><thead><tr><th>Nr</th><th>Koha</th><th>Shitësja</th><th>Klienti</th><th class="num">Totali</th><th>Pagesa</th><th>Statusi</th><th>Pro-Data</th><th>Printo</th></tr></thead><tbody id="sl-app"></tbody></table></div>
@@ -5540,7 +5553,144 @@ NGARKUESIT.paneli = paneli;
 setInterval(() => { const a = document.querySelector('section.faqe.aktive'); if (a && a.id === 'f-paneli' && !document.hidden) paneli(); }, 30000);
 
 // ---------- SHITJET (lista) ----------
+// ---------- 🏬 SHITJE FIZIKE: paneli informues me grafe (Super Admini; Aguroni, 05.12.2026; si paneli i Tel-Post-it) ----------
+// Burimi: faturat e shitëseve fizike nga aplikacioni (app_faturat, kanali 'fizik'). Shitjet vetëm me arkën manuale s'janë këtu.
+let sfF = [], sfPeriudha = '30', sfDif = 0;
+const sfG = new Map();   // prodata_id → { grupi, nengrupi, njesia, rrenja } (076)
+const sfSot = () => dataKS(new Date(Date.now() + sfDif));   // ora e serverit: ora e pajisjes mund të jetë gabim
+const SF_JAVA = ['Hën', 'Mar', 'Mër', 'Enj', 'Pre', 'Sht', 'Die'];
+const SF_GRUPET = Object.fromEntries(GJ_GRUPET);
+const sfNrDitesh = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5) + 1;
+function sfDritarja(p) {   // [prej, deri] (ditë në Kosovë) ose null = të gjitha
+  const sot = sfSot();
+  if (p === 'te') return null;
+  if (p === 'sot') return [sot, sot];
+  if (p === 'muaji') return [sot.slice(0, 8) + '01', sot];
+  return [ditaPlus(sot, 1 - +p), sot];
+}
+function sfDritarjaPara(p) {   // e njëjta gjatësi para saj (për muajin: të njëjtat ditë të muajit të kaluar)
+  const d = sfDritarja(p); if (!d) return null;
+  if (p === 'muaji') { const m = new Date(d[0] + 'T12:00:00Z'); m.setUTCMonth(m.getUTCMonth() - 1); const prej = m.toISOString().slice(0, 10); return [prej, ditaPlus(prej, sfNrDitesh(d[0], d[1]) - 1)]; }
+  const n = sfNrDitesh(d[0], d[1]); return [ditaPlus(d[0], -n), ditaPlus(d[0], -1)];
+}
+const sfNe = (f, d) => !d || (f.dita >= d[0] && f.dita <= d[1]);
+const sfVleraR = (r) => (+r.cmimi || 0) * (+r.sasia || 0) * (1 - (+(r.zbritja_ef_p ?? r.zbritja_p) || 0) / 100);   // me zbritjen e rreshtit dhe të faturës
+const sfNum = (x) => (+x || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+async function sfNgarko() {
+  if ($('sf-panel').hidden) return;
+  try {
+    const mags = depMagazinat(), ff = [];
+    for (let i = 0; ; i += 1000) {
+      let q = sb.from('app_faturat').select('nr, krijuar, shitesja_emri, klienti_emri, klienti_mbiemri, rreshtat, totali, nentotali, statusi, menyra_pagese').eq('kanali', 'fizik').in('statusi', ['regjistruar', 'anuluar']);
+      if (mags) q = q.in('magazina', mags);
+      const { data, error } = await q.order('krijuar').range(i, i + 999);
+      if (error) throw error;
+      ff.push(...data); if (data.length < 1000) break;
+    }
+    const { data: oraS } = await sb.rpc('tp_tani'); if (oraS) sfDif = new Date(oraS).getTime() - Date.now();
+    ff.forEach((f) => { f.dita = ditaKS(f.krijuar); });
+    const ids = [...new Set(ff.flatMap((f) => (f.rreshtat || []).map((r) => String(r.prodata_id || ''))))].filter((id) => id && !sfG.has(id));
+    for (let i = 0; i < ids.length; i += 300) {
+      const { data: g, error } = await sb.rpc('artikujt_grupet', { p_ids: ids.slice(i, i + 300) });
+      if (error) throw error;
+      (g || []).forEach((x) => sfG.set(String(x.prodata_id), x));
+    }
+    await bzNgarko();
+    sfF = ff; sfVizato();
+  } catch (e) { $('sf-analiza').innerHTML = `<p class="mesazh gabim" style="display:block">❌ ${esc(e.message)}</p>`; }
+}
+function sfShiritat(rr, teksti) {   // shirita horizontalë, gjatësia = vlera në €
+  const max = Math.max(0.01, ...rr.map((x) => x.v));
+  return rr.map((x) => `<div class="tp-rr"><span class="em">${x.html || esc(x.emri)}</span><span class="tp-shirit" data-tt="${esc(x.tt || `${x.emri}: ${tpPara(x.v)}`)}"><i style="width:${Math.round(x.v / max * 100)}%"></i></span><span class="vl">${teksti(x)}</span></div>`).join('') || '<p class="zbehte">S\'ka të dhëna.</p>';
+}
+function sfKolonat(seri) {   // shtylla vertikale, lartësia = vlera në €; etiketa poshtë (bosh = pa etiketë)
+  const max = Math.max(0.01, ...seri.map((x) => x.v));
+  return `<div class="tp-ditet">${seri.map((x) => `<button type="button" class="kol" data-tt="${esc(x.tt)}" aria-label="${esc(x.tt)}"><i style="height:${x.v ? Math.max(2, Math.round(x.v / max * 100)) : 0}%"></i></button>`).join('')}</div>`
+    + (seri.some((x) => x.l) ? `<div class="sf-x">${seri.map((x) => `<span>${esc(x.l || '')}</span>`).join('')}</div>` : '');
+}
+const sfGrumbullo = (lista, celes, vlera, sasia) => {
+  const m = new Map();
+  for (const x of lista) { const k = celes(x) || '—'; const y = m.get(k) || { emri: k, n: 0, v: 0, s: new Map() }; y.n++; y.v += vlera(x); if (sasia) { const [nj, q] = sasia(x); y.s.set(nj, (y.s.get(nj) || 0) + q); } m.set(k, y); }
+  return [...m.values()].sort((a, b) => b.v - a.v || b.n - a.n);
+};
+const sfSasiaTekst = (s) => [...s].filter(([, q]) => q).sort((a, b) => b[1] - a[1]).map(([nj, q]) => `${sfNum(q)} ${esc((nj || '').toLowerCase())}`.trim()).join(' · ');
+function sfVizato() {
+  const p = sfPeriudha, d = sfDritarja(p), dP = sfDritarjaPara(p);
+  $('sf-periudha').innerHTML = TP_PERIUDHAT.map(([k, t]) => `<button type="button" data-p="${k}" class="${k === p ? 'on' : ''}">${t}</button>`).join('');
+  $('sf-periudha').querySelectorAll('button').forEach((b) => b.onclick = () => { sfPeriudha = b.dataset.p; sfVizato(); });
+  const reg = sfF.filter((f) => f.statusi === 'regjistruar'), shuma = (l) => l.reduce((s, f) => s + (+f.totali || 0), 0);
+  $('sf-info').innerHTML = reg.length ? `Faturat e shitëseve fizike nga aplikacioni: <b>${reg.length}</b> gjithsej, që nga ${tpData(reg[0].krijuar)}. Shitjet vetëm me arkën manuale, pa aplikacion, nuk përfshihen.` : '';
+  const lista = reg.filter((f) => sfNe(f, d)), para = dP ? reg.filter((f) => sfNe(f, dP)) : null, anul = sfF.filter((f) => f.statusi === 'anuluar' && sfNe(f, d));
+  if (!lista.length) { $('sf-analiza').innerHTML = '<p class="zbehte">Asnjë shitje fizike në këtë periudhë.</p>'; return; }
+  const V = shuma(lista), Vp = para ? shuma(para) : null, ndr = Vp ? Math.round((V - Vp) / Vp * 100) : null;
+  const bruto = lista.reduce((s, f) => s + (+(f.nentotali ?? f.totali) || 0), 0), zbr = Math.max(0, bruto - V);
+  const rr = lista.flatMap((f) => (f.rreshtat || []).map((r) => { const g = sfG.get(String(r.prodata_id)) || {}; return { r, f, g, v: sfVleraR(r), nj: g.njesia || '', q: +r.sasia || 0 }; }));
+  const sasite = new Map(); rr.forEach((x) => sasite.set(x.nj, (sasite.get(x.nj) || 0) + x.q));
+  const pag = (k) => lista.filter((f) => f.menyra_pagese === k), vCash = shuma(pag('cash')), vKarte = shuma(pag('karte'));
+  const krahaso = ndr == null ? (p === 'te' ? 'që nga fillimi' : 'periudha e mëparshme pa shitje') : `${ndr >= 0 ? '▲' : '▼'} ${Math.abs(ndr)}% kundrejt ${tpPara(Vp)} në periudhën e mëparshme`;
+  const kpi = [
+    ['💶 Të ardhurat', tpPara(V), krahaso],
+    ['🧾 Fatura', lista.length, `Mesatarja ${tpPara(V / lista.length)} për faturë`],
+    (() => { const [kryesorja, ...tjerat] = [...sasite].filter(([, q]) => q).sort((a, b) => b[1] - a[1]);
+      return ['📏 Sasia e shitur', kryesorja ? sfSasiaTekst(new Map([kryesorja])) : '—', `${tjerat.length ? sfSasiaTekst(new Map(tjerat)) + ' · ' : ''}${rr.length} rreshta artikujsh`]; })(),
+    ['🏷️ Zbritjet', tpPara(zbr), bruto ? `${Math.round(zbr / bruto * 100)}% e çmimit të plotë (${tpPara(bruto)})` : ''],
+    ['💵 Cash · 💳 Kartë', `${V ? Math.round(vCash / V * 100) : 0}% · ${V ? Math.round(vKarte / V * 100) : 0}%`, `${tpPara(vCash)} cash · ${tpPara(vKarte)} kartë`],
+    ['❌ Të anuluara', anul.length, anul.length ? `Vlera ${tpPara(shuma(anul))}` : 'Asnjë faturë e anuluar'],
+  ];
+  // shtyllat: ditët (kur periudha ka më shumë se një ditë), orët, ditët e javës
+  const nga = d ? d[0] : reg[0].dita, deri = d ? d[1] : sfSot(), ditet = new Map();
+  lista.forEach((f) => { const x = ditet.get(f.dita) || { n: 0, v: 0 }; x.n++; x.v += +f.totali || 0; ditet.set(f.dita, x); });
+  const seri = []; for (let x = sfNrDitesh(nga, deri) > 120 ? ditaPlus(deri, -119) : nga; x <= deri; x = ditaPlus(x, 1)) { const y = ditet.get(x) || { n: 0, v: 0 }; seri.push({ dita: x, ...y }); }
+  const dt = (x) => `${x.slice(8)}.${x.slice(5, 7)}`, ePara = seri.reduce((m, x) => (x.v > m.v ? x : m), seri[0]);
+  const ora = (f) => +new Date(f.krijuar).toLocaleString('en-GB', { timeZone: 'Europe/Belgrade', hour: '2-digit', hour12: false }) % 24;
+  const oret = new Map(); lista.forEach((f) => { const h = ora(f), x = oret.get(h) || { n: 0, v: 0 }; x.n++; x.v += +f.totali || 0; oret.set(h, x); });
+  const hMin = Math.min(8, ...oret.keys()), hMax = Math.max(20, ...oret.keys()), serOret = [];
+  for (let h = hMin; h <= hMax; h++) { const x = oret.get(h) || { n: 0, v: 0 }; serOret.push({ l: String(h).padStart(2, '0'), v: x.v, tt: `Ora ${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00: ${x.n} fatura · ${tpPara(x.v)}` }); }
+  const java = SF_JAVA.map(() => ({ n: 0, v: 0 })); lista.forEach((f) => { const x = java[(new Date(f.dita + 'T12:00:00Z').getUTCDay() + 6) % 7]; x.n++; x.v += +f.totali || 0; });
+  const oraEMire = serOret.reduce((m, x) => (x.v > m.v ? x : m), serOret[0]);
+  // shiritat
+  const meSasi = (x) => `${tpPara(x.v)}<small>${x.s && x.s.size ? sfSasiaTekst(x.s) : x.n}</small>`;
+  const shiteset = sfGrumbullo(lista, (f) => f.shitesja_emri, (f) => +f.totali || 0).map((x) => ({ ...x, tt: `${x.emri}: ${x.n} fatura · ${tpPara(x.v)} · mesatarja ${tpPara(x.v / x.n)}` }));
+  const pagesat = sfGrumbullo(lista, (f) => pgPaEmoji(f.menyra_pagese, 'fizik') || 'Pa shënuar', (f) => +f.totali || 0).map((x) => ({ ...x, tt: `${x.emri}: ${x.n} fatura · ${tpPara(x.v)}` }));
+  const grupet = sfGrumbullo(rr, (x) => SF_GRUPET[x.g.grupi] || (x.g.grupi ? x.g.grupi : 'Pa grup'), (x) => x.v, (x) => [x.nj, x.q]);
+  const llojet = sfGrumbullo(rr, (x) => x.g.nengrupi || 'Të tjera', (x) => x.v, (x) => [x.nj, x.q]).slice(0, 10);
+  const emriProd = (x) => String(x.r.emri || '').split(' · ')[0].trim() || x.r.kodi;
+  const produktet = sfGrumbullo(rr, (x) => x.g.rrenja || String(x.r.kodi || '').split('/')[0], (x) => x.v, (x) => [x.nj, x.q]).slice(0, 10)
+    .map((y) => { const z = rr.find((x) => (x.g.rrenja || String(x.r.kodi || '').split('/')[0]) === y.emri); return { ...y, html: `<b>${esc(y.emri)}</b> ${esc(z ? emriProd(z) : '')}`, tt: `${y.emri}: ${tpPara(y.v)} · ${y.n} rreshta` }; });
+  const ngjyra = (x) => { const m = String(x.r.kodi || '').match(/\/(\d+)$/); return m ? +m[1] : null; };
+  const ngjyrat = sfGrumbullo(rr.filter((x) => ngjyra(x) != null), (x) => String(ngjyra(x)), (x) => x.v, (x) => [x.nj, x.q]).slice(0, 10)
+    .map((y) => { const n = (bzNgj || []).find((k) => k.nr === +y.emri); return { ...y, emri: n ? `${n.nr} ${n.emri}` : `Ngjyra ${y.emri}`, html: `${n ? `<i style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #0003;vertical-align:-1px;margin-right:5px;background:${bzMostra(n)}"></i>` : ''}${esc(n ? `${n.nr} ${n.emri}` : `Ngjyra ${y.emri}`)}` }; });
+  const klientet = sfGrumbullo(lista.filter((f) => f.klienti_emri && !/^\s*qytetar/i.test(f.klienti_emri)),(f) => [f.klienti_emri, f.klienti_mbiemri].filter(Boolean).join(' '), (f) => +f.totali || 0).slice(0, 8).map((x) => ({ ...x, tt: `${x.emri}: ${x.n} fatura · ${tpPara(x.v)}` }));
+  const vlN = (x) => `${tpPara(x.v)}<small>${x.n} fatura</small>`;
+  $('sf-analiza').innerHTML = `<div class="karta">${kpi.map(([t, v, dd]) => `<div class="karte"><div class="tit">${t}</div><div class="vl">${v}</div><div class="det">${dd}</div></div>`).join('')}</div>
+    <div class="tp-grafike">
+      ${seri.length > 1 ? `<div class="karte" style="grid-column:1/-1"><h4>📈 Të ardhurat për ditë</h4>${sfKolonat(seri.map((x) => ({ v: x.v, tt: `${dt(x.dita)} (${SF_JAVA[(new Date(x.dita + 'T12:00:00Z').getUTCDay() + 6) % 7]}): ${x.n} fatura · ${tpPara(x.v)}` })))}
+        <div class="tp-ditet-x"><span>${dt(seri[0].dita)}</span><span>dita më e mirë: ${dt(ePara.dita)} · ${tpPara(ePara.v)}</span><span>${dt(seri[seri.length - 1].dita)}</span></div></div>` : ''}
+      <div class="karte"><h4>🕐 Orët e ditës</h4>${sfKolonat(serOret)}<div class="zbehte" style="font-size:12px;margin-top:6px">Ora më e mirë: ${oraEMire.l}:00 · ${tpPara(oraEMire.v)}</div></div>
+      <div class="karte"><h4>📅 Ditët e javës</h4>${sfKolonat(java.map((x, i) => ({ l: SF_JAVA[i], v: x.v, tt: `${SF_JAVA[i]}: ${x.n} fatura · ${tpPara(x.v)}` })))}</div>
+      <div class="karte"><h4>👩 Shitëset</h4>${sfShiritat(shiteset, vlN)}</div>
+      <div class="karte"><h4>💳 Mënyra e pagesës</h4>${sfShiritat(pagesat, vlN)}</div>
+      <div class="karte"><h4>🏆 Produktet më të shitura</h4>${sfShiritat(produktet, meSasi)}</div>
+      <div class="karte"><h4>🎨 Ngjyrat më të shitura</h4>${sfShiritat(ngjyrat, meSasi)}</div>
+      <div class="karte"><h4>🌍 Grupet (origjina)</h4>${sfShiritat(grupet, meSasi)}</div>
+      <div class="karte"><h4>🧵 Llojet e materialit</h4>${sfShiritat(llojet, meSasi)}</div>
+      ${klientet.length ? `<div class="karte"><h4>👥 Klientët me emër</h4>${sfShiritat(klientet, vlN)}</div>` : ''}
+    </div>`;
+}
+$('sf-rifresko').onclick = sfNgarko;
+['mouseover', 'focusin', 'click'].forEach((ev) => $('sf-panel').addEventListener(ev, (e) => {   // shënimi mbi shiritat dhe shtyllat (maus dhe prekje)
+  const t = e.target.closest && e.target.closest('[data-tt]'), tt = $('sf-tt');
+  if (!t) { if (ev !== 'focusin') tt.hidden = true; return; }
+  tt.textContent = t.dataset.tt; tt.hidden = false;
+  const r = t.getBoundingClientRect(), g = tt.offsetWidth;
+  tt.style.left = Math.max(8, Math.min(innerWidth - g - 8, r.left + r.width / 2 - g / 2)) + 'px'; tt.style.top = Math.max(8, r.top - tt.offsetHeight - 8) + 'px';
+}));
+$('sf-panel').addEventListener('mouseleave', () => { $('sf-tt').hidden = true; });
+window.addEventListener('scroll', () => { $('sf-tt').hidden = true; }, { passive: true });
+
 NGARKUESIT.shitjet = async () => {
+  $('sf-panel').hidden = !(profili && profili.roli === 'admin');   // paneli: vetëm Super Admini
+  sfNgarko();
   const [prej, deri] = periudha($('sl-periudha').value);
   const fillim = new Date(new Date(prej + 'T00:00:00Z').getTime() - 3 * 3600e3).toISOString();
   await ngarkoPikat();
