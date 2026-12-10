@@ -2351,11 +2351,12 @@ function akForma(g, d) {
 function akRaporti(d) {   // të dhënat e raportit nga fotografia e mbylljes
   const r = d.raporti || {}, L = akLlogarit(r, d.fillimi), lv = r.levizjet || [];
   const lvEmri = (l) => l.kategoria + (l.pershkrimi ? ' · ' + l.pershkrimi : '') + (l.tp_nr ? ' · ' + l.tp_nr : '');
-  const hyrjet = [['Shitjet cash', L.cash], ...Object.entries(L.menyrat).filter(([m]) => m !== 'cash').map(([m, v]) => [`Shitjet me ${pgPaEmoji(m, 'fizik').toLowerCase()}`, v]),
+  const bank = (m) => m === 'karte' ? 'Banka PCB (kartë)' : pgPaEmoji(m, 'fizik');
+  const hyrjet = [['Shitjet cash', L.cash], ...Object.entries(L.menyrat).filter(([m]) => m !== 'cash').map(([m, v]) => [bank(m), v]),
     ...lv.filter((l) => l.lloji === 'hyrje').map((l) => [lvEmri(l) + (l.ne_arke ? '' : ' (në bankë)'), +l.shuma])];
   const shpenzimet = (r.shpenzimet || []).map((s) => [s.kategoria.replace(/^[^\p{L}]+/u, '') + (s.pershkrimi ? ' · ' + s.pershkrimi : '') + (s.emri ? ` (${s.emri})` : ''), +s.shuma]);
   const daljet = lv.filter((l) => l.lloji === 'dalje').map((l) => [lvEmri(l), +l.shuma]);
-  const jashte = [...Object.entries(L.menyrat).filter(([m]) => m !== 'cash').map(([m, v]) => [pgPaEmoji(m, 'fizik'), v]),
+  const jashte = [...Object.entries(L.menyrat).filter(([m]) => m !== 'cash').map(([m, v]) => [bank(m), v]),
     ...lv.filter((l) => !l.ne_arke).map((l) => [lvEmri(l), +l.shuma])];
   const pritet = d.pritej != null ? +d.pritej : L.pritet, salldo = d.diferenca != null ? +d.diferenca : r2(+d.fundi - pritet);
   const barazimi = [['Arka në fillim të ditës', +d.fillimi], ['+ Shitjet cash', L.cash], ['+ Hyrjet cash', L.hyrjeCash], ['− Shpenzimet', L.shpenz], ['− Daljet / tërheqjet', L.daljeCash],
@@ -2366,44 +2367,72 @@ function akRaporti(d) {   // të dhënat e raportit nga fotografia e mbylljes
     totH: r2(hyrjet.reduce((s, x) => s + x[1], 0)) };
 }
 const akTitulli = (d) => `Raporti i arkës · ${akEmriMag(d.magazina)} · ${akDt(d.data)}`;
-function akRaportiHTML(d, perPrint) {
-  const R = akRaporti(d);
-  const tab = (rr, tot) => `<table>${rr.map(([n, v]) => `<tr><td>${esc(n)}</td><td class="num">${eur(v)}</td></tr>`).join('') || '<tr><td class="zbehte">—</td><td></td></tr>'}${tot != null ? `<tr class="tot"><td>Gjithsej</td><td class="num">${eur(tot)}</td></tr>` : ''}</table>`;
-  return `<div class="ak-raport">
-    ${perPrint ? `<h2 style="margin:0">PATRON DANTEL · ${esc(akTitulli(d))}</h2>` : ''}
-    <p class="zbehte" style="margin:2px 0 6px">Hapi: ${esc(d.hapur_emri || '')} ${akOra(d.hapur_koha)} · Mbylli: ${esc(d.mbyllur_emri || '')} ${akOra(d.mbyllur_koha)}${d.shenim ? ' · Shënim: ' + esc(d.shenim) : ''}</p>
-    <div class="ak-raport-grid">
-      <div><h4>💶 Të hyrat ditore</h4>${tab(R.hyrjet, R.totH)}</div>
-      <div><h4>🧾 Shpenzimet ditore</h4>${tab(R.shpenzimet, R.L.shpenz)}</div>
-      <div><h4>➖ Daljet / tërheqjet</h4>${tab(R.daljet, R.L.daljeCash)}${R.jashte.length ? `<h4>🏦 Nuk kaluan nga arka (bankë)</h4>${tab(R.jashte, r2(R.jashte.reduce((s, x) => s + x[1], 0)))}` : ''}</div>
-      <div><h4>⚖️ Barazimi i arkës</h4><table>${R.barazimi.map(([n, v], i) => `<tr${i >= 5 ? ' class="tot"' : ''}><td>${esc(n)}</td><td class="num"${i === 7 ? ` style="color:${v === 0 ? 'var(--ok)' : 'var(--gabim)'}"` : ''}>${eur(v)}</td></tr>`).join('')}</table></div>
-    </div>
-    <h4>👩 Shitjet sipas shitëses</h4><table><tr><th>Shitësja</th><th class="num">Fatura</th><th class="num">Cash</th><th class="num">Kartë/tjera</th><th class="num">Gjithsej</th></tr>
-      ${Object.entries(R.sipas).map(([k, s]) => `<tr><td>${esc(k)}</td><td class="num">${s.nr}</td><td class="num">${eur(s.cash)}</td><td class="num">${eur(s.tjera)}</td><td class="num"><b>${eur(s.cash + s.tjera)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="zbehte">Asnjë shitje.</td></tr>'}</table>
-    ${perPrint ? `<h4>🛒 Shitjet</h4><table><tr><th>Ora</th><th>Fatura</th><th>Shitësja</th><th>Pagesa</th><th class="num">Shuma</th></tr>${R.fat.map((x) => `<tr><td>${akOra(x.koha)}</td><td>#${x.nr}</td><td>${esc(x.shitesja || '')}</td><td>${esc(pgPaEmoji(x.menyra, x.kanali))}</td><td class="num">${eur(x.totali)}</td></tr>`).join('')}</table>` : ''}
-    <p class="zbehte" style="margin-top:8px">Prerjet në fillim: ${esc(R.prerjetFillim)}<br>Prerjet në fund: ${esc(R.prerjetFund)}</p></div>`;
+// Renditja e raportit sipas skicës së Aguronit (09.12.2026): fillimi | të hyrat · fundi | shpenzimet · shitëset | daljet + barazimi.
+// Stilet janë brenda HTML-së, që i njëjti raport të dalë njësoj në ekran, në printim dhe në PDF-në që shkarkohet.
+function akRaportiHTML(d) {
+  const R = akRaporti(d), V = '#e3d6e5', K = 'border:1.5px solid #b9a3bd;border-radius:12px;padding:10px 12px;flex:1 1 300px;min-width:0;box-sizing:border-box;background:#fff';
+  const td = 'padding:4px 4px;border-bottom:1px solid ' + V, num = td + ';text-align:right;white-space:nowrap';
+  const tit = (t) => `<div style="font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.3px;border-bottom:2px solid #7A2A78;padding-bottom:4px;margin-bottom:6px;color:#3a1240">${t}</div>`;
+  const totR = (n, v, ngjyra) => `<tr><td style="${td};font-weight:800;border-top:2px solid #333">${esc(n)}</td><td style="${num};font-weight:800;border-top:2px solid #333${ngjyra ? ';color:' + ngjyra : ''}">${eur(v)} €</td></tr>`;
+  const tab = (rr, tot) => `<table style="width:100%;border-collapse:collapse;font-size:13px">${rr.map(([n, v]) => `<tr><td style="${td}">${esc(n)}</td><td style="${num}">${eur(v)} €</td></tr>`).join('') || `<tr><td style="${td};color:#888">—</td><td style="${td}"></td></tr>`}${tot != null ? totR('Gjithsej', tot) : ''}</table>`;
+  const prerjet = (p, tot) => { const e = Object.entries(p || {}).sort((a, b) => (a[0] === 'tjeter') - (b[0] === 'tjeter') || +a[0] - +b[0]);
+    return `<div style="display:flex;flex-wrap:wrap;gap:6px">${e.map(([k, v]) => `<span style="border:1px solid #b9a3bd;border-radius:8px;padding:3px 8px;font-size:13px;white-space:nowrap;background:#faf6fb">${k === 'tjeter' ? `<b>Tjera</b> = ${eur(v)}` : `<b>${k}</b> × ${v} = ${eur(+k * v)}`}</span>`).join('') || '<span style="color:#888">—</span>'}</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px">${totR('Gjithsej në arkë', tot)}</table>`; };
+  const rresht = (a, b, mb = 10) => `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:${mb}px;align-items:stretch">${a}${b}</div>`;
+  const kuti = (t, permb, ext = '') => `<div style="${K}${ext}">${tit(t)}${permb}</div>`;
+  const shiteset = `<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="${td};text-align:left">Shitësja</th><th style="${num}">Fat.</th><th style="${num}">Cash</th><th style="${num}">Kartë</th><th style="${num}">Gjithsej</th></tr>
+    ${Object.entries(R.sipas).map(([k, s]) => `<tr><td style="${td}">${esc(k)}</td><td style="${num}">${s.nr}</td><td style="${num}">${eur(s.cash)}</td><td style="${num}">${eur(s.tjera)}</td><td style="${num};font-weight:700">${eur(s.cash + s.tjera)}</td></tr>`).join('') || `<tr><td colspan="5" style="${td};color:#888">Asnjë shitje.</td></tr>`}
+    ${totR2(R)}</table>`;
+  const s = R.salldo, barazimi = `<table style="width:100%;border-collapse:collapse;font-size:13px">${R.barazimi.slice(0, 5).map(([n, v]) => `<tr><td style="${td}">${esc(n)}</td><td style="${num}">${eur(v)} €</td></tr>`).join('')}
+    ${totR(R.barazimi[5][0], R.barazimi[5][1])}<tr><td style="${td}">${R.barazimi[6][0]}</td><td style="${num}">${eur(R.barazimi[6][1])} €</td></tr>${totR('SALLDO', s, s === 0 ? '#047857' : '#b91c1c')}</table>`;
+  return `<div style="font-family:Segoe UI,Arial,sans-serif;color:#1d1320">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-bottom:8px">
+      <div style="font-size:18px;font-weight:800;color:#3a1240">PATRON DANTEL · ${esc(akTitulli(d))}</div>
+      <div style="font-size:12px;color:#666">Hapi: ${esc(d.hapur_emri || '')} ${akOra(d.hapur_koha)} · Mbylli: ${esc(d.mbyllur_emri || '')} ${akOra(d.mbyllur_koha)}</div></div>
+    ${d.shenim ? `<div style="font-size:13px;margin-bottom:8px">📝 Shënim: ${esc(d.shenim)}</div>` : ''}
+    ${rresht(kuti('Arka në fillim të ditës', prerjet(d.fillimi_prerjet, d.fillimi)), kuti('Të hyrat ditore', tab(R.hyrjet, R.totH)))}
+    ${rresht(kuti('Arka në fund të ditës', prerjet(d.fundi_prerjet, d.fundi)), kuti('Shpenzimet ditore', tab(R.shpenzimet, R.L.shpenz)))}
+    ${rresht(kuti('Shitjet sipas shitëses', shiteset),
+      `<div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px">${kuti('Daljet / tërheqjet', tab([...R.daljet, ...R.jashte.map(([n, v]) => [/bank/i.test(n) ? n : n + ' (në bankë)', v])], r2(R.L.daljeCash + R.jashte.reduce((x, y) => x + y[1], 0))), ';flex:0 0 auto')}${kuti('Barazimi i arkës', barazimi, ';flex:0 0 auto')}</div>`, 0)}
+  </div>`;
 }
+const totR2 = (R) => { const v = Object.values(R.sipas), c = r2(v.reduce((s, x) => s + x.cash, 0)), t = r2(v.reduce((s, x) => s + x.tjera, 0)), n = v.reduce((s, x) => s + x.nr, 0);
+  const st = 'padding:4px 4px;font-weight:800;border-top:2px solid #333;text-align:right;white-space:nowrap';
+  return v.length ? `<tr><td style="${st};text-align:left">Gjithsej</td><td style="${st}">${n}</td><td style="${st}">${eur(c)}</td><td style="${st}">${eur(t)}</td><td style="${st}">${eur(c + t)}</td></tr>` : ''; };
 function akRaportiTekst(d) {
   const R = akRaporti(d);
   const rr = (n, v) => `• ${n}: ${eur(v)} €`;
   const pjesa = (tit, a, tot) => [`\n${tit}`, ...(a.length ? a.map(([n, v]) => rr(n, v)) : ['—']), ...(tot != null ? [`= GJITHSEJ: ${eur(tot)} €`] : [])].join('\n');
+  const jashteT = r2(R.jashte.reduce((s, x) => s + x[1], 0));
   return [`PATRON DANTEL — ${akTitulli(d)}`, `Hapi: ${d.hapur_emri || ''} ${akOra(d.hapur_koha)} · Mbylli: ${d.mbyllur_emri || ''} ${akOra(d.mbyllur_koha)}`, d.shenim ? 'Shënim: ' + d.shenim : '',
-    pjesa('TË HYRAT DITORE', R.hyrjet, R.totH), pjesa('SHPENZIMET DITORE', R.shpenzimet, R.L.shpenz), pjesa('DALJET / TËRHEQJET', R.daljet, R.L.daljeCash),
-    R.jashte.length ? pjesa('NUK KALUAN NGA ARKA (BANKË)', R.jashte, r2(R.jashte.reduce((s, x) => s + x[1], 0))) : '',
-    pjesa('BARAZIMI I ARKËS', R.barazimi),
-    '\nSHITJET SIPAS SHITËSES', ...Object.entries(R.sipas).map(([k, s]) => `${k}: ${s.nr} fatura · cash ${eur(s.cash)} · kartë/tjera ${eur(s.tjera)} · gjithsej ${eur(s.cash + s.tjera)}`),
-    `\nPrerjet në fillim: ${R.prerjetFillim}`, `Prerjet në fund: ${R.prerjetFund}`].filter((x) => x !== '').join('\n');
-}
-function akMbyllurHTML(g, d) {
+    `\nARKA NË FILLIM TË DITËS: ${eur(d.fillimi)} €\n${R.prerjetFillim}`,
+    pjesa('TË HYRAT DITORE', R.hyrjet, R.totH),
+    `\nARKA NË FUND TË DITËS: ${eur(d.fundi)} €\n${R.prerjetFund}`,
+    pjesa('SHPENZIMET DITORE', R.shpenzimet, R.L.shpenz),
+    '\nSHITJET SIPAS SHITËSES', ...Object.entries(R.sipas).map(([k, s]) => `• ${k}: ${s.nr} fatura · cash ${eur(s.cash)} · kartë ${eur(s.tjera)} · gjithsej ${eur(s.cash + s.tjera)} €`),
+    pjesa('DALJET / TËRHEQJET', [...R.daljet, ...R.jashte.map(([n, v]) => [/bank/i.test(n) ? n : n + ' (në bankë)', v])], r2(R.L.daljeCash + jashteT)),
+    pjesa('BARAZIMI I ARKËS', R.barazimi)].filter((x) => x !== '').join('\n');
+}function akMbyllurHTML(g, d) {
   const L = akLlogarit(g, 0), Lr = akLlogarit(d.raporti || {}, 0);
   const pas = r2(L.shitjet - Lr.shitjet), pasSh = r2(L.shpenz - Lr.shpenz);
   return `${pas || pasSh ? `<div class="mesazh pritje" style="display:block;margin:0 0 10px">⚠️ Pas mbylljes u regjistruan ${pas ? `shitje ${eur(pas)} €` : ''}${pas && pasSh ? ' dhe ' : ''}${pasSh ? `shpenzime ${eur(pasSh)} €` : ''} për këtë ditë. ${profili.roli === 'admin' ? 'Rihapeni arkën që të futen në barazim.' : 'Njoftoni Super Adminin.'}</div>` : ''}
     ${akRaportiHTML(d)}
-    <div class="butona"><button class="kryesor" id="ak-email">📧 Dërgo me email</button><button class="dyte" id="ak-print">🖨️ Printo / PDF</button><button class="dyte" id="ak-kopjo">📋 Kopjo raportin</button>
+    <div class="butona"><button class="kryesor" id="ak-email">📧 Dërgo me email</button><button class="kryesor" id="ak-pdf">⬇️ Shkarko PDF</button><button class="dyte" id="ak-print">🖨️ Printo</button><button class="dyte" id="ak-kopjo">📋 Kopjo raportin</button>
       ${profili.roli === 'admin' ? '<button class="rrezik" id="ak-rihap">🔓 Rihap arkën</button>' : ''}</div><div class="mesazh" id="ak-msg"></div>`;
 }
 function akMbyllurLidh(g, d) {
-  $('ak-print').onclick = () => { const p = $('printimi'); p.className = ''; p.innerHTML = akRaportiHTML(d, true); dergoPrintin('a4', akTitulli(d)); };
+  $('ak-print').onclick = () => { const p = $('printimi'); p.className = ''; p.innerHTML = akRaportiHTML(d); dergoPrintin('a4', akTitulli(d)); };
+  $('ak-pdf').onclick = async () => {
+    const b = $('ak-pdf'), m = $('ak-msg'); b.disabled = true; m.className = 'mesazh pritje'; m.textContent = '⏳ Po krijohet PDF-ja…';
+    try {
+      await ngarkoLib(LIB_PDF);
+      const emri = `Arka_${akEmriMag(d.magazina).replace(/[^\p{L}\d]+/gu, '_')}_${akDt(d.data).replace(/\./g, '-')}.pdf`;
+      await html2pdf().set({ margin: 8, filename: emri, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css'], avoid: ['tr'] } }).from(akRaportiHTML(d), 'string').save();
+      m.className = 'mesazh ok'; m.textContent = `✅ U shkarkua: ${emri}`;
+    } catch (e) { m.className = 'mesazh gabim'; m.textContent = '❌ PDF-ja nuk u krijua: ' + e.message; }
+    b.disabled = false;
+  };
   $('ak-kopjo').onclick = async () => {
     try { await navigator.clipboard.writeText(akRaportiTekst(d)); $('ak-msg').className = 'mesazh ok'; $('ak-msg').textContent = '✅ Raporti u kopjua. Ngjiteni (Ctrl+V) te email-i.'; }
     catch (_) { prompt('Kopjojeni raportin:', akRaportiTekst(d)); }
