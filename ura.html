@@ -366,6 +366,9 @@
   .ar-karte { background:#fff; border:1px solid var(--vije); border-radius:16px; padding:12px 14px; cursor:pointer; box-shadow:0 1px 3px rgba(40,20,50,.06); text-align:left; font:inherit; }
   .ar-karte:hover { border-color:var(--kryesor); } .ar-karte .nr { font-weight:800; font-size:17px; } .ar-karte .tot { font-size:22px; font-weight:800; color:var(--kryesor); }
   .ar-fatura { background:#fff; border:2px solid var(--kryesor); border-radius:18px; padding:16px; margin-bottom:16px; box-shadow:var(--hije); }
+  /* Shitje e re në arkë */
+  .as-kuti { background:#fff; border:2px solid #d9c6dc; border-radius:18px; padding:12px 14px; margin-bottom:16px; }
+  .as-kuti.ka { border-color:var(--kryesor); box-shadow:var(--hije); }
   /* Arka e ditës (080) */
   .ak-kuti { background:#fff; border:2px solid #d9c6dc; border-radius:18px; padding:14px; margin-bottom:16px; box-shadow:var(--hije); }
   .ak-koka { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; } .ak-koka > b { font-size:18px; margin-right:auto; }
@@ -627,8 +630,32 @@
     <div class="ak-kuti" id="ak-kuti"><p class="zbehte">Po ngarkohet arka e ditës…</p></div>
     <div class="ar-skano-kuti">
       <span class="ikona">▥</span>
-      <input id="ar-skano" placeholder="Skano barkodin (PD…) ose shkruaj nr. + Enter" autocomplete="off">
+      <input id="ar-skano" placeholder="Skano faturën (PD…) ose produktin për shitje të re" autocomplete="off">
       <button class="kryesor" type="button" id="ar-kamera">📷 Kamera</button>
+    </div>
+    <!-- Shitje e re direkt në arkë (10.12.2026): produktet skanohen me skanerin e arkës -->
+    <div class="as-kuti" id="as-kuti">
+      <div class="rresht kerkimi" style="margin:0;align-items:center">
+        <b style="font-size:16px">🛒 Shitje e re në arkë</b>
+        <input id="as-artikulli" placeholder="Skano ose kërko produktin (kodi, barkodi, emri)…" autocomplete="off" style="flex:1;min-width:200px">
+        <div class="lista" id="as-artikulli-lista" hidden></div>
+      </div>
+      <div id="as-trupi" hidden>
+        <div class="tabela"><table><thead><tr><th>Produkti</th><th class="num">Çmimi</th><th class="num">Sasia</th><th class="num">Vlera</th><th></th></tr></thead><tbody id="as-rreshtat"></tbody></table></div>
+        <div class="rresht" style="margin-top:8px">
+          <label>Kush e shiti? <select id="as-shitesja"></select></label>
+          <label style="flex:1">Klienti (opsional) <input id="as-klienti" maxlength="80" placeholder="emri i klientit"></label>
+          <label>🏷️ Totali pas zbritjes € <input id="as-zbrt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" style="width:120px"></label>
+        </div>
+        <div class="sh-totali-kuti"><span>Për pagesë<small id="as-zbr-permb"></small></span><b><span id="as-totali">0.00</span> €</b></div>
+        <div class="pgz" id="as-pagesa" data-lloji="fizik"><b>💳 Si po paguhet? *</b><div class="pgz-btn"></div></div>
+        <div class="ak-kusur" id="as-kusur" hidden><label>💵 Klienti dha <input id="as-dha" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"> €</label>
+          <div class="ak-shpejt" id="as-shpejt"></div><div class="v" id="as-kusur-v"></div></div>
+        <button class="kryesor ar-regj" id="as-regjistro">✅ Regjistro shitjen</button>
+        <div class="butona"><button class="dyte" id="as-pastro">🗑️ Pastro shitjen</button></div>
+      </div>
+      <div class="mesazh" id="as-mesazh"></div>
+      <div id="as-pyetja" hidden style="margin-top:10px"></div>
     </div>
     <div id="ar-fatura"></div>
     <h3>Faturat që presin në arkë <span class="zbehte" id="ar-nr" style="font-weight:normal"></span></h3>
@@ -2110,12 +2137,118 @@ async function arkaListo() {
   document.querySelectorAll('#ar-pritje [data-nr]').forEach((b) => b.onclick = () => { arkaHap(+b.dataset.nr); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 }
 const arkaNr = (tekst) => parseInt(String(tekst).replace(/\D/g, ''), 10);   // "PD123" ose "123" → 123
+// Skaneri i arkës: "PD…" ose numri i një fature → hapet fatura; çdo kod tjetër = produkt për shitjen e re në arkë (10.12.2026)
+async function arkaKodi(v) {
+  v = String(v || '').trim(); if (!v) return;
+  if (/^PD\d+$/i.test(v)) return arkaHap(arkaNr(v));
+  if (/^\d{1,7}$/.test(v)) { const { data } = await sb.from('app_faturat').select('nr').eq('nr', +v).maybeSingle(); if (data) return arkaHap(+v); }
+  asSkano(v);
+}
 $('ar-skano').onkeydown = (e) => {
   if (e.key !== 'Enter') return;
-  const nr = arkaNr($('ar-skano').value); $('ar-skano').value = '';
-  if (nr) arkaHap(nr);
+  const v = $('ar-skano').value; $('ar-skano').value = ''; arkaKodi(v);
 };
-$('ar-kamera').onclick = () => dkSkaneri((kodi) => { if (navigator.vibrate) navigator.vibrate(80); const nr = arkaNr(kodi); if (nr) arkaHap(nr); });
+$('ar-kamera').onclick = () => dkSkaneri((kodi) => { if (navigator.vibrate) navigator.vibrate(80); arkaKodi(kodi); });
+
+// ---------- SHITJE E RE NË ARKË (10.12.2026) ----------
+// Arka skanon produktet me skanerin e barkodeve, zgjedh pagesën (me kusur) dhe e regjistron shitjen menjëherë: e njëjta rrugë si "Regjistro shitjen"
+// te ➕ Faturë (app_faturat → porosi në Pro-Data → shitje në 23:00). Shitja del te "Arka e ditës" dhe te raporti sipas shitëses.
+let as = { rreshtat: [] };
+const asTotalet = () => llogaritTotalet(as.rreshtat, $('as-zbrt').value);
+function asVizato() {
+  const tb = $('as-rreshtat'); tb.innerHTML = '';
+  as.rreshtat.forEach((r, i) => {
+    const tr = document.createElement('tr'), paCmim = !(r.cmimi > 0);
+    tr.innerHTML = `<td><b>${esc(r.emri)}</b><br><span class="zbehte">${esc(r.kodi)}${r.barkodi && r.barkodi !== r.kodi ? ' · ' + esc(r.barkodi) : ''}</span>${paCmim ? PA_CMIM_SHENIM : ''}</td>
+      <td class="num"><input class="cmim" type="text" inputmode="decimal" autocomplete="off" value="${paCmim ? '' : eur(r.cmimi)}" placeholder="0.00" style="${paCmim ? 'border:2px solid var(--gabim);background:#fff5f5' : ''}"></td>
+      <td class="num"><input class="sasi" type="text" inputmode="decimal" autocomplete="off" value="${r.sasia}"></td>
+      <td class="num"><b>${eur(vleraRr(r))}</b></td><td><button class="heq" title="Hiqe">✕</button></td>`;
+    tr.querySelector('.sasi').onchange = (e) => { r.sasia = +e.target.value; asVizato(); };
+    tr.querySelector('.cmim').onchange = (e) => { r.cmimi = +e.target.value; asVizato(); };
+    tr.querySelector('.heq').onclick = () => { as.rreshtat.splice(i, 1); asVizato(); };
+    tb.appendChild(tr);
+  });
+  const ka = as.rreshtat.length > 0, t = asTotalet();
+  $('as-trupi').hidden = !ka; $('as-kuti').classList.toggle('ka', ka);
+  $('as-totali').textContent = eur(t.totali); $('as-zbr-permb').innerHTML = zbrPermbHTML(t); $('as-zbrt').placeholder = eur(t.pasR);
+  $('as-shpejt').innerHTML = [...new Set([Math.ceil(t.totali), ...[5, 10, 20, 50, 100, 200].filter((v) => v >= t.totali)])].slice(0, 5)
+    .map((v) => `<button type="button" class="dyte" data-dha="${v}">${v} €</button>`).join('');
+  $('as-shpejt').querySelectorAll('[data-dha]').forEach((b) => b.onclick = () => { $('as-dha').value = b.dataset.dha; asKusur(); });
+  asKusur();
+}
+function asKusur() {
+  const cash = pgzVlera('as-pagesa') === 'cash'; $('as-kusur').hidden = !cash || !as.rreshtat.length; if (!cash) return;
+  const t = $('as-dha').value.trim(), v = $('as-kusur-v');
+  if (!t) { v.textContent = ''; return; }
+  const k = r2(+t - asTotalet().totali);
+  v.style.color = k < 0 ? 'var(--gabim)' : 'var(--ok)'; v.textContent = k < 0 ? `Mungojnë: ${eur(-k)} €` : `Kusuri: ${eur(k)} €`;
+}
+function asShto(a) {
+  const ek = as.rreshtat.find((r) => r.id === a.id);
+  if (ek) ek.sasia += 1; else as.rreshtat.push({ id: a.id, kodi: a.kodi, emri: a.emri, barkodi: a.barkodi, sasia: 1, cmimi: a.cmimi });
+  $('as-mesazh').className = 'mesazh'; $('as-pyetja').hidden = true;
+  if (as.rreshtat.length === 1 && !ek) asShitesit();
+  asVizato();
+  const i = as.rreshtat.findIndex((r) => r.id === a.id);
+  if (!(as.rreshtat[i].cmimi > 0)) fokusoCmimin('as-rreshtat', i); else setTimeout(() => $('ar-skano').focus(), 0);
+}
+async function asSkano(q) {   // kodi nga skaneri: produkti i saktë shtohet menjëherë; përndryshe del lista e kërkimit
+  await bzNgarko();
+  if (!bzGjej(q)) {
+    const sakte = (await kerkoArtikuj(q)).filter((a) => a.barkodi === q || a.kodi === q);
+    if (sakte.length === 1) { if (navigator.vibrate) navigator.vibrate(40); return asShto(sakte[0]); }
+  }
+  const i = $('as-artikulli'); i.value = q; i.focus(); i.dispatchEvent(new Event('input'));   // materiali bazik (pyet ngjyrën) ose disa përputhje
+}
+async function asShitesit() {   // shitëset që kanë shitur kohët e fundit në këtë pikë + arka vetë
+  const mag = (ak.mag || adMagParazgjedhur());
+  const { data } = await sb.from('app_faturat').select('shitesja_emri').eq('magazina', mag).order('krijuar', { ascending: false }).limit(400);
+  const sipas = new Map(); (data || []).map((x) => (x.shitesja_emri || '').trim()).filter(Boolean).forEach((x) => { const k = x.toLocaleLowerCase(); if (!sipas.has(k) || /^\p{Lu}/u.test(x)) sipas.set(k, x); });   // 'florjeta' = 'Florjeta'
+  const emrat = [...sipas.values()].filter((x) => x.toLocaleLowerCase() !== (profili.emri || '').toLocaleLowerCase()).sort((a, b) => a.localeCompare(b));
+  const ishte = localStorage.getItem('as-shitesja') || profili.emri || '';
+  $('as-shitesja').innerHTML = [profili.emri || 'Arka', ...emrat].map((x) => `<option${x === ishte ? ' selected' : ''}>${esc(x)}</option>`).join('');
+}
+const adMagParazgjedhur = () => (akMagazinat()[0] || '002');
+$('as-shitesja').onchange = () => { try { localStorage.setItem('as-shitesja', $('as-shitesja').value); } catch {} };
+$('as-zbrt').oninput = () => asVizato();
+$('as-dha').oninput = asKusur;
+$('as-pagesa').addEventListener('click', () => setTimeout(asKusur, 0));
+pgzVizato('as-pagesa');
+kerkimArtikujsh('as-artikulli', 'as-artikulli-lista', asShto, null, { magazina: () => ak.mag || adMagParazgjedhur() });
+function asPastro() {
+  as = { rreshtat: [] }; for (const id of ['as-klienti', 'as-zbrt', 'as-dha']) $(id).value = '';
+  pgzVizato('as-pagesa'); asVizato();
+}
+$('as-pastro').onclick = () => { if (!as.rreshtat.length || confirm('Ta pastroj shitjen?')) { asPastro(); $('as-mesazh').className = 'mesazh'; } };
+$('as-regjistro').onclick = async () => {
+  if (!as.rreshtat.length) return;
+  if (as.rreshtat.some((r) => !(r.sasia > 0))) return alert('Çdo produkt duhet të ketë sasi më të madhe se 0.');
+  if (!kerkoCmimin(as.rreshtat, 'as-rreshtat') || !pgzKerko('as-pagesa')) return;
+  const t = asTotalet(), pg = pgzVlera('as-pagesa'), dha = +$('as-dha').value;
+  if (pg === 'cash' && $('as-dha').value.trim() && dha < t.totali) return alert(`Klienti dha ${eur(dha)} €, por duhet të paguajë ${eur(t.totali)} €.`);
+  if (!confirm(`Regjistro shitjen: ${as.rreshtat.length} produkte · ${eur(t.totali)} €\nPagesa: ${pgPaEmoji(pg, 'fizik')} · Shitësja: ${$('as-shitesja').value}`)) return;
+  const btn = $('as-regjistro'); btn.disabled = true;
+  try {
+    const mag = ak.mag || adMagParazgjedhur();
+    const d = { menyra_pagese: pg, shitesja_id: perdoruesi.id, shitesja_emri: $('as-shitesja').value || profili.emri || null, kanali: 'fizik', magazina: mag,
+      klienti_kodi: '13850', klienti_emri: $('as-klienti').value.trim() || null, shenim: profili.emri && $('as-shitesja').value !== profili.emri ? 'Arka: ' + profili.emri : null,
+      rreshtat: as.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, sasia: r.sasia, cmimi: r2(r.cmimi), zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i] })),
+      nentotali: t.bruto, zbritja_totali_p: t.pT, totali: t.totali, statusi: 'ne_arke', derguar_ne_arke: new Date().toISOString() };
+    const { data: f, error } = await sb.from('app_faturat').insert(d).select('*').single();
+    if (error) throw new Error(error.message);
+    asPastro();
+    const k = await regjistroFaturen(f, 'as-mesazh');
+    if (!k || k.statusi === 'kryer') {
+      const el = $('as-pyetja');
+      el.innerHTML = `<b>Faturë për klientin (shitja nr. ${f.nr}, ${eur(f.totali)} €)?</b><div class="butona" style="margin-top:6px"><button class="kryesor" data-f="80">🧾 Faturë e vogël</button><button class="dyte" data-f="a4">📄 A4</button><button class="dyte" data-f="">Pa faturë</button></div>`;
+      el.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { el.hidden = true; if (b.dataset.f) printoFaturenArka(f.nr, b.dataset.f, 'arka-' + b.dataset.f); $('ar-skano').focus(); });
+      el.hidden = false;
+    }
+    akNgarko(true);
+  } catch (e) { $('as-mesazh').className = 'mesazh gabim'; $('as-mesazh').textContent = '❌ ' + e.message; }
+  btn.disabled = false;
+};
+asVizato();
 NGARKUESIT.arka = (ngaRealtime) => { arkaListo(); akNgarko(ngaRealtime); if (!ngaRealtime) setTimeout(() => $('ar-skano').focus(), 50); };
 
 // ---------- ARKA E DITËS (080, 09.12.2026) ----------
