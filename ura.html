@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Patron ↔ Pro-Data</title>
+<title>Patron Dantel</title>
+<link rel="manifest" href="ura-manifest.json">
+<meta name="theme-color" content="#7A2A78">
+<meta name="apple-mobile-web-app-title" content="Patron Dantel">
 <meta name="robots" content="noindex, nofollow">
 <style>
   :root { --bg:#f5f2f7; --kart:#fff; --tekst:#22182a; --zbehte:#6e6578; --vije:#e8e1ec; --kryesor:#7A2A78; --kryesor-err:#5c1f5b; --kryesor2:#2f5fd0;
@@ -401,6 +404,12 @@
   .kat-sel { min-width:0; padding:5px 6px; font-size:14px; }
   .sugj { background:#fff4d6; color:#8a5a00; border-radius:8px; padding:1px 6px; font-size:11px; font-weight:600; white-space:nowrap; }
   #printimi { display:none; }
+  #instalo-btn { background:#fff; color:var(--kryesor); border:0; border-radius:10px; padding:5px 10px; font-weight:700; cursor:pointer; margin-right:6px; }
+  .ak-ditari { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:10px; margin:10px 0; }
+  .ak-ditari > div { border:1px solid var(--vije); border-radius:14px; padding:10px 12px; background:#fcf9fc; }
+  .ak-ditari h4 { margin:0 0 8px; } .ak-ditari .rresht { margin-bottom:6px; gap:8px; } .ak-ditari input, .ak-ditari select { padding:7px 9px; font-size:15px; }
+  .ak-ditari .chips button { padding:4px 10px; font-size:13px; }
+  .ak-lista-dites { max-height:260px; overflow:auto; } .ak-lista-dites td { padding:5px 6px; font-size:13.5px; vertical-align:top; }
   #pr-btn { background:transparent; border:1px solid var(--vije); border-radius:10px; padding:4px 8px; font-size:16px; cursor:pointer; }
   #pr-njoftim { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:1000; background:#fff; border:2px solid var(--kryesor); border-radius:14px; padding:10px 14px; box-shadow:var(--hije); max-width:calc(100vw - 32px); font-weight:600; }
   #pr-njoftim.ok { border-color:var(--ok); } #pr-njoftim.gabim { border-color:var(--gabim); }
@@ -442,7 +451,7 @@
     <span><span id="d-lexim" class="drite"></span><span id="t-lexim">Leximi…</span></span>
     <span><span id="d-shkrim" class="drite"></span><span id="t-shkrim">Shkrimi…</span></span>
   </div>
-  <div class="djathtas" id="perdoruesi" hidden><span class="avatar" id="avatar"></span><span id="emri-perdoruesit"></span><button id="pr-btn" title="Printerat e këtij aparati">🖨️</button><button id="dil">Dil</button></div>
+  <div class="djathtas" id="perdoruesi" hidden><span class="avatar" id="avatar"></span><span id="emri-perdoruesit"></span><button id="instalo-btn" title="Instalo Patron Dantel si aplikacion në këtë kompjuter" hidden>📲 Instalo</button><button id="pr-btn" title="Printerat e këtij aparati">🖨️</button><button id="dil">Dil</button></div>
 </header>
 
 <div id="hyrja">
@@ -1508,6 +1517,14 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
   }
 });
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
+// 📲 Instalimi si aplikacion (Chrome/Edge në kompjuter): ikona "Patron Dantel" në desktop dhe në menynë Start, pa shiritin e shfletuesit
+let instalimi = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalimi = e; $('instalo-btn').hidden = false; });
+window.addEventListener('appinstalled', () => { instalimi = null; $('instalo-btn').hidden = true; });
+$('instalo-btn').onclick = async () => {
+  if (!instalimi) return alert('Në Chrome ose Edge: menyja ⋮ lart djathtas → "Instalo Patron Dantel" (ose "Aplikacionet → Instalo këtë sajt si aplikacion").');
+  instalimi.prompt(); try { await instalimi.userChoice; } catch (_) {} instalimi = null; $('instalo-btn').hidden = true;
+};
 
 async function ngarkoListat() {
   const { data: mg } = await sb.from('prodata_magazinat').select('kodi, emri').order('kodi');
@@ -2110,6 +2127,63 @@ const AK_LEVIZJET = {
   dalje: [['Pronari merr (barazim)', true, 'Paratë që merr pronari në fund të ditës'], ['Depozitë në bankë', true, 'Para të dërguara në bankë'], ['Dalje tjetër', true, '']],
 };
 const AK_SHPENZIMET = ['☕ Kafe / pije për klientë', '🛒 Blerje për dyqanin', '📦 Material paketimi', '🧹 Pastrim / higjienë', '⛽ Transport / karburant', '🔧 Riparim', 'Tjetër'];
+const AK_SHENIMET = ['📝 Shënim', '👤 Klient', '📦 Mungesë malli', '📞 Porosi / telefonatë', '⚠️ Problem', '💶 Para / kusur'];
+// Ditari i arkës: shpenzimet dhe shënimet e ditës, gjithmonë në dukje (pa hapur formë), me listën e sotme poshtë
+function akDitariHTML(g) {
+  const sh = (g.shpenzimet || []).map((x) => ({ ...x, tip: 'sh' })), sn = (g.shenimet || []).map((x) => ({ ...x, tip: 'sn' }));
+  const te = [...sh, ...sn].sort((a, b) => String(b.koha).localeCompare(String(a.koha)));
+  const fshi = (x) => profili.roli === 'admin' || x.krijuar_nga === perdoruesi.id;
+  return `<div class="ak-ditari">
+    <div><h4>🧾 Shpenzim i ri</h4>
+      <div class="rresht"><select id="ak-d-kat">${AK_SHPENZIMET.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+        <input id="ak-d-shuma" type="text" inputmode="decimal" placeholder="Shuma €" autocomplete="off" style="width:110px;min-width:0"></div>
+      <div class="rresht"><input id="ak-d-per" maxlength="200" placeholder="Për çfarë? p.sh. 3 kafe për klientët" autocomplete="off" style="flex:1">
+        <button class="kryesor" id="ak-d-sh-ruaj">Ruaj</button></div></div>
+    <div><h4>📒 Shënim / informacion</h4>
+      <div class="chips" id="ak-d-llojet" style="margin-bottom:6px">${AK_SHENIMET.map((x, i) => `<button type="button" data-l="${esc(x)}" class="${i === (ak.llojiSh || 0) ? 'on' : ''}" data-i="${i}">${esc(x)}</button>`).join('')}</div>
+      <div class="rresht"><input id="ak-d-tekst" maxlength="500" placeholder="p.sh. Klientja Arta vjen nesër për 3 m dantellë të bardhë" autocomplete="off" style="flex:1">
+        <button class="kryesor" id="ak-d-sn-ruaj">Ruaj</button></div></div>
+  </div>
+  <div class="mesazh" id="ak-d-msg"></div>
+  ${te.length ? `<div class="tabela ak-lista-dites"><table>${te.map((x) => `<tr><td style="white-space:nowrap">${akOra(x.koha)}</td>
+      <td>${x.tip === 'sh' ? `🧾 <b>${esc(x.kategoria)}</b>${x.pershkrimi ? ' · ' + esc(x.pershkrimi) : ''}` : `<b>${esc(x.lloji)}</b> · ${esc(x.teksti)}`}</td>
+      <td class="zbehte">${esc(x.emri || '')}</td><td class="num">${x.tip === 'sh' ? '<b>−' + eur(x.shuma) + ' €</b>' : ''}</td>
+      <td>${fshi(x) ? `<button class="heq ak-d-fshi" data-tip="${x.tip}" data-id="${x.id}" title="Fshi">✕</button>` : ''}</td></tr>`).join('')}</table></div>`
+    : '<p class="zbehte" style="margin:4px 0">Ende asnjë shpenzim apo shënim sot.</p>'}`;
+}
+function akDitariLidh(g) {
+  const msg = (t, ok) => { $('ak-d-msg').className = 'mesazh ' + (ok ? 'ok' : 'gabim'); $('ak-d-msg').textContent = t; };
+  $('ak-d-llojet').querySelectorAll('button').forEach((b) => b.onclick = () => { ak.llojiSh = +b.dataset.i; $('ak-d-llojet').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); $('ak-d-tekst').focus(); });
+  $('ak-d-sh-ruaj').onclick = async () => {
+    const shuma = r2(+$('ak-d-shuma').value.replace(',', '.')), per = $('ak-d-per').value.trim(), kat = $('ak-d-kat').value;
+    if (!(shuma > 0)) { $('ak-d-shuma').focus(); return alert('Shkruani shumën e shpenzimit.'); }
+    if (kat === 'Tjetër' && !per) return alert('Shkruani për çfarë u shpenzua.');
+    $('ak-d-sh-ruaj').disabled = true;
+    const { error } = await sb.from('app_shpenzimet').insert({ krijuar_nga: perdoruesi.id, krijuar_emri: profili.emri || null, magazina: ak.mag, kategoria: kat, pershkrimi: per || null, shuma });
+    $('ak-d-sh-ruaj').disabled = false;
+    if (error) return msg('❌ ' + error.message);
+    ak.prek = false; akNgarko();
+  };
+  $('ak-d-sn-ruaj').onclick = async () => {
+    const tekst = $('ak-d-tekst').value.trim(); if (!tekst) { $('ak-d-tekst').focus(); return; }
+    $('ak-d-sn-ruaj').disabled = true;
+    const { error } = await sb.rpc('arka_shenim_shto', { p_magazina: ak.mag, p_lloji: AK_SHENIMET[ak.llojiSh || 0], p_teksti: tekst });
+    $('ak-d-sn-ruaj').disabled = false;
+    if (error) return msg('❌ ' + error.message);
+    ak.prek = false; akNgarko();
+  };
+  $('ak-d-tekst').onkeydown = (e) => { if (e.key === 'Enter') $('ak-d-sn-ruaj').click(); };
+  $('ak-d-per').onkeydown = $('ak-d-shuma').onkeydown = (e) => { if (e.key === 'Enter') $('ak-d-sh-ruaj').click(); };
+  document.querySelectorAll('#ak-kuti .ak-d-fshi').forEach((b) => b.onclick = async () => {
+    if (!confirm(b.dataset.tip === 'sh' ? 'Ta fshij këtë shpenzim?' : 'Ta fshij këtë shënim?')) return;
+    const { error } = b.dataset.tip === 'sh' ? await sb.from('app_shpenzimet').update({ anuluar: true }).eq('id', b.dataset.id)
+      : await sb.rpc('arka_shenim_anulo', { p_id: b.dataset.id });
+    if (error) return msg('❌ ' + error.message);
+    akNgarko();
+  });
+}
+// Faqja e arkës rri hapur gjithë ditën: rifreskohet vetë çdo minutë (shënimet e të tjerëve, ndërrimi i datës në mesnatë)
+setInterval(() => { const a = document.querySelector('section.faqe.aktive'); if (a && a.id === 'f-arka' && !document.hidden) akNgarko(true); }, 60000);
 let ak = { mag: null, data: null, g: null, forma: null, nr: 0 };
 const akDt = (s) => String(s || '').slice(0, 10).split('-').reverse().join('.');
 const akOra = (t) => t ? new Date(t).toLocaleTimeString('sq-AL', { timeZone: 'Europe/Belgrade', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
@@ -2150,7 +2224,8 @@ function akPrerjetLexo(id) {   // → { prerjet, shuma, gabim }
 }
 async function akNgarko(ngaRealtime) {
   if (!profili || !['admin', 'arka'].includes(profili.roli)) return;
-  if (ngaRealtime && ak.forma) return;   // mos e fshi numërimin që po shkruhet
+  // Faqja mbahet hapur gjithë ditën: rifreskimi automatik nuk e prek kur dikush po shkruan (numërim, shpenzim, shënim)
+  if (ngaRealtime && (ak.forma || ak.prek || $('ak-kuti').contains(document.activeElement))) return;
   const mags = akMagazinat(); if (!ak.mag || !mags.includes(ak.mag)) ak.mag = mags[0];
   const nr = ++ak.nr;
   const { data, error } = await sb.rpc('arka_gjendja', { p_magazina: ak.mag, p_data: ak.data });
@@ -2170,7 +2245,9 @@ function akVizato() {
   if (!d) trupi = sot ? akHapjaHTML(g) : '<p class="zbehte">Për këtë ditë nuk u hap arka.</p>';
   else if (d.statusi === 'hapur') trupi = akHapurHTML(g, d);
   else trupi = akMbyllurHTML(g, d);
-  $('ak-kuti').innerHTML = koka + vjeter + trupi;
+  $('ak-kuti').innerHTML = koka + vjeter + trupi; ak.prek = false;
+  if ($('ak-ditari-vend')) { $('ak-ditari-vend').innerHTML = akDitariHTML(g); akDitariLidh(g); }
+  $('ak-kuti').oninput = () => { ak.prek = true; };
   if ($('ak-mag')) $('ak-mag').onchange = (e) => { ak.mag = e.target.value; ak.forma = null; akNgarko(); };
   $('ak-data').onchange = (e) => { ak.data = e.target.value && e.target.value !== g.sot ? e.target.value : null; ak.forma = null; akNgarko(); };
   if ($('ak-sot')) $('ak-sot').onclick = () => { ak.data = null; ak.forma = null; akNgarko(); };
@@ -2188,7 +2265,7 @@ function akHapjaHTML(g) {
     ${akPrerjetHTML('ak-p-hap', dje ? dje.fundi_prerjet || {} : {})}
     <div class="ak-tot">Gjithsej në arkë: <span class="madh" id="ak-hap-tot">0.00 €</span><span id="ak-hap-krah" class="zbehte"></span></div>
     <label id="ak-hap-shenim-l" hidden>Pse ndryshon nga mbyllja e kaluar? <input id="ak-hap-shenim" maxlength="300" placeholder="p.sh. pronari shtoi kusur"></label>
-    <div class="butona"><button class="kryesor" id="ak-hap">🔓 Hap arkën</button></div><div class="mesazh" id="ak-msg"></div>`;
+    <div class="butona"><button class="kryesor" id="ak-hap">🔓 Hap arkën</button></div><div class="mesazh" id="ak-msg"></div><div id="ak-ditari-vend"></div>`;
 }
 function akHapjaLidh(g) {
   const dje = g.dje && g.dje.statusi === 'mbyllur' ? g.dje : null;
@@ -2235,12 +2312,12 @@ function akHapurHTML(g, d) {
     ${(g.tp || []).map((b) => `<div class="ak-tp">📮 <b>Tel-Post</b> barazimi ${esc(b.nr)} (${akDt(String(b.data).slice(0, 10))}) · <b>${eur(b.shuma)} €</b><span class="zbehte">(${eur(b.total)} − shërbimi ${eur(b.sherbimi)})</span>
       <button class="kryesor ak-tp-shto" data-nr="${esc(b.nr)}" data-sh="${b.shuma}">➕ Paratë erdhën në arkë</button></div>`).join('')}
     <div class="butona" style="margin-top:6px">
-      ${sot ? '<button class="dyte" data-forma="shpenzim">🧾 Shpenzim</button>' : ''}
       <button class="dyte" data-forma="hyrje">➕ Hyrje parash</button>
       <button class="dyte" data-forma="dalje">➖ Dalje / tërheqje</button>
       <button class="kryesor" data-forma="mbyll">🔒 Mbyll arkën</button>
     </div>
     <div id="ak-forma"></div><div class="mesazh" id="ak-msg"></div>
+    ${sot ? '<div id="ak-ditari-vend"></div>' : ''}
     <details class="ak-detajet"${ak.detajet ? ' open' : ''}><summary>📋 Detajet e ditës: ${(g.faturat || []).length} shitje · ${sh.length} shpenzime · ${lv.length} hyrje/dalje</summary>
       <h4>🛒 Shitjet</h4>${akTabelaShitjet(g.faturat || [])}
       <h4>🧾 Shpenzimet</h4>${sh.length ? `<div class="tabela"><table>${sh.map((s) => `<tr><td>${akOra(s.koha)}</td><td>${esc(s.kategoria)}${s.pershkrimi ? ' · ' + esc(s.pershkrimi) : ''}</td><td>${esc(s.emri || '')}</td><td class="num">${eur(s.shuma)}</td>
@@ -2394,6 +2471,7 @@ function akRaportiHTML(d) {
     ${rresht(kuti('Arka në fund të ditës', prerjet(d.fundi_prerjet, d.fundi)), kuti('Shpenzimet ditore', tab(R.shpenzimet, R.L.shpenz)))}
     ${rresht(kuti('Shitjet sipas shitëses', shiteset),
       `<div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px">${kuti('Daljet / tërheqjet', tab([...R.daljet, ...R.jashte.map(([n, v]) => [/bank/i.test(n) ? n : n + ' (në bankë)', v])], r2(R.L.daljeCash + R.jashte.reduce((x, y) => x + y[1], 0))), ';flex:0 0 auto')}${kuti('Barazimi i arkës', barazimi, ';flex:0 0 auto')}</div>`, 0)}
+    ${(d.raporti?.shenimet || []).length ? `<div style="${K};margin-top:10px">${tit('Shënimet e ditës')}<table style="width:100%;border-collapse:collapse;font-size:13px">${d.raporti.shenimet.map((x) => `<tr><td style="${td};white-space:nowrap">${akOra(x.koha)}</td><td style="${td}"><b>${esc(String(x.lloji).replace(/^[^\p{L}]+/u, ''))}</b> · ${esc(x.teksti)}</td><td style="${td};color:#666">${esc(x.emri || '')}</td></tr>`).join('')}</table></div>` : ''}
   </div>`;
 }
 const totR2 = (R) => { const v = Object.values(R.sipas), c = r2(v.reduce((s, x) => s + x.cash, 0)), t = r2(v.reduce((s, x) => s + x.tjera, 0)), n = v.reduce((s, x) => s + x.nr, 0);
@@ -2411,7 +2489,8 @@ function akRaportiTekst(d) {
     pjesa('SHPENZIMET DITORE', R.shpenzimet, R.L.shpenz),
     '\nSHITJET SIPAS SHITËSES', ...Object.entries(R.sipas).map(([k, s]) => `• ${k}: ${s.nr} fatura · cash ${eur(s.cash)} · kartë ${eur(s.tjera)} · gjithsej ${eur(s.cash + s.tjera)} €`),
     pjesa('DALJET / TËRHEQJET', [...R.daljet, ...R.jashte.map(([n, v]) => [/bank/i.test(n) ? n : n + ' (në bankë)', v])], r2(R.L.daljeCash + jashteT)),
-    pjesa('BARAZIMI I ARKËS', R.barazimi)].filter((x) => x !== '').join('\n');
+    pjesa('BARAZIMI I ARKËS', R.barazimi),
+    ...((d.raporti?.shenimet || []).length ? ['\nSHËNIMET E DITËS', ...d.raporti.shenimet.map((x) => `• ${akOra(x.koha)} ${String(x.lloji).replace(/^[^\p{L}]+/u, '')}: ${x.teksti}${x.emri ? ' (' + x.emri + ')' : ''}`)] : [])].filter((x) => x !== '').join('\n');
 }function akMbyllurHTML(g, d) {
   const L = akLlogarit(g, 0), Lr = akLlogarit(d.raporti || {}, 0);
   const pas = r2(L.shitjet - Lr.shitjet), pasSh = r2(L.shpenz - Lr.shpenz);
