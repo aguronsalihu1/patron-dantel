@@ -363,6 +363,34 @@
   .ar-karte { background:#fff; border:1px solid var(--vije); border-radius:16px; padding:12px 14px; cursor:pointer; box-shadow:0 1px 3px rgba(40,20,50,.06); text-align:left; font:inherit; }
   .ar-karte:hover { border-color:var(--kryesor); } .ar-karte .nr { font-weight:800; font-size:17px; } .ar-karte .tot { font-size:22px; font-weight:800; color:var(--kryesor); }
   .ar-fatura { background:#fff; border:2px solid var(--kryesor); border-radius:18px; padding:16px; margin-bottom:16px; box-shadow:var(--hije); }
+  /* Arka e ditës (080) */
+  .ak-kuti { background:#fff; border:2px solid #d9c6dc; border-radius:18px; padding:14px; margin-bottom:16px; box-shadow:var(--hije); }
+  .ak-koka { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; } .ak-koka > b { font-size:18px; margin-right:auto; }
+  .ak-koka input, .ak-koka select { width:auto; min-width:0; padding:6px 8px; font-size:14px; } .ak-koka button { padding:7px 12px !important; }
+  .ak-prerjet { display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:8px; margin:10px 0; }
+  .ak-prerjet label { display:grid; grid-template-columns:50px 1fr 56px; align-items:center; gap:6px; background:#faf6fb; border:1px solid var(--vije); border-radius:10px; padding:6px 8px; font-weight:700; font-size:14px; color:var(--tekst); }
+  .ak-prerjet input { width:100%; min-width:0; text-align:right; font-size:17px; padding:6px 8px; }
+  .ak-prerjet input.gabim { border-color:var(--gabim); background:#fbeaea; }
+  .ak-prerjet b { font-size:12px; color:var(--zbehte); text-align:right; font-weight:600; }
+  .ak-tot { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:baseline; font-size:15px; margin:8px 0; } .ak-tot .madh { font-size:26px; font-weight:800; color:var(--kryesor); }
+  .ak-kpi { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin:8px 0 12px; }
+  .ak-kpi > div { border:1px solid var(--vije); border-radius:12px; padding:8px 10px; } .ak-kpi .t { font-size:11.5px; color:var(--zbehte); text-transform:uppercase; font-weight:600; }
+  .ak-kpi .v { font-size:19px; font-weight:800; } .ak-kpi .d { font-size:12px; color:var(--zbehte); }
+  .ak-kpi .kryesore { background:linear-gradient(135deg, #3a1240, #7A2A78); color:#fff; border:0; } .ak-kpi .kryesore .t, .ak-kpi .kryesore .d { color:#f1dff0; }
+  .ak-forma { border:1px dashed var(--kryesor); border-radius:14px; padding:12px; margin:10px 0; background:#fcf8fc; } .ak-forma h4 { margin:0 0 8px; }
+  .ak-salldo { font-size:22px; font-weight:800; padding:6px 12px; border-radius:12px; display:inline-block; }
+  .ak-salldo.zero { background:#e6f5ec; color:#065f46; } .ak-salldo.jo { background:#fbeaea; color:#9b1c1c; }
+  .ak-tp { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#fdf4e3; border:1px solid #edcf95; border-radius:12px; padding:8px 10px; margin:6px 0; }
+  .ak-tp button { padding:6px 12px !important; }
+  .ak-raport table { width:100%; border-collapse:collapse; } .ak-raport td, .ak-raport th { padding:4px 6px; border-bottom:1px solid #eee5ef; text-align:left; }
+  .ak-raport .num { text-align:right; white-space:nowrap; } .ak-raport h4 { margin:14px 0 4px; } .ak-raport tr.tot td { font-weight:800; border-top:2px solid var(--tekst); }
+  .ak-raport-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:4px 22px; }
+  .ak-kusur { background:#eef8f1; border:1px solid #9fd6b3; border-radius:12px; padding:10px 12px; margin:8px 0; }
+  .ak-kusur label { flex-direction:row; align-items:center; gap:8px; font-size:15px; font-weight:700; color:var(--tekst); }
+  .ak-kusur input { width:130px; min-width:0; font-size:22px; font-weight:700; text-align:right; }
+  .ak-kusur .v { font-size:26px; font-weight:800; margin-top:6px; }
+  .ak-shpejt { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; } .ak-shpejt button { padding:7px 13px !important; }
+  .ak-detajet summary { cursor:pointer; font-weight:700; margin:8px 0; }
   .ar-regj { width:100%; font-size:20px !important; padding:16px !important; border-radius:16px !important; background:linear-gradient(135deg, #065f46, #10b981) !important; }
   .st-bar-lista { display:flex; flex-direction:column; gap:7px; }
   .st-bar { display:grid; grid-template-columns:minmax(120px, 190px) 1fr minmax(120px, auto); gap:10px; align-items:center; font-size:14px; }
@@ -587,6 +615,7 @@
   <!-- ===== ARKA ===== -->
   <section class="faqe" id="f-arka">
     <div class="rresht" style="justify-content:space-between"><h2 style="margin:0">🧾 Arka</h2><span class="live">LIVE</span></div>
+    <div class="ak-kuti" id="ak-kuti"><p class="zbehte">Po ngarkohet arka e ditës…</p></div>
     <div class="ar-skano-kuti">
       <span class="ikona">▥</span>
       <input id="ar-skano" placeholder="Skano barkodin (PD…) ose shkruaj nr. + Enter" autocomplete="off">
@@ -1992,6 +2021,9 @@ async function arkaHap(nr) {
     ${f.shenim ? `<p>Shënim: ${esc(f.shenim)}</p>` : ''}
     <div class="sh-totali-kuti"><span>Për pagesë<small>${f.nentotali && f.nentotali > f.totali ? zbrPermbHTML({ bruto: +f.nentotali, zbritja: r2(f.nentotali - f.totali) }) : ''}</small></span><b>${eur(f.totali)} €</b></div>
     ${f.statusi === 'ne_arke' ? `<div class="pgz" id="ar-pagesa" data-lloji="${f.kanali === 'online' ? 'online' : 'fizik'}"><b>💳 Si po paguhet? *</b><div class="pgz-btn"></div></div>
+      <div class="ak-kusur" id="ar-kusur" hidden><label>💵 Klienti dha <input id="ar-dha" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"> €</label>
+        <div class="ak-shpejt">${[...new Set([Math.ceil(+f.totali), ...[5, 10, 20, 50, 100, 200].filter((v) => v >= +f.totali)])].slice(0, 5).map((v) => `<button type="button" class="dyte" data-dha="${v}">${v} €</button>`).join('')}</div>
+        <div class="v" id="ar-kusur-v"></div></div>
       <label class="tp-kuti" style="margin:6px 0 10px"><input type="checkbox" id="ar-kontroll"> E kontrollova: produktet janë gati dhe të paketuara</label>
       <button class="kryesor ar-regj" id="ar-regjistro" disabled>✅ Regjistro shitjen</button>
       <div class="butona"><button class="rrezik" id="ar-anulo">Anulo faturën</button></div>`
@@ -2006,6 +2038,19 @@ async function arkaHap(nr) {
   if ($('ar-korrigjo')) krLidh($('ar-korrigjo'), () => arkaHap(f.nr));
   if (f.statusi !== 'ne_arke') return;
   pgzVizato('ar-pagesa', f.menyra_pagese);   // e zgjodhi shitësja → del e zgjedhur; arka mund ta ndryshojë
+  // Kusuri: kur paguhet cash, arka shkruan sa dha klienti dhe sistemi tregon sa kthehen
+  const kusur = () => {
+    const cash = pgzVlera('ar-pagesa') === 'cash'; $('ar-kusur').hidden = !cash; if (!cash) return;
+    const t = $('ar-dha').value.trim().replace(',', '.'), dha = +t, v = $('ar-kusur-v');
+    if (!t || !(dha >= 0)) { v.textContent = ''; return; }
+    const k = r2(dha - f.totali);
+    v.style.color = k < 0 ? 'var(--gabim)' : 'var(--ok)';
+    v.textContent = k < 0 ? `Mungojnë: ${eur(-k)} €` : `Kusuri: ${eur(k)} €`;
+  };
+  $('ar-pagesa').addEventListener('click', () => setTimeout(kusur, 0));
+  $('ar-dha').oninput = kusur;
+  $('ar-kusur').querySelectorAll('[data-dha]').forEach((b) => b.onclick = () => { $('ar-dha').value = b.dataset.dha; kusur(); });
+  kusur();
   $('ar-kontroll').onchange = (e) => { $('ar-regjistro').disabled = !e.target.checked; };
   $('ar-regjistro').onclick = async () => {
     if (!pgzKerko('ar-pagesa')) return;
@@ -2016,7 +2061,7 @@ async function arkaHap(nr) {
       if (pg !== f.menyra_pagese) { const { error } = await sb.from('app_faturat').update({ menyra_pagese: pg }).eq('id', f.id); if (error) throw new Error(error.message); f.menyra_pagese = pg; }
       await regjistroFaturen(f, 'ar-mesazh');
     } catch (e) { $('ar-mesazh').className = 'mesazh gabim'; $('ar-mesazh').textContent = '❌ ' + e.message; }
-    arkaListo();
+    arkaListo(); akNgarko(true);
   };
   $('ar-anulo').onclick = async () => {
     if (!confirm(`Ta anuloj faturën ${f.nr}? Nuk dërgohet në Pro-Data.`)) return;
@@ -2054,7 +2099,328 @@ $('ar-skano').onkeydown = (e) => {
   if (nr) arkaHap(nr);
 };
 $('ar-kamera').onclick = () => dkSkaneri((kodi) => { if (navigator.vibrate) navigator.vibrate(80); const nr = arkaNr(kodi); if (nr) arkaHap(nr); });
-NGARKUESIT.arka = (ngaRealtime) => { arkaListo(); if (!ngaRealtime) setTimeout(() => $('ar-skano').focus(), 50); };
+NGARKUESIT.arka = (ngaRealtime) => { arkaListo(); akNgarko(ngaRealtime); if (!ngaRealtime) setTimeout(() => $('ar-skano').focus(), 50); };
+
+// ---------- ARKA E DITËS (080, 09.12.2026) ----------
+// Hapja me numërimin e parave → shitjet e ditës (cash/kartë…), shpenzimet, hyrje/dalje parash (Tel-Post, pronari…) →
+// mbyllja me numërim dhe barazim (salldo 0) → raporti për pronarët (printo / kopjo / email). Nuk prek Pro-Data-n.
+const AK_PRERJET = ['0.05', '0.1', '0.2', '0.5', '1', '2', '5', '10', '20', '50', '100', '200'];
+const AK_LEVIZJET = {
+  hyrje: [['Tel-Post', true, 'Paratë që solli posta'], ['Pronari shton para', true, 'p.sh. Aguroni shton kusur në arkë'], ['E-banking', false, 'Klienti pagoi direkt në bankë (s\'hyn në sirtar)'], ['Hyrje tjetër', true, '']],
+  dalje: [['Pronari merr (barazim)', true, 'Paratë që merr pronari në fund të ditës'], ['Depozitë në bankë', true, 'Para të dërguara në bankë'], ['Dalje tjetër', true, '']],
+};
+const AK_SHPENZIMET = ['☕ Kafe / pije për klientë', '🛒 Blerje për dyqanin', '📦 Material paketimi', '🧹 Pastrim / higjienë', '⛽ Transport / karburant', '🔧 Riparim', 'Tjetër'];
+let ak = { mag: null, data: null, g: null, forma: null, nr: 0 };
+const akDt = (s) => String(s || '').slice(0, 10).split('-').reverse().join('.');
+const akOra = (t) => t ? new Date(t).toLocaleTimeString('sq-AL', { timeZone: 'Europe/Belgrade', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+const akEmriMag = (m) => { const p = (pikat || []).find((x) => iPerket(x, DB1, m)); return p ? p.emri : emriMag(m); };
+function akMagazinat() {
+  const m = depMagazinat() || [...new Set((pikat || []).flatMap((p) => (p.magazinat || []).filter((x) => x.db === DB1).map((x) => x.mag)))];
+  return m.length ? m : ['002'];
+}
+// Llogaria: sa duhet të jenë në sirtar = fillimi + shitjet cash + hyrjet cash − shpenzimet − daljet cash (njësoj si arka_pritet në server)
+function akLlogarit(g, fillimi) {
+  const f = g.faturat || [], lv = g.levizjet || [], sh = g.shpenzimet || [];
+  const shuma = (a, k = 'shuma') => r2(a.reduce((s, x) => s + (+x[k] || 0), 0));
+  const menyrat = {}; f.forEach((x) => { menyrat[x.menyra] = r2((menyrat[x.menyra] || 0) + +x.totali); });
+  const cash = menyrat.cash || 0, shitjet = shuma(f, 'totali');
+  const hyrjeCash = shuma(lv.filter((l) => l.lloji === 'hyrje' && l.ne_arke)), hyrjeJo = shuma(lv.filter((l) => l.lloji === 'hyrje' && !l.ne_arke));
+  const daljeCash = shuma(lv.filter((l) => l.lloji === 'dalje' && l.ne_arke)), shpenz = shuma(sh);
+  return { menyrat, cash, shitjet, jocash: r2(shitjet - cash), hyrjeCash, hyrjeJo, daljeCash, shpenz, nrCash: f.filter((x) => x.menyra === 'cash').length,
+    pritet: r2(+fillimi + cash + hyrjeCash - shpenz - daljeCash) };
+}
+function akPrerjetHTML(id, vlerat = {}) {
+  const em = (p) => +p < 1 ? Math.round(p * 100) + ' c' : p + ' €';
+  return `<div class="ak-prerjet" id="${id}">${AK_PRERJET.map((p) => `<label><span>${em(p)}</span><input type="text" inputmode="numeric" data-p="${p}" value="${vlerat[p] || ''}" placeholder="0" autocomplete="off"><b></b></label>`).join('')}
+    <label title="Para që s'numërohen me copë (p.sh. qese me monedha)"><span>Tjera €</span><input type="text" inputmode="decimal" data-p="tjeter" value="${vlerat.tjeter || ''}" placeholder="0.00" autocomplete="off"><b></b></label></div>`;
+}
+function akPrerjetLexo(id) {   // → { prerjet, shuma, gabim }
+  const prerjet = {}; let s = 0, gabim = null;
+  $(id).querySelectorAll('input[data-p]').forEach((i) => {
+    const p = i.dataset.p, t = i.value.trim().replace(',', '.'), b = i.parentNode.querySelector('b');
+    if (!t) { i.classList.remove('gabim'); b.textContent = ''; return; }
+    const ok = p === 'tjeter' ? /^\d{1,7}(\.\d{1,2})?$/.test(t) : /^\d{1,6}$/.test(t);
+    i.classList.toggle('gabim', !ok);
+    if (!ok) { b.textContent = ''; gabim = gabim || (p === 'tjeter' ? 'Te "Tjera €" shkruaj shumën, p.sh. 1.50' : `Te ${p} € shkruaj sa copë janë (numër i plotë)`); return; }
+    const v = p === 'tjeter' ? +t : +p * +t;
+    if (+t) prerjet[p] = +t;
+    s += v; b.textContent = +t ? eur(v) : '';
+  });
+  return { prerjet, shuma: r2(s), gabim };
+}
+async function akNgarko(ngaRealtime) {
+  if (!profili || !['admin', 'arka'].includes(profili.roli)) return;
+  if (ngaRealtime && ak.forma) return;   // mos e fshi numërimin që po shkruhet
+  const mags = akMagazinat(); if (!ak.mag || !mags.includes(ak.mag)) ak.mag = mags[0];
+  const nr = ++ak.nr;
+  const { data, error } = await sb.rpc('arka_gjendja', { p_magazina: ak.mag, p_data: ak.data });
+  if (nr !== ak.nr) return;
+  if (error) { $('ak-kuti').innerHTML = `<div class="mesazh gabim" style="display:block">❌ Arka e ditës: ${esc(error.message)}</div>`; return; }
+  ak.g = data; akVizato();
+}
+function akVizato() {
+  const g = ak.g, d = g.dita, sot = g.data === g.sot, mags = akMagazinat();
+  const koka = `<div class="ak-koka"><b>💰 Arka e ditës</b>
+    ${mags.length > 1 ? `<select id="ak-mag">${mags.map((m) => `<option value="${esc(m)}"${m === ak.mag ? ' selected' : ''}>${esc(akEmriMag(m))}</option>`).join('')}</select>` : `<span class="zbehte">${esc(akEmriMag(ak.mag))}</span>`}
+    <input type="date" id="ak-data" value="${g.data}" max="${g.sot}" title="Shiko arkën e një dite tjetër">
+    ${!sot ? '<button class="dyte" id="ak-sot">↩ Sot</button>' : ''}
+    ${d ? (d.statusi === 'hapur' ? '<span class="shenje s-ok">🔓 E hapur</span>' : '<span class="shenje s-hapur">🔒 E mbyllur</span>') : ''}</div>`;
+  const vjeter = (g.te_hapura || []).length ? `<div class="mesazh pritje" style="display:block;margin:0 0 10px">⚠️ Arka e ${g.te_hapura.map((x) => `<a href="#" class="ak-shko" data-d="${esc(x)}">${akDt(x)}</a>`).join(', ')} nuk është mbyllur. Hapeni, numëroni paratë dhe mbylleni.</div>` : '';
+  let trupi;
+  if (!d) trupi = sot ? akHapjaHTML(g) : '<p class="zbehte">Për këtë ditë nuk u hap arka.</p>';
+  else if (d.statusi === 'hapur') trupi = akHapurHTML(g, d);
+  else trupi = akMbyllurHTML(g, d);
+  $('ak-kuti').innerHTML = koka + vjeter + trupi;
+  if ($('ak-mag')) $('ak-mag').onchange = (e) => { ak.mag = e.target.value; ak.forma = null; akNgarko(); };
+  $('ak-data').onchange = (e) => { ak.data = e.target.value && e.target.value !== g.sot ? e.target.value : null; ak.forma = null; akNgarko(); };
+  if ($('ak-sot')) $('ak-sot').onclick = () => { ak.data = null; ak.forma = null; akNgarko(); };
+  document.querySelectorAll('#ak-kuti .ak-shko').forEach((a) => a.onclick = (e) => { e.preventDefault(); ak.data = a.dataset.d; ak.forma = null; akNgarko(); });
+  if (!d && sot) akHapjaLidh(g);
+  else if (d && d.statusi === 'hapur') akHapurLidh(g, d);
+  else if (d) akMbyllurLidh(g, d);
+}
+
+// --- 1) Hapja ---
+function akHapjaHTML(g) {
+  const dje = g.dje && g.dje.statusi === 'mbyllur' ? g.dje : null;
+  return `<p style="margin:0 0 6px">Arka e sotme nuk është hapur ende. Numëroni paratë që janë në arkë dhe shkruani <b>sa copë</b> ka nga secila prerje.</p>
+    ${dje ? `<p class="zbehte" style="margin:0">Arka u mbyll më ${akDt(dje.data)} me <b>${eur(dje.fundi)} €</b> (numrat janë plotësuar nga ajo mbyllje; ndryshoni nëse ka ndryshim).</p>` : ''}
+    ${akPrerjetHTML('ak-p-hap', dje ? dje.fundi_prerjet || {} : {})}
+    <div class="ak-tot">Gjithsej në arkë: <span class="madh" id="ak-hap-tot">0.00 €</span><span id="ak-hap-krah" class="zbehte"></span></div>
+    <label id="ak-hap-shenim-l" hidden>Pse ndryshon nga mbyllja e kaluar? <input id="ak-hap-shenim" maxlength="300" placeholder="p.sh. pronari shtoi kusur"></label>
+    <div class="butona"><button class="kryesor" id="ak-hap">🔓 Hap arkën</button></div><div class="mesazh" id="ak-msg"></div>`;
+}
+function akHapjaLidh(g) {
+  const dje = g.dje && g.dje.statusi === 'mbyllur' ? g.dje : null;
+  const rif = () => {
+    const l = akPrerjetLexo('ak-p-hap'); $('ak-hap-tot').textContent = eur(l.shuma) + ' €';
+    const dif = dje ? r2(l.shuma - dje.fundi) : 0;
+    $('ak-hap-krah').textContent = dje ? (dif === 0 ? '✅ njësoj si në mbyllje' : `⚠️ ${dif > 0 ? '+' : ''}${eur(dif)} € ndryshe nga mbyllja e ${akDt(dje.data)}`) : '';
+    $('ak-hap-shenim-l').hidden = !dje || dif === 0;
+    return { ...l, dif };
+  };
+  $('ak-p-hap').oninput = rif; rif();
+  $('ak-hap').onclick = async () => {
+    const l = rif(); if (l.gabim) return alert(l.gabim);
+    if (l.dif !== 0 && dje && !$('ak-hap-shenim').value.trim()) return alert('Shkruani pse arka ndryshon nga mbyllja e kaluar.');
+    if (!confirm(`Hap arkën e sotme me ${eur(l.shuma)} €?`)) return;
+    $('ak-hap').disabled = true;
+    const { error } = await sb.rpc('arka_hap', { p_magazina: ak.mag, p_prerjet: l.prerjet, p_shenim: $('ak-hap-shenim').value.trim() || null });
+    if (error) { $('ak-hap').disabled = false; $('ak-msg').className = 'mesazh gabim'; $('ak-msg').textContent = '❌ ' + error.message; return; }
+    akNgarko();
+  };
+}
+
+// --- 2) Arka e hapur: përmbledhja, shpenzimet, hyrje/dalje, Tel-Post, mbyllja ---
+function akTabelaShitjet(f) {
+  if (!f.length) return '<p class="zbehte">Asnjë shitje e regjistruar ende.</p>';
+  const sipas = {}; f.forEach((x) => { const s = sipas[x.shitesja || '—'] ||= { nr: 0, cash: 0, tjera: 0 }; s.nr++; s[x.menyra === 'cash' ? 'cash' : 'tjera'] = r2(s[x.menyra === 'cash' ? 'cash' : 'tjera'] + +x.totali); });
+  return `<div class="tabela"><table><tr><th>Shitësja</th><th class="num">Fatura</th><th class="num">Cash</th><th class="num">Kartë/tjera</th><th class="num">Gjithsej</th></tr>
+    ${Object.entries(sipas).sort((a, b) => (b[1].cash + b[1].tjera) - (a[1].cash + a[1].tjera)).map(([k, s]) => `<tr><td>${esc(k)}</td><td class="num">${s.nr}</td><td class="num">${eur(s.cash)}</td><td class="num">${eur(s.tjera)}</td><td class="num"><b>${eur(s.cash + s.tjera)}</b></td></tr>`).join('')}</table></div>
+    <div class="tabela"><table><tr><th>Ora</th><th>Fatura</th><th>Shitësja</th><th>Pagesa</th><th class="num">Shuma</th></tr>
+    ${f.map((x) => `<tr><td>${akOra(x.koha)}</td><td><a href="#" class="ak-fat" data-nr="${x.nr}">#${x.nr}</a>${x.klienti ? ' <span class="zbehte">' + esc(x.klienti) + '</span>' : ''}</td><td>${esc(x.shitesja || '')}</td><td>${esc(pgEmri(x.menyra, x.kanali))}</td><td class="num">${eur(x.totali)}</td></tr>`).join('')}</table></div>`;
+}
+function akHapurHTML(g, d) {
+  const L = akLlogarit(g, d.fillimi), sot = g.data === g.sot, lv = g.levizjet || [], sh = g.shpenzimet || [];
+  const tjera = Object.entries(L.menyrat).filter(([m]) => m !== 'cash').map(([m, v]) => `${pgPaEmoji(m, 'fizik')} ${eur(v)}`).join(' · ');
+  return `<div class="zbehte" style="margin-top:-4px">Hapur nga ${esc(d.hapur_emri || '')} në ${akOra(d.hapur_koha)}${d.shenim ? ' · ' + esc(d.shenim) : ''}</div>
+    <div class="ak-kpi">
+      <div><div class="t">Arka në fillim</div><div class="v">${eur(d.fillimi)} €</div></div>
+      <div><div class="t">Shitjet cash</div><div class="v">${eur(L.cash)} €</div><div class="d">${L.nrCash} fatura</div></div>
+      <div><div class="t">Kartë / tjera</div><div class="v">${eur(L.jocash)} €</div><div class="d">${esc(tjera) || 'nuk hyjnë në sirtar'}</div></div>
+      <div><div class="t">Shpenzimet</div><div class="v">−${eur(L.shpenz)} €</div><div class="d">${sh.length} shpenzime</div></div>
+      <div><div class="t">Hyrje / dalje cash</div><div class="v">+${eur(L.hyrjeCash)} / −${eur(L.daljeCash)}</div><div class="d">${lv.length} lëvizje${L.hyrjeJo ? ` · bankë ${eur(L.hyrjeJo)} €` : ''}</div></div>
+      <div class="kryesore"><div class="t">Duhet të jenë në arkë</div><div class="v">${eur(L.pritet)} €</div><div class="d">sipas llogarisë tani</div></div>
+    </div>
+    ${(g.tp || []).map((b) => `<div class="ak-tp">📮 <b>Tel-Post</b> barazimi ${esc(b.nr)} (${akDt(String(b.data).slice(0, 10))}) · <b>${eur(b.shuma)} €</b><span class="zbehte">(${eur(b.total)} − shërbimi ${eur(b.sherbimi)})</span>
+      <button class="kryesor ak-tp-shto" data-nr="${esc(b.nr)}" data-sh="${b.shuma}">➕ Paratë erdhën në arkë</button></div>`).join('')}
+    <div class="butona" style="margin-top:6px">
+      ${sot ? '<button class="dyte" data-forma="shpenzim">🧾 Shpenzim</button>' : ''}
+      <button class="dyte" data-forma="hyrje">➕ Hyrje parash</button>
+      <button class="dyte" data-forma="dalje">➖ Dalje / tërheqje</button>
+      <button class="kryesor" data-forma="mbyll">🔒 Mbyll arkën</button>
+    </div>
+    <div id="ak-forma"></div><div class="mesazh" id="ak-msg"></div>
+    <details class="ak-detajet"${ak.detajet ? ' open' : ''}><summary>📋 Detajet e ditës: ${(g.faturat || []).length} shitje · ${sh.length} shpenzime · ${lv.length} hyrje/dalje</summary>
+      <h4>🛒 Shitjet</h4>${akTabelaShitjet(g.faturat || [])}
+      <h4>🧾 Shpenzimet</h4>${sh.length ? `<div class="tabela"><table>${sh.map((s) => `<tr><td>${akOra(s.koha)}</td><td>${esc(s.kategoria)}${s.pershkrimi ? ' · ' + esc(s.pershkrimi) : ''}</td><td>${esc(s.emri || '')}</td><td class="num">${eur(s.shuma)}</td>
+        <td>${profili.roli === 'admin' || sot ? `<button class="dyte ak-sh-anulo" data-id="${s.id}" style="padding:4px 10px">Anulo</button>` : ''}</td></tr>`).join('')}</table></div>` : '<p class="zbehte">Asnjë shpenzim.</p>'}
+      <h4>💶 Hyrje / dalje parash</h4>${lv.length ? `<div class="tabela"><table>${lv.map((l) => `<tr><td>${akOra(l.koha)}</td><td>${l.lloji === 'hyrje' ? '➕' : '➖'} ${esc(l.kategoria)}${l.pershkrimi ? ' · ' + esc(l.pershkrimi) : ''}${l.tp_nr ? ' · ' + esc(l.tp_nr) : ''}${l.ne_arke ? '' : ' <span class="zbehte">(jo në sirtar)</span>'}</td><td>${esc(l.emri || '')}</td>
+        <td class="num">${l.lloji === 'hyrje' ? '' : '−'}${eur(l.shuma)}</td><td>${profili.roli === 'admin' || l.krijuar_nga === perdoruesi.id ? `<button class="dyte ak-lv-anulo" data-id="${l.id}" style="padding:4px 10px">Anulo</button>` : ''}</td></tr>`).join('')}</table></div>` : '<p class="zbehte">Asnjë.</p>'}
+    </details>`;
+}
+function akHapurLidh(g, d) {
+  const msg = (t, ok) => { $('ak-msg').className = 'mesazh ' + (ok ? 'ok' : 'gabim'); $('ak-msg').textContent = t; };
+  document.querySelectorAll('#ak-kuti [data-forma]').forEach((b) => b.onclick = () => { ak.forma = ak.forma === b.dataset.forma ? null : b.dataset.forma; akForma(g, d); });
+  document.querySelector('#ak-kuti .ak-detajet').ontoggle = (e) => { ak.detajet = e.target.open; };
+  document.querySelectorAll('#ak-kuti .ak-fat').forEach((a) => a.onclick = (e) => { e.preventDefault(); arkaHap(+a.dataset.nr); $('ar-fatura').scrollIntoView({ behavior: 'smooth' }); });
+  document.querySelectorAll('#ak-kuti .ak-tp-shto').forEach((b) => b.onclick = async () => {
+    const s = prompt(`Sa para erdhën nga Tel-Post-i për barazimin ${b.dataset.nr}?`, eur(b.dataset.sh)); if (s === null) return;
+    const v = r2(+s.replace(',', '.')); if (!(v > 0)) return alert('Shuma nuk është e saktë.');
+    b.disabled = true;
+    const { error } = await sb.rpc('arka_levizje_shto', { p_dita: d.id, p_lloji: 'hyrje', p_kategoria: 'Tel-Post', p_ne_arke: true, p_shuma: v, p_pershkrimi: null, p_tp_nr: b.dataset.nr });
+    if (error) { b.disabled = false; return msg('❌ ' + error.message); }
+    akNgarko();
+  });
+  document.querySelectorAll('#ak-kuti .ak-lv-anulo').forEach((b) => b.onclick = async () => {
+    if (!confirm('Ta anuloj këtë hyrje/dalje parash?')) return;
+    const { error } = await sb.rpc('arka_levizje_anulo', { p_id: b.dataset.id }); if (error) return msg('❌ ' + error.message); akNgarko();
+  });
+  document.querySelectorAll('#ak-kuti .ak-sh-anulo').forEach((b) => b.onclick = async () => {
+    if (!confirm('Ta anuloj këtë shpenzim?')) return;
+    const { error } = await sb.from('app_shpenzimet').update({ anuluar: true }).eq('id', b.dataset.id); if (error) return msg('❌ ' + error.message); akNgarko();
+  });
+  if (ak.forma) akForma(g, d);
+}
+function akForma(g, d) {
+  const k = $('ak-forma'), f = ak.forma, msg = (t, ok) => { $('ak-msg').className = 'mesazh ' + (ok ? 'ok' : 'gabim'); $('ak-msg').textContent = t; };
+  document.querySelectorAll('#ak-kuti [data-forma]').forEach((b) => b.classList.toggle('aktive', b.dataset.forma === f));
+  if (!f) { k.innerHTML = ''; return; }
+  const anulo = '<button class="dyte" id="ak-f-anulo">Mbyll formën</button>';
+  if (f === 'shpenzim') {
+    k.innerHTML = `<div class="ak-forma"><h4>🧾 Shpenzim nga arka</h4><div class="rresht">
+      <label>Lloji <select id="ak-sh-kat">${AK_SHPENZIMET.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
+      <label style="flex:1">Përshkrimi <input id="ak-sh-per" maxlength="200" placeholder="p.sh. 3 kafe për klientët"></label>
+      <label>Shuma (€) <input id="ak-sh-shuma" type="text" inputmode="decimal" style="width:110px" autocomplete="off"></label></div>
+      <div class="butona"><button class="kryesor" id="ak-f-ruaj">Ruaj shpenzimin</button>${anulo}</div></div>`;
+    $('ak-f-ruaj').onclick = async () => {
+      const shuma = r2(+$('ak-sh-shuma').value.replace(',', '.')), per = $('ak-sh-per').value.trim(), kat = $('ak-sh-kat').value;
+      if (!(shuma > 0)) return alert('Shkruani shumën.');
+      if (kat === 'Tjetër' && !per) return alert('Shkruani për çfarë u shpenzua.');
+      $('ak-f-ruaj').disabled = true;
+      const { error } = await sb.from('app_shpenzimet').insert({ krijuar_nga: perdoruesi.id, krijuar_emri: profili.emri || null, magazina: ak.mag, kategoria: kat, pershkrimi: per || null, shuma });
+      if (error) { $('ak-f-ruaj').disabled = false; return msg('❌ ' + error.message); }
+      ak.forma = null; akNgarko();
+    };
+  } else if (f === 'hyrje' || f === 'dalje') {
+    const kat = AK_LEVIZJET[f];
+    k.innerHTML = `<div class="ak-forma"><h4>${f === 'hyrje' ? '➕ Hyrje parash në arkë' : '➖ Dalje / tërheqje parash nga arka'}</h4>
+      <div class="chips" id="ak-lv-kat">${kat.map(([n], i) => `<button type="button" data-i="${i}" class="${i === 0 ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
+      <p class="zbehte" id="ak-lv-udh" style="margin:6px 0"></p>
+      <div class="rresht"><label>Shuma (€) <input id="ak-lv-shuma" type="text" inputmode="decimal" style="width:120px" autocomplete="off"></label>
+      <label style="flex:1">Shënim (kush / pse) <input id="ak-lv-per" maxlength="200" placeholder="${f === 'hyrje' ? 'p.sh. Aguroni shtoi kusur' : 'p.sh. Aguroni, barazimi i ditës'}"></label></div>
+      <div class="butona"><button class="kryesor" id="ak-f-ruaj">Ruaj</button>${anulo}</div></div>`;
+    let zgj = 0;
+    const udh = () => { $('ak-lv-udh').textContent = kat[zgj][2] + (kat[zgj][1] ? '' : ' — nuk e ndryshon shumën që duhet të jetë në sirtar.'); };
+    $('ak-lv-kat').querySelectorAll('button').forEach((b) => b.onclick = () => { zgj = +b.dataset.i; $('ak-lv-kat').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); udh(); });
+    udh();
+    $('ak-f-ruaj').onclick = async () => {
+      const shuma = r2(+$('ak-lv-shuma').value.replace(',', '.')), per = $('ak-lv-per').value.trim();
+      if (!(shuma > 0)) return alert('Shkruani shumën.');
+      if (/tjetër/i.test(kat[zgj][0]) && !per) return alert('Shkruani shënimin: për çfarë janë këto para?');
+      if (!confirm(`${f === 'hyrje' ? 'Hyrje' : 'Dalje'}: ${kat[zgj][0]} · ${eur(shuma)} €?`)) return;
+      $('ak-f-ruaj').disabled = true;
+      const { error } = await sb.rpc('arka_levizje_shto', { p_dita: d.id, p_lloji: f, p_kategoria: kat[zgj][0], p_ne_arke: kat[zgj][1], p_shuma: shuma, p_pershkrimi: per || null, p_tp_nr: null });
+      if (error) { $('ak-f-ruaj').disabled = false; return msg('❌ ' + error.message); }
+      ak.forma = null; akNgarko();
+    };
+  } else if (f === 'mbyll') {
+    const L = akLlogarit(g, d.fillimi);
+    k.innerHTML = `<div class="ak-forma"><h4>🔒 Mbyllja e arkës · ${akDt(g.data)}</h4>
+      <p style="margin:0 0 4px">1. Nëse pronari merr para ose dërgohen në bankë, regjistrojini më parë te <b>➖ Dalje / tërheqje</b>.<br>
+      2. Numëroni paratë që <b>mbesin në arkë</b> dhe shkruani sa copë ka nga secila prerje.</p>
+      ${akPrerjetHTML('ak-p-mbyll')}
+      <div class="ak-tot">Të numëruara: <span class="madh" id="ak-m-tot">0.00 €</span> Duhet të jenë: <b>${eur(L.pritet)} €</b> <span class="ak-salldo" id="ak-m-salldo"></span></div>
+      <label>Shënim (i detyrueshëm kur salldo s'është 0) <input id="ak-m-shenim" maxlength="400" placeholder="p.sh. 1 € kusur i dhënë më shumë"></label>
+      <div class="butona"><button class="kryesor" id="ak-f-ruaj">🔒 Mbyll arkën dhe nxirr raportin</button>${anulo}</div></div>`;
+    const rif = () => {
+      const l = akPrerjetLexo('ak-p-mbyll'), dif = r2(l.shuma - L.pritet), s = $('ak-m-salldo');
+      $('ak-m-tot').textContent = eur(l.shuma) + ' €';
+      s.className = 'ak-salldo ' + (dif === 0 ? 'zero' : 'jo');
+      s.textContent = dif === 0 ? 'Salldo 0.00 ✅' : `Salldo ${dif > 0 ? '+' : ''}${eur(dif)} € (${dif > 0 ? 'tepricë' : 'mungesë'})`;
+      return { ...l, dif };
+    };
+    $('ak-p-mbyll').oninput = rif; rif();
+    $('ak-f-ruaj').onclick = async () => {
+      const l = rif(); if (l.gabim) return alert(l.gabim);
+      if (!l.shuma && !confirm('Arka mbetet bosh (0.00 €)?')) return;
+      const shenim = $('ak-m-shenim').value.trim();
+      if (l.dif !== 0 && !shenim) return alert(`Salldo nuk është 0 (${eur(l.dif)} €). Numëroni përsëri ose shkruani arsyen te shënimi.`);
+      if (!confirm(`Mbyll arkën e ${akDt(g.data)}?\nNë arkë mbesin ${eur(l.shuma)} € · salldo ${eur(l.dif)} €\n\nPas mbylljes vetëm Super Admini mund ta rihapë.`)) return;
+      $('ak-f-ruaj').disabled = true;
+      const { data: r, error } = await sb.rpc('arka_mbyll', { p_dita: d.id, p_prerjet: l.prerjet, p_shenim: shenim || null });
+      if (error) { $('ak-f-ruaj').disabled = false; return msg('❌ ' + error.message); }
+      ak.forma = null; await akNgarko();
+      if (r && r2(r.diferenca) !== l.dif) alert(`Kujdes: ndërkohë u regjistrua diçka e re. Salldo përfundimtare: ${eur(r.diferenca)} €.`);
+    };
+  }
+  if ($('ak-f-anulo')) $('ak-f-anulo').onclick = () => { ak.forma = null; akForma(g, d); };
+}
+
+// --- 3) Arka e mbyllur: raporti ---
+function akRaporti(d) {   // të dhënat e raportit nga fotografia e mbylljes
+  const r = d.raporti || {}, L = akLlogarit(r, d.fillimi), lv = r.levizjet || [];
+  const lvEmri = (l) => l.kategoria + (l.pershkrimi ? ' · ' + l.pershkrimi : '') + (l.tp_nr ? ' · ' + l.tp_nr : '');
+  const hyrjet = [['Shitjet cash', L.cash], ...Object.entries(L.menyrat).filter(([m]) => m !== 'cash').map(([m, v]) => [`Shitjet me ${pgPaEmoji(m, 'fizik').toLowerCase()}`, v]),
+    ...lv.filter((l) => l.lloji === 'hyrje').map((l) => [lvEmri(l) + (l.ne_arke ? '' : ' (në bankë)'), +l.shuma])];
+  const shpenzimet = (r.shpenzimet || []).map((s) => [s.kategoria.replace(/^[^\p{L}]+/u, '') + (s.pershkrimi ? ' · ' + s.pershkrimi : '') + (s.emri ? ` (${s.emri})` : ''), +s.shuma]);
+  const daljet = lv.filter((l) => l.lloji === 'dalje').map((l) => [lvEmri(l), +l.shuma]);
+  const jashte = [...Object.entries(L.menyrat).filter(([m]) => m !== 'cash').map(([m, v]) => [pgPaEmoji(m, 'fizik'), v]),
+    ...lv.filter((l) => !l.ne_arke).map((l) => [lvEmri(l), +l.shuma])];
+  const pritet = d.pritej != null ? +d.pritej : L.pritet, salldo = d.diferenca != null ? +d.diferenca : r2(+d.fundi - pritet);
+  const barazimi = [['Arka në fillim të ditës', +d.fillimi], ['+ Shitjet cash', L.cash], ['+ Hyrjet cash', L.hyrjeCash], ['− Shpenzimet', L.shpenz], ['− Daljet / tërheqjet', L.daljeCash],
+    ['= Duhet të jenë në arkë', pritet], ['Arka e numëruar në fund', +d.fundi], ['SALLDO', salldo]];
+  const sipas = {}; (r.faturat || []).forEach((x) => { const s = sipas[x.shitesja || '—'] ||= { nr: 0, cash: 0, tjera: 0 }; s.nr++; const k = x.menyra === 'cash' ? 'cash' : 'tjera'; s[k] = r2(s[k] + +x.totali); });
+  const prerjet = (p) => Object.entries(p || {}).sort((a, b) => (a[0] === 'tjeter') - (b[0] === 'tjeter') || +a[0] - +b[0]).map(([k, v]) => k === 'tjeter' ? `tjera ${eur(v)} €` : `${k} € × ${v}`).join(', ') || '—';
+  return { L, hyrjet, shpenzimet, daljet, jashte, barazimi, sipas, salldo, fat: r.faturat || [], prerjetFillim: prerjet(d.fillimi_prerjet), prerjetFund: prerjet(d.fundi_prerjet),
+    totH: r2(hyrjet.reduce((s, x) => s + x[1], 0)) };
+}
+const akTitulli = (d) => `Raporti i arkës · ${akEmriMag(d.magazina)} · ${akDt(d.data)}`;
+function akRaportiHTML(d, perPrint) {
+  const R = akRaporti(d);
+  const tab = (rr, tot) => `<table>${rr.map(([n, v]) => `<tr><td>${esc(n)}</td><td class="num">${eur(v)}</td></tr>`).join('') || '<tr><td class="zbehte">—</td><td></td></tr>'}${tot != null ? `<tr class="tot"><td>Gjithsej</td><td class="num">${eur(tot)}</td></tr>` : ''}</table>`;
+  return `<div class="ak-raport">
+    ${perPrint ? `<h2 style="margin:0">PATRON DANTEL · ${esc(akTitulli(d))}</h2>` : ''}
+    <p class="zbehte" style="margin:2px 0 6px">Hapi: ${esc(d.hapur_emri || '')} ${akOra(d.hapur_koha)} · Mbylli: ${esc(d.mbyllur_emri || '')} ${akOra(d.mbyllur_koha)}${d.shenim ? ' · Shënim: ' + esc(d.shenim) : ''}</p>
+    <div class="ak-raport-grid">
+      <div><h4>💶 Të hyrat ditore</h4>${tab(R.hyrjet, R.totH)}</div>
+      <div><h4>🧾 Shpenzimet ditore</h4>${tab(R.shpenzimet, R.L.shpenz)}</div>
+      <div><h4>➖ Daljet / tërheqjet</h4>${tab(R.daljet, R.L.daljeCash)}${R.jashte.length ? `<h4>🏦 Nuk kaluan nga arka (bankë)</h4>${tab(R.jashte, r2(R.jashte.reduce((s, x) => s + x[1], 0)))}` : ''}</div>
+      <div><h4>⚖️ Barazimi i arkës</h4><table>${R.barazimi.map(([n, v], i) => `<tr${i >= 5 ? ' class="tot"' : ''}><td>${esc(n)}</td><td class="num"${i === 7 ? ` style="color:${v === 0 ? 'var(--ok)' : 'var(--gabim)'}"` : ''}>${eur(v)}</td></tr>`).join('')}</table></div>
+    </div>
+    <h4>👩 Shitjet sipas shitëses</h4><table><tr><th>Shitësja</th><th class="num">Fatura</th><th class="num">Cash</th><th class="num">Kartë/tjera</th><th class="num">Gjithsej</th></tr>
+      ${Object.entries(R.sipas).map(([k, s]) => `<tr><td>${esc(k)}</td><td class="num">${s.nr}</td><td class="num">${eur(s.cash)}</td><td class="num">${eur(s.tjera)}</td><td class="num"><b>${eur(s.cash + s.tjera)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="zbehte">Asnjë shitje.</td></tr>'}</table>
+    ${perPrint ? `<h4>🛒 Shitjet</h4><table><tr><th>Ora</th><th>Fatura</th><th>Shitësja</th><th>Pagesa</th><th class="num">Shuma</th></tr>${R.fat.map((x) => `<tr><td>${akOra(x.koha)}</td><td>#${x.nr}</td><td>${esc(x.shitesja || '')}</td><td>${esc(pgPaEmoji(x.menyra, x.kanali))}</td><td class="num">${eur(x.totali)}</td></tr>`).join('')}</table>` : ''}
+    <p class="zbehte" style="margin-top:8px">Prerjet në fillim: ${esc(R.prerjetFillim)}<br>Prerjet në fund: ${esc(R.prerjetFund)}</p></div>`;
+}
+function akRaportiTekst(d) {
+  const R = akRaporti(d);
+  const rr = (n, v) => `• ${n}: ${eur(v)} €`;
+  const pjesa = (tit, a, tot) => [`\n${tit}`, ...(a.length ? a.map(([n, v]) => rr(n, v)) : ['—']), ...(tot != null ? [`= GJITHSEJ: ${eur(tot)} €`] : [])].join('\n');
+  return [`PATRON DANTEL — ${akTitulli(d)}`, `Hapi: ${d.hapur_emri || ''} ${akOra(d.hapur_koha)} · Mbylli: ${d.mbyllur_emri || ''} ${akOra(d.mbyllur_koha)}`, d.shenim ? 'Shënim: ' + d.shenim : '',
+    pjesa('TË HYRAT DITORE', R.hyrjet, R.totH), pjesa('SHPENZIMET DITORE', R.shpenzimet, R.L.shpenz), pjesa('DALJET / TËRHEQJET', R.daljet, R.L.daljeCash),
+    R.jashte.length ? pjesa('NUK KALUAN NGA ARKA (BANKË)', R.jashte, r2(R.jashte.reduce((s, x) => s + x[1], 0))) : '',
+    pjesa('BARAZIMI I ARKËS', R.barazimi),
+    '\nSHITJET SIPAS SHITËSES', ...Object.entries(R.sipas).map(([k, s]) => `${k}: ${s.nr} fatura · cash ${eur(s.cash)} · kartë/tjera ${eur(s.tjera)} · gjithsej ${eur(s.cash + s.tjera)}`),
+    `\nPrerjet në fillim: ${R.prerjetFillim}`, `Prerjet në fund: ${R.prerjetFund}`].filter((x) => x !== '').join('\n');
+}
+function akMbyllurHTML(g, d) {
+  const L = akLlogarit(g, 0), Lr = akLlogarit(d.raporti || {}, 0);
+  const pas = r2(L.shitjet - Lr.shitjet), pasSh = r2(L.shpenz - Lr.shpenz);
+  return `${pas || pasSh ? `<div class="mesazh pritje" style="display:block;margin:0 0 10px">⚠️ Pas mbylljes u regjistruan ${pas ? `shitje ${eur(pas)} €` : ''}${pas && pasSh ? ' dhe ' : ''}${pasSh ? `shpenzime ${eur(pasSh)} €` : ''} për këtë ditë. ${profili.roli === 'admin' ? 'Rihapeni arkën që të futen në barazim.' : 'Njoftoni Super Adminin.'}</div>` : ''}
+    ${akRaportiHTML(d)}
+    <div class="butona"><button class="kryesor" id="ak-email">📧 Dërgo me email</button><button class="dyte" id="ak-print">🖨️ Printo / PDF</button><button class="dyte" id="ak-kopjo">📋 Kopjo raportin</button>
+      ${profili.roli === 'admin' ? '<button class="rrezik" id="ak-rihap">🔓 Rihap arkën</button>' : ''}</div><div class="mesazh" id="ak-msg"></div>`;
+}
+function akMbyllurLidh(g, d) {
+  $('ak-print').onclick = () => { const p = $('printimi'); p.className = ''; p.innerHTML = akRaportiHTML(d, true); dergoPrintin('a4', akTitulli(d)); };
+  $('ak-kopjo').onclick = async () => {
+    try { await navigator.clipboard.writeText(akRaportiTekst(d)); $('ak-msg').className = 'mesazh ok'; $('ak-msg').textContent = '✅ Raporti u kopjua. Ngjiteni (Ctrl+V) te email-i.'; }
+    catch (_) { prompt('Kopjojeni raportin:', akRaportiTekst(d)); }
+  };
+  $('ak-email').onclick = () => {
+    const m = prompt('Email-et e pronarëve (ndajini me presje):', localStorage.getItem('ad_email') || ''); if (m === null) return;
+    const marresit = m.split(/[,;\s]+/).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+    if (!marresit.length) return alert('Shkruani të paktën një email të saktë.');
+    localStorage.setItem('ad_email', marresit.join(', '));
+    location.href = `mailto:${marresit.join(',')}?subject=${encodeURIComponent('PATRON DANTEL — ' + akTitulli(d))}&body=${encodeURIComponent(akRaportiTekst(d))}`;
+  };
+  if ($('ak-rihap')) $('ak-rihap').onclick = async () => {
+    if (!confirm(`Ta rihap arkën e ${akDt(d.data)}? Raporti fshihet dhe arka duhet mbyllur përsëri me numërim.`)) return;
+    const { error } = await sb.rpc('arka_rihap', { p_dita: d.id }); if (error) { $('ak-msg').className = 'mesazh gabim'; $('ak-msg').textContent = '❌ ' + error.message; return; }
+    akNgarko();
+  };
+}
 
 // ---------- REGJISTRIM ----------
 let rg = { lloji: 'hyrje', rreshtat: [] };
