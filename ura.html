@@ -369,7 +369,45 @@
   /* Shitje e re në arkë */
   .as-kuti { background:#fff; border:2px solid #d9c6dc; border-radius:18px; padding:12px 14px; margin-bottom:16px; }
   .as-kuti.ka { border-color:var(--kryesor); box-shadow:var(--hije); }
-  /* Arka e ditës (080) */
+  /* 📦 Tableti i lëvizjeve (084): butona të mëdhenj për tablet */
+  #f-tablet { max-width:1100px; margin:0 auto; }
+  .tb-tit { font-size:28px; font-weight:800; margin:6px 0 14px; color:var(--kryesor); }
+  .tb-nen { font-size:20px; color:#555; margin:-6px 0 16px; }
+  .tb-dy { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .tb-madh { border:0; border-radius:22px; padding:28px 16px; font-size:30px; font-weight:800; color:#fff; cursor:pointer; min-height:170px; box-shadow:var(--hije); line-height:1.25; }
+  .tb-madh small { display:block; font-size:18px; font-weight:600; opacity:.9; margin-top:8px; }
+  .tb-merr { background:linear-gradient(135deg,#0b6e4f,#12b981); }
+  .tb-kthen { background:linear-gradient(135deg,#4a1a4a,#7A2A78); }
+  .tb-rrjeta { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; }
+  .tb-dep { background:#fff; border:3px solid #d9c6dc; border-radius:18px; padding:22px 14px; font-size:23px; font-weight:800; cursor:pointer; min-height:110px; color:#222; }
+  .tb-dep small { display:block; font-size:16px; font-weight:600; color:#b3541e; margin-top:6px; }
+  .tb-dep:active, .tb-emri:active, .tb-madh:active { transform:scale(.98); }
+  .tb-prapa { background:#efe6f0; color:var(--kryesor); border:0; border-radius:14px; padding:14px 22px; font-size:20px; font-weight:700; cursor:pointer; margin-bottom:14px; }
+  .tb-input { width:100%; font-size:26px; padding:16px 18px; border:3px solid #d9c6dc; border-radius:16px; box-sizing:border-box; }
+  .tb-input:focus { border-color:var(--kryesor); outline:none; }
+  .tb-emrat { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+  .tb-emri { background:#fff; border:2px solid #d9c6dc; border-radius:40px; padding:12px 22px; font-size:21px; font-weight:700; cursor:pointer; }
+  .tb-vazhdo { width:100%; border:0; border-radius:18px; padding:22px; font-size:28px; font-weight:800; color:#fff; background:linear-gradient(135deg,#0b6e4f,#12b981); cursor:pointer; margin-top:16px; box-shadow:var(--hije); }
+  .tb-vazhdo:disabled { opacity:.45; }
+  .tb-koka { background:#fff; border-radius:16px; padding:12px 16px; font-size:20px; margin-bottom:14px; border-left:8px solid var(--kryesor); }
+  .tb-koka.merr { border-left-color:#12b981; }
+  .tb-rr { display:flex; align-items:center; gap:12px; background:#fff; border:2px solid #e6dbe7; border-radius:16px; padding:12px 14px; margin-bottom:10px; }
+  .tb-rr .tb-a { flex:1; min-width:0; font-size:20px; }
+  .tb-rr .tb-a b { display:block; }
+  .tb-rr .tb-a span { font-size:16px; color:#666; }
+  .tb-sasi { display:flex; align-items:center; gap:6px; }
+  .tb-sasi button { width:58px; height:58px; border-radius:14px; border:0; background:#efe6f0; color:var(--kryesor); font-size:30px; font-weight:800; cursor:pointer; }
+  .tb-sasi input { width:96px; height:58px; font-size:26px; text-align:center; border:2px solid #d9c6dc; border-radius:12px; }
+  .tb-heq { width:54px; height:54px; border:0; border-radius:14px; background:#fde8e8; color:#c0392b; font-size:24px; cursor:pointer; }
+  .tb-kthe { border:0; border-radius:14px; background:var(--kryesor); color:#fff; font-size:20px; font-weight:800; padding:14px 18px; cursor:pointer; white-space:nowrap; }
+  .tb-kthe:disabled { background:#bbb; }
+  .tb-titull2 { font-size:22px; font-weight:800; margin:18px 0 10px; }
+  .tb-lista-mbetur { background:#fff7ef; border:2px solid #f3d3b5; border-radius:18px; padding:12px; margin-bottom:14px; }
+  .tb-ok { text-align:center; font-size:30px; font-weight:800; padding:40px 10px; }
+  .tb-ok div { font-size:20px; font-weight:600; color:#555; margin-top:10px; }
+  .tb-fundit { font-size:17px; }
+  .tb-fundit td { padding:8px 6px; border-bottom:1px solid #eee; }
+  @media (max-width:700px) { .tb-dy { grid-template-columns:1fr; } .tb-madh { min-height:120px; font-size:26px; } }  /* Arka e ditës (080) */
   .ak-kuti { background:#fff; border:2px solid #d9c6dc; border-radius:18px; padding:14px; margin-bottom:16px; box-shadow:var(--hije); }
   .ak-koka { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; } .ak-koka > b { font-size:18px; margin-right:auto; }
   .ak-koka input, .ak-koka select { width:auto; min-width:0; padding:6px 8px; font-size:14px; } .ak-koka button { padding:7px 12px !important; }
@@ -1210,6 +1248,7 @@
     <h3>Komandat drejt Pro-Data (50 të fundit)</h3>
     <div class="tabela"><table><thead><tr><th>Koha</th><th>Lloji</th><th>Statusi</th><th>Dokumenti / arsyeja</th></tr></thead><tbody id="ad-komandat"></tbody></table></div>
   </section>
+  <section class="faqe" id="f-tablet"><div id="tb-app"></div></section>
 </main>
 </div>
 <div id="printimi"></div>
@@ -1437,7 +1476,8 @@ const MENYTE = {
   admin: [['paneli', '📊 Paneli'], ['arka', '🧾 Arka'], ['shitjet', '🛒 Shitjet'], ['telposta', '📮 Tel-Post'], ['mungesat', "🔍 S'e kemi"], ['pakod', '⚡ Pa kod'], ['blerjet', '📦 Blerjet'], ['furnitoret', '🚚 Furnitorët'], ['depo', '🏭 Depo'], ['pagesat', '💶 Arka dhe pagesat'],
           ['stafi', '👷 Burime njerëzore'], ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['gjej', '🔎 Gjej artikullin'], ['origjina', '🌍 Origjina'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['shitje', '➕ Faturë'], ['regjistrim', '📝 Regjistrim'], ['transfer', '🔁 Transfer']],
   depo: [['depo', '🏭 Depo'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['pakod', '⚡ Pa kod']],
-  hr: [['stafi', '👷 Burime njerëzore']],   // përgjegjësi i burimeve njerëzore sheh vetëm këtë faqe (dhe s'ka qasje në të dhënat e Pro-Data-s)
+  hr: [['stafi', '👷 Burime njerëzore']],
+  levizje: [['tablet', '📦 Lëvizjet nga Patroni']],   // tableti i lëvizjeve interne (084): vetëm marrje/kthim mall nga Patroni   // përgjegjësi i burimeve njerëzore sheh vetëm këtë faqe (dhe s'ka qasje në të dhënat e Pro-Data-s)
   // Depo dhe Transferi (magazina të tjera) mbeten vetëm te Super Admini
   arka: [['arka', '🧾 Arka'], ['shitje', '➕ Faturë'], ['shitjet', '🛒 Shitjet'], ['tp_lista', '📮 Tel-Post'], ['blerjet', '📦 Blerjet'], ['pagesat', '💶 Arka dhe pagesat'], ['stafi', '👷 Burime njerëzore'],
          ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['mall', '📦 Regjistro mall'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['regjistrim', '📝 Regjistrim'], ['mungesat', "🔍 S'e kemi"]],
@@ -1446,7 +1486,7 @@ const MENYTE = {
 };
 const MENYJA_LART = ['paneli', 'shitjet', 'telposta', 'tp_lista', 'produktet', 'klientet', 'admin'];   // rreshti i parë i menysë (06.12.2026)
 // Shitëset (online dhe fizike) kanë kryefaqe me butona të mëdhenj në vend të menysë lart
-const KRYEFAQJA = { shitese_online: 'onl_home', shitese_fizike: 'fiz_home' };
+const KRYEFAQJA = { shitese_online: 'onl_home', shitese_fizike: 'fiz_home', levizje: 'tablet' };
 const NEN_REGJISTRIM = { shitese_online: ['hyrje', 'dalje'], shitese_fizike: ['dalje', 'shpenzim', 'hyrje'], arka: ['hyrje', 'dalje', 'shpenzim'], admin: ['hyrje', 'dalje', 'shpenzim'] };
 const NGARKUESIT = {};
 function hapFaqen(emri) {
@@ -2663,6 +2703,137 @@ function akMbyllurLidh(g, d) {
   };
 }
 
+// ---------- 📦 TABLETI I LËVIZJEVE (084, 10.12.2026) ----------
+// Departamentet marrin mall nga Patroni dhe e kthejnë. Çdo veprim = transfer në Pro-Data me burimi 'tablet':
+// "Po marr" = 002 → departamenti, "Po kthej" = departamenti → 002. Llogaria "Tableti i lëvizjeve" s'mund të bëjë asgjë tjetër (RLS 084).
+const TB_PATRON = '002';
+let tb = { hapi: 'fillim' }, tbG = null, tbKohe = null;
+const tbDepot = () => magRendit(magazinat.filter((m) => m.kodi !== TB_PATRON));
+const tbMbetur = (dep) => ((tbG && tbG.borxhet) || []).filter((b) => b.dep === dep);
+const tbN = (n) => String(Math.round((+n || 0) * 1000) / 1000);
+async function tbNgarko() { const { data, error } = await sb.rpc('tablet_gjendja'); if (!error) tbG = data; return error; }
+function tbRinis() { tb = { hapi: 'fillim' }; tbVizato(); }
+function tbAktiviteti() {   // 4 minuta pa prekje → tableti kthehet vetë në fillim, gati për personin tjetër
+  clearTimeout(tbKohe);
+  if (tb.hapi !== 'fillim') tbKohe = setTimeout(() => { if ($('f-tablet').classList.contains('aktive') && tb.hapi !== 'dergim') tbRinis(); }, 240000);
+}
+['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { if (tb.hapi !== 'fillim') tbAktiviteti(); }, { passive: true }));
+NGARKUESIT.tablet = async (ngaRealtime) => { if (ngaRealtime) return; if (tb.hapi === 'fillim' || tb.hapi === 'ok') { await tbNgarko(); tbRinis(); } };
+setInterval(() => { if (tb.hapi === 'fillim' && $('f-tablet').classList.contains('aktive') && !document.hidden) tbNgarko().then(() => { if (tb.hapi === 'fillim') tbVizato(); }); }, 60000);
+
+function tbShto(a, sasia) {
+  const id = +(a.id != null ? a.id : a.prodata_id); if (!id) return;
+  const ek = tb.rreshtat.find((r) => r.id === id);
+  if (ek) ek.sasia = +tbN(ek.sasia + (sasia || 1));
+  else tb.rreshtat.unshift({ id, kodi: a.kodi, emri: a.emri, njesia: a.njesia || '', sasia: +tbN(sasia || 1),
+    stoku: Array.isArray(a.stoku) && !a.ngjyra ? a.stoku.filter((s) => s.magazina === TB_PATRON).reduce((x, s) => x + (+s.sasia || 0), 0) : null });
+  tbShporta();
+}
+function tbShporta() {
+  const MERR = tb.tipi === 'merr', k = $('tb-shporta'); if (!k) return;
+  $('tb-shporta-t').textContent = tb.rreshtat.length ? `${MERR ? '📤 Po merr' : '📥 Po kthen'}: ${tb.rreshtat.length} artikuj` : '';
+  k.innerHTML = tb.rreshtat.length ? '' : '<div class="zbehte" style="font-size:18px;padding:10px 4px">Ende asnjë produkt. Skano barkodin ose kërko lart.</div>';
+  tb.rreshtat.forEach((r, i) => {
+    const d = document.createElement('div'); d.className = 'tb-rr';
+    const pak = MERR && r.stoku != null && r.sasia > r.stoku;
+    d.innerHTML = `<div class="tb-a"><b>${esc(r.emri)}</b><span>${esc(r.kodi)}${r.njesia ? ' · ' + esc(r.njesia) : ''}${pak ? ` · <b style="color:#c0392b;display:inline">⚠️ në Patron ka ${tbN(r.stoku)}</b>` : ''}</span></div>
+      <div class="tb-sasi"><button type="button" class="tb-m">−</button><input type="text" inputmode="decimal" autocomplete="off" value="${tbN(r.sasia)}"><button type="button" class="tb-p">+</button></div>
+      <button type="button" class="tb-heq" title="Hiqe">✕</button>`;
+    const inp = d.querySelector('input');
+    d.querySelector('.tb-m').onclick = () => { r.sasia = Math.max(0, +tbN(r.sasia - 1)); if (r.sasia === 0) tb.rreshtat.splice(i, 1); tbShporta(); };
+    d.querySelector('.tb-p').onclick = () => { r.sasia = +tbN(r.sasia + 1); tbShporta(); };
+    inp.onchange = () => { const v = +String(inp.value).replace(',', '.'); r.sasia = v > 0 ? +tbN(v) : r.sasia; tbShporta(); };
+    d.querySelector('.tb-heq').onclick = () => { tb.rreshtat.splice(i, 1); tbShporta(); };
+    k.appendChild(d);
+  });
+  const btn = $('tb-regjistro'); if (btn) btn.disabled = !tb.rreshtat.length;
+  tbMbeturVizato();
+}
+function tbMbeturVizato() {   // "Po kthej": lista e asaj që departamenti ka marrë dhe s'e ka kthyer → një prekje "↩ Kthe"
+  const k = $('tb-mbetur'); if (!k) return;
+  k.innerHTML = tbMbetur(tb.dep).map((b) => { const neShporte = tb.rreshtat.find((r) => r.id === +b.id);
+    return `<div class="tb-rr" style="margin-bottom:8px"><div class="tb-a"><b>${esc(b.emri || b.kodi)}</b><span>${esc(b.kodi || '')} · <b style="display:inline">${tbN(b.sasia)} ${esc(b.njesia || '')}</b> · mori ${esc(b.personi || '')} ${b.marre ? oraKS(b.marre) : ''}</span></div>
+      <button type="button" class="tb-kthe" data-id="${b.id}" ${neShporte ? 'disabled' : ''}>${neShporte ? '✓ Te kthimi' : '↩ Kthe'}</button></div>`; }).join('');
+  k.querySelectorAll('.tb-kthe').forEach((btn) => btn.onclick = () => { const b = tbMbetur(tb.dep).find((x) => String(x.id) === btn.dataset.id); if (b) tbShto(b, +b.sasia); });
+}
+function tbVizato() {
+  const el = $('tb-app'); if (!el) return; tbAktiviteti(); window.scrollTo(0, 0);
+  const MERR = tb.tipi === 'merr', prapa = (h) => `<button type="button" class="tb-prapa" data-h="${h}">↩ Prapa</button>`;
+  if (tb.hapi === 'fillim') {
+    const sipasDep = {}; ((tbG && tbG.borxhet) || []).forEach((x) => { sipasDep[x.dep] = (sipasDep[x.dep] || 0) + 1; });
+    const fundit = ((tbG && tbG.fundit) || []).slice(0, 8);
+    el.innerHTML = `<div class="tb-tit">📦 Lëvizjet nga Patroni</div>
+      <div class="tb-dy"><button type="button" class="tb-madh tb-merr" data-t="merr">📤 PO MARR MALL<small>nga Patroni për departamentin tim</small></button>
+        <button type="button" class="tb-madh tb-kthen" data-t="kthen">📥 PO KTHEJ MALL<small>në Patron, nga departamenti im</small></button></div>
+      ${Object.keys(sipasDep).length ? `<div class="tb-titull2">⏳ Të marra pa u kthyer ende</div><div class="tb-emrat">${Object.entries(sipasDep).map(([d, n]) => `<span class="tb-emri" style="cursor:default">${esc(emriMag(d))}: <b>${n}</b> artikuj</span>`).join('')}</div>` : ''}
+      ${fundit.length ? `<div class="tb-titull2">🕘 Lëvizjet e fundit</div><div class="tabela"><table class="tb-fundit"><tbody>${fundit.map((x) => `<tr><td>${oraKS(x.krijuar)}</td><td>${x.tipi === 'merr' ? '📤 Mori' : '📥 Ktheu'}</td><td><b>${esc(emriMag(x.dep))}</b></td><td>${esc(x.personi || '')}</td><td>${x.artikuj} artikuj</td><td>${shenje(x.statusi)} ${esc(x.nr || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    el.querySelectorAll('.tb-madh').forEach((b) => b.onclick = () => { tb = { hapi: 'dep', tipi: b.dataset.t, rreshtat: [], celes: celesRi('TB') }; tbVizato(); });
+    return;
+  }
+  if (tb.hapi === 'dep') {
+    let depot = tbDepot();
+    if (!MERR) depot = depot.map((m, i) => [m, i]).sort((a, z) => (tbMbetur(z[0].kodi).length > 0) - (tbMbetur(a[0].kodi).length > 0) || a[1] - z[1]).map((x) => x[0]);
+    el.innerHTML = `${prapa('fillim')}<div class="tb-tit">${MERR ? '📤 Për cilin departament po e merr?' : '📥 Nga cili departament po e kthen?'}</div>
+      <div class="tb-rrjeta">${depot.map((m) => { const n = tbMbetur(m.kodi).length;
+        return `<button type="button" class="tb-dep" data-k="${esc(m.kodi)}">${esc(emriMag(m.kodi))}${n ? `<small>⏳ ${n} artikuj pa u kthyer</small>` : ''}</button>`; }).join('')}</div>`;
+    el.querySelectorAll('.tb-dep').forEach((b) => b.onclick = () => { tb.dep = b.dataset.k; tb.hapi = 'emri'; tbVizato(); });
+  } else if (tb.hapi === 'emri') {
+    const emrat = ((tbG && tbG.emrat) || {})[tb.dep] || [];
+    el.innerHTML = `${prapa('dep')}<div class="tb-tit">✍️ Si e ke emrin?</div><div class="tb-nen">${MERR ? '📤 Merr për' : '📥 Kthen nga'} <b>${esc(emriMag(tb.dep))}</b></div>
+      ${emrat.length ? `<div class="tb-emrat">${emrat.slice(0, 12).map((e) => `<button type="button" class="tb-emri" data-e="${esc(e)}">👤 ${esc(e)}</button>`).join('')}</div><div class="tb-nen" style="margin:6px 0 10px">ose shkruaje:</div>` : ''}
+      <input class="tb-input" id="tb-emri" placeholder="Shkruaj emrin dhe mbiemrin" autocomplete="off" value="${esc(tb.personi || '')}">
+      <button type="button" class="tb-vazhdo" id="tb-vazhdo">Vazhdo ➜</button>`;
+    const inp = $('tb-emri'), v = () => { $('tb-vazhdo').disabled = inp.value.trim().length < 2; };
+    const shko = () => { if (inp.value.trim().length < 2) return; tb.personi = inp.value.trim().replace(/\s+/g, ' ').slice(0, 40); tb.hapi = 'artikujt'; tbVizato(); };
+    inp.oninput = v; v(); inp.onkeydown = (e) => { if (e.key === 'Enter') shko(); }; $('tb-vazhdo').onclick = shko;
+    el.querySelectorAll('.tb-emri').forEach((b) => b.onclick = () => { inp.value = b.dataset.e; shko(); });
+    if (!emrat.length) setTimeout(() => inp.focus(), 50);
+  } else if (tb.hapi === 'artikujt') {
+    const kaMbetur = !MERR && tbMbetur(tb.dep).length > 0;
+    el.innerHTML = `${prapa('emri')}<div class="tb-koka ${MERR ? 'merr' : ''}">${MERR ? '📤 <b>Merr nga Patroni</b> për' : '📥 <b>Kthen në Patron</b> nga'} <b>${esc(emriMag(tb.dep))}</b> · 👤 ${esc(tb.personi)}</div>
+      ${kaMbetur ? `<div class="tb-lista-mbetur"><div class="rresht" style="justify-content:space-between;align-items:center;margin:0 0 10px"><div class="tb-titull2" style="margin:0">⏳ Të marra më parë nga ${esc(emriMag(tb.dep))}</div>
+        <button type="button" class="tb-kthe" id="tb-kthe-gjitha">↩ Kthe të gjitha</button></div><div id="tb-mbetur"></div></div>` : ''}
+      <div class="tb-titull2">${MERR ? 'Skano ose kërko produktin që po merr' : kaMbetur ? 'Ose skano / kërko produktin që po kthen' : 'Skano ose kërko produktin që po kthen'}</div>
+      <div class="kerkimi" style="position:relative"><input class="tb-input" id="tb-artikulli" placeholder="🔍 Skano barkodin ose shkruaj emrin / kodin" autocomplete="off"><div class="lista" id="tb-artikulli-lista" hidden></div></div>
+      <div class="tb-titull2" id="tb-shporta-t"></div><div id="tb-shporta"></div>
+      <button type="button" class="tb-vazhdo" id="tb-regjistro">✅ Regjistro ${MERR ? 'marrjen' : 'kthimin'}</button>
+      <div class="mesazh" id="tb-mesazh" style="font-size:18px"></div>`;
+    kerkimArtikujsh('tb-artikulli', 'tb-artikulli-lista', (a) => tbShto(a, 1), null, { magazina: () => TB_PATRON });
+    if ($('tb-kthe-gjitha')) $('tb-kthe-gjitha').onclick = () => { tbMbetur(tb.dep).forEach((b) => { if (!tb.rreshtat.some((r) => r.id === +b.id)) tbShto(b, +b.sasia); }); };
+    $('tb-regjistro').onclick = tbRegjistro;
+    tbShporta();
+    if (!matchMedia('(pointer:coarse)').matches || !kaMbetur) setTimeout(() => $('tb-artikulli').focus(), 50);
+  } else if (tb.hapi === 'dergim') {
+    el.innerHTML = `<div class="tb-ok">⏳ Po regjistrohet në Pro-Data…<div>Prit pak, mos e mbyll.</div></div>`;
+  } else if (tb.hapi === 'ok') {
+    const g = tb.gabim;
+    el.innerHTML = `<div class="tb-ok" style="color:${g ? '#c0392b' : '#0b6e4f'}">${g ? '⚠️ ' + esc(g) : `✅ U regjistrua!`}
+      <div>${MERR ? '📤 Mori' : '📥 Ktheu'} <b>${tb.nrArt}</b> artikuj · ${esc(emriMag(tb.dep))} · 👤 ${esc(tb.personi)}${tb.nr ? ` · ${esc(tb.nr)}` : ''}</div></div>
+      <button type="button" class="tb-vazhdo" id="tb-sersih">🏠 Fillo nga e para</button>`;
+    $('tb-sersih').onclick = tbRinis;
+    clearTimeout(tbKohe); if (!g) tbKohe = setTimeout(() => { if (tb.hapi === 'ok') tbRinis(); }, 12000);
+  }
+  el.querySelectorAll('.tb-prapa').forEach((b) => b.onclick = () => { tb.hapi = b.dataset.h; if (b.dataset.h === 'fillim') return tbRinis(); tbVizato(); });
+}
+async function tbRegjistro() {
+  const MERR = tb.tipi === 'merr';
+  if (!tb.rreshtat.length) return;
+  if (tb.rreshtat.some((r) => !(r.sasia > 0))) return alert('Sasia duhet të jetë më e madhe se 0.');
+  const nga = MERR ? TB_PATRON : tb.dep, te = MERR ? tb.dep : TB_PATRON;
+  if (!confirm(`${MERR ? '📤 MERR nga Patroni' : '📥 KTHEN në Patron'}\n${emriMag(tb.dep)} · ${tb.personi}\n${tb.rreshtat.length} artikuj:\n` +
+    tb.rreshtat.slice(0, 12).map((r) => `• ${r.emri}: ${tbN(r.sasia)} ${r.njesia || ''}`).join('\n') + (tb.rreshtat.length > 12 ? '\n…' : '') + '\n\nE konfirmon?')) return;
+  const celesi = tb.celes, komenti = [MERR ? 'Tablet: merr' : 'Tablet: kthen', 'Personi: ' + tb.personi, profili.emri && 'Nga: ' + profili.emri].filter(Boolean).join(' · ').slice(0, 100);
+  tb.nrArt = tb.rreshtat.length; tb.hapi = 'dergim'; tbVizato();
+  try {
+    await dergoKomande('transfer', celesi, { nga, te, komenti, burimi: 'tablet', tipi: MERR ? 'dalje' : 'hyrje', personi: tb.personi, perdoruesi: profili.emri || null,
+      rreshtat: tb.rreshtat.map((r) => ({ prodata_id: r.id, sasia: r.sasia, kodi: r.kodi, emri: r.emri, njesia: r.njesia || null })) });
+    const k = await prisKomanden(celesi, 60);
+    tb.nr = k && k.rezultati ? k.rezultati.prodata_nr : null;
+    tb.gabim = k && k.statusi === 'gabim' ? 'Pro-Data nuk e pranoi: ' + (k.gabimi || '') : null;
+    if (!k) tb.nr = 'në radhë: regjistrohet sapo ura të lidhet';
+  } catch (e) { tb.gabim = e.message; }
+  await tbNgarko(); tb.hapi = 'ok'; tbVizato();
+}
 // ---------- REGJISTRIM ----------
 let rg = { lloji: 'hyrje', rreshtat: [] };
 const RG_TEKST = {
@@ -7670,7 +7841,7 @@ function prVizato() {
 }
 
 // ---------- Administrimi: përdoruesit dhe rolet (vetëm Super Admin i ndryshon) ----------
-const ROLET = { admin: 'Super Admin', arka: 'ARKA', shitese_online: 'Shitëse online', shitese_fizike: 'Shitëse fizike', depo: 'Depo', hr: 'Burime njerëzore' };
+const ROLET = { admin: 'Super Admin', arka: 'ARKA', shitese_online: 'Shitëse online', shitese_fizike: 'Shitëse fizike', depo: 'Depo', hr: 'Burime njerëzore', levizje: 'Tableti i lëvizjeve' };
 let adLista = [];
 function adVizato() {
   const q = $('ad-kerko').value.trim().toLowerCase(), f = $('ad-filtri').value, uAdmin = profili.roli === 'admin';
