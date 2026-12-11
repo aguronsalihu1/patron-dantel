@@ -2214,7 +2214,7 @@ $('as-zbrt').oninput = () => asVizato();
 $('as-dha').oninput = asKusur;
 $('as-pagesa').addEventListener('click', () => setTimeout(asKusur, 0));
 pgzVizato('as-pagesa');
-kerkimArtikujsh('as-artikulli', 'as-artikulli-lista', asShto, null, { magazina: () => ak.mag || adMagParazgjedhur() });
+kerkimArtikujsh('as-artikulli', 'as-artikulli-lista', asShto, (q) => regjistroShpejt(q, ak.mag || adMagParazgjedhur(), asShto), { magazina: () => ak.mag || adMagParazgjedhur() });   // si te ➕ Faturë: ngjyrë e re e materialit bazik krijohet me konfirmim
 function asPastro() {
   as = { rreshtat: [] }; for (const id of ['as-klienti', 'as-zbrt', 'as-dha']) $(id).value = '';
   pgzVizato('as-pagesa'); asVizato();
