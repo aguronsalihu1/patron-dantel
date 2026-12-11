@@ -1412,12 +1412,12 @@ async function dergoPrintin(formati, titulli, ku) {   // ku = id e një printeri
   prNjofto(`🖨️ Po dërgohet te printeri…`);
   const { data: d, error } = await sb.from('printimet').insert({ printeri: zgj, titulli: titulli || null, krijuar_emri: profili.emri || null, html: prDokumenti(formati) }).select('id').single();
   if (error) { prNjofto(`❌ Nuk u dërgua: ${esc(error.message)} <button type="button" class="dyte pr-dr">Printo me dritare</button>`, 'gabim'); $('pr-njoftim').querySelector('.pr-dr').onclick = meDritare; return; }
-  for (let i = 0; i < 40; i++) {
-    await new Promise((r) => setTimeout(r, 1500));
+  for (let i = 0; i < 50; i++) {
+    await new Promise((r) => setTimeout(r, i < 20 ? 500 : 1500));   // 10.12.2026: roboti tani printon për ~2 s, prandaj në fillim pyesim më shpesh
     const { data: x } = await sb.from('printimet').select('statusi, gabimi').eq('id', d.id).maybeSingle();
     if (x && x.statusi === 'kryer') return prNjofto('✅ U printua.', 'ok');
     if (x && x.statusi === 'gabim') { prNjofto(`❌ Printeri: ${esc(x.gabimi || '')} <button type="button" class="dyte pr-dr">Printo me dritare</button>`, 'gabim'); $('pr-njoftim').querySelector('.pr-dr').onclick = meDritare; return; }
-    if (i === 10) prNjofto('⏳ Printeri ende s\'u përgjigj… (a është ndezur PC-ja e arkës?)');
+    if (i === 24) prNjofto('⏳ Printeri ende s\'u përgjigj… (a është ndezur PC-ja e arkës?)');
   }
   prNjofto('⚠️ Printeri nuk u përgjigj. Dokumenti printohet sapo PC-ja e arkës të ndizet (brenda 10 min), ose <button type="button" class="dyte pr-dr">Printo me dritare</button>', 'gabim');
   $('pr-njoftim').querySelector('.pr-dr').onclick = meDritare;
