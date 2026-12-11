@@ -2718,14 +2718,7 @@ function tbAktiviteti() {   // 4 minuta pa prekje → tableti kthehet vetë në 
   if (tb.hapi !== 'fillim') tbKohe = setTimeout(() => { if ($('f-tablet').classList.contains('aktive') && tb.hapi !== 'dergim') tbRinis(); }, 240000);
 }
 ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { if (tb.hapi !== 'fillim') tbAktiviteti(); }, { passive: true }));
-// Ekrani i tabletit mbetet ndezur sa kohë që faqja e lëvizjeve është e hapur (Screen Wake Lock, Chrome në Android); kthehet pas çdo fikjeje/rihapjeje.
-let tbZgjuar = null;
-async function tbMbajNdezur() {
-  if (!('wakeLock' in navigator) || document.hidden || !profili || profili.roli !== 'levizje' || tbZgjuar) return;
-  try { tbZgjuar = await navigator.wakeLock.request('screen'); tbZgjuar.addEventListener('release', () => { tbZgjuar = null; }); } catch (_) { tbZgjuar = null; }
-}
-document.addEventListener('visibilitychange', tbMbajNdezur);
-document.addEventListener('pointerdown', tbMbajNdezur, { passive: true });NGARKUESIT.tablet = async (ngaRealtime) => { tbMbajNdezur(); if (ngaRealtime) return; if (tb.hapi === 'fillim' || tb.hapi === 'ok') { await tbNgarko(); tbRinis(); } };
+NGARKUESIT.tablet = async (ngaRealtime) => { if (ngaRealtime) return; if (tb.hapi === 'fillim' || tb.hapi === 'ok') { await tbNgarko(); tbRinis(); } };
 setInterval(() => { if (tb.hapi === 'fillim' && $('f-tablet').classList.contains('aktive') && !document.hidden) tbNgarko().then(() => { if (tb.hapi === 'fillim') tbVizato(); }); }, 60000);
 
 function tbShto(a, sasia) {
