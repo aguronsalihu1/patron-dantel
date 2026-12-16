@@ -1584,6 +1584,21 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
   }
 });
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
+// 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
+// kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
+const FAQJA_VERSIONI = '2026-12-16b';
+setInterval(async () => {
+  try {
+    const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const FAQJA_VERSIONI = '([^']+)'/);
+    if (!m || m[1] === FAQJA_VERSIONI) return;
+    if ($('versioni-ri')) return;   // pa rifreskim vetvetiu: një shitje e nisur (p.sh. kur shitësja kopjon adresën në WhatsApp) nuk duhet humbur
+    const d = document.createElement('div'); d.id = 'versioni-ri';
+    d.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;background:#1f6feb;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-weight:600;cursor:pointer';
+    d.textContent = '🔄 Ka version të ri të sistemit: kliko këtu për ta rifreskuar';
+    d.onclick = () => location.reload(); document.body.appendChild(d);
+  } catch (e) { /* pa internet: provohet sërish pas 5 min */ }
+}, 300000);
 // 📲 Instalimi si aplikacion (Chrome/Edge në kompjuter): ikona "Patron Dantel" në desktop dhe në menynë Start, pa shiritin e shfletuesit
 let instalimi = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalimi = e; $('instalo-btn').hidden = false; });
@@ -2156,8 +2171,8 @@ async function arkaHap(nr) {
 async function printoLetrenTP(f, ku) {
   const kuA4 = (typeof ku === 'string' && ku) || 'arka-a4';
   if (!f.telposta_letra) {
-    prNjofto(`⚠️ Letra e Tel-Post-it për porosinë <b>${f.nr}</b> ende nuk është marrë${f.telposta_gabim ? ` <span class="zbehte">(${esc(f.telposta_gabim)})</span>` : ''}.
-      Roboti riprovon vetë çdo 3 minuta; deri atëherë printoje direkt nga faqja e Tel-Post-it. <button type="button" class="dyte pr-fat">Printo faturën tonë A4</button>`, 'gabim');
+    prNjofto(`⏳ Letra e Tel-Post-it për porosinë <b>${f.nr}</b> ende s'ka ardhur nga Tel-Post (zakonisht vjen 2–10 min pas regjistrimit).
+      <b>Printohet vetë</b> te printeri A4 sapo të vijë. <button type="button" class="dyte pr-fat">Printo faturën tonë A4</button>`, 'gabim');
     $('pr-njoftim').querySelector('.pr-fat').onclick = () => { $('pr-njoftim').hidden = true; printoFaturenArka(f.nr, 'a4', { meFature: true, ku: kuA4 }); };
     return;
   }
@@ -6160,13 +6175,13 @@ $('onl-regjistro').onclick = async () => {
       const fP = { ...f, porosia_nr: k.rezultati.prodata_nr };
       m.className = 'mesazh ok'; m.innerHTML = `✅ U regjistrua: porosia <b>${f.nr}</b> → Pro-Data <b>${esc(k.rezultati.prodata_nr)}</b>
         <div id="onl-tp-gjendja" style="margin-top:6px"></div>
-        <div class="butona"><button class="kryesor" id="onl-pas-dyja" hidden style="background:#c0392b">🖨️ Printo letrën (A4) + porosinë (80 mm)</button><button class="dyte" id="onl-pas-letra" hidden>📄 Hap letrën</button><button class="dyte" id="onl-pas-print">🖨️ Print porosinë</button><button class="kryesor" id="onl-pas-re">+ Porosi e re</button></div>
+        <div class="butona"><button class="dyte" id="onl-pas-dyja" hidden>🖨️ Printo letrën përsëri (A4)</button><button class="dyte" id="onl-pas-letra" hidden>📄 Hap letrën</button><button class="kryesor" id="onl-pas-print" style="background:#c0392b">🖨️ Print porosinë (80 mm)</button><button class="kryesor" id="onl-pas-re">+ Porosi e re</button></div>
         <div id="onl-pas-printimi" class="zbehte" style="margin-top:6px"></div>`;
       $('onl-pas-print').onclick = () => printoOnline(fP);
       $('onl-pas-re').onclick = () => onlPastro();
       pritTelposten(f, $('onl-tp-gjendja'), $('onl-pas-letra'), (rruga) => {
         const b = $('onl-pas-dyja'); if (!b) return; b.hidden = false;
-        b.onclick = () => { b.disabled = true; printoTeDyja(fP, rruga, $('onl-pas-printimi')).finally(() => { b.disabled = false; }); };
+        b.onclick = () => { b.disabled = true; printoLetrenTP({ ...fP, telposta_letra: rruga }).finally(() => { b.disabled = false; }); };
       });
     } else { m.className = 'mesazh gabim'; m.innerHTML = k ? '❌ Pro-Data nuk e pranoi: ' + esc(k.gabimi) : '⚠️ Ura nuk u përgjigj. Porosia mbetet në radhë dhe regjistrohet kur ura të kthehet.'; }
   } catch (e) { m.className = 'mesazh gabim'; m.textContent = '❌ ' + e.message; }
@@ -6182,20 +6197,20 @@ async function hapLetren(rruga) {
 // Pas regjistrimit: pret robotin derisa porosia të jetë te Tel-Post dhe letra gati (deri 3 minuta)
 async function pritTelposten(f, el, btn, kurGati) {
   if (!tpTransporti(f)) { el.innerHTML = '🌍 Porosi jashtë vendit: dërgohet me <b>DHL ose postë tjetër</b>. Printo faturën tonë për pakon.'; return; }
-  el.innerHTML = '📮 Po regjistrohet te Telposta… <span class="zbehte">(roboti, zakonisht brenda 1 minute)</span>';
-  for (let i = 0; i < 60; i++) {
+  el.innerHTML = '📮 Po regjistrohet te Telposta… <span class="zbehte">Letra printohet <b>vetë</b> te printeri A4 sapo Tel-Post ta japë (zakonisht 2–10 min). Mund të vazhdoni me porosinë tjetër.</span>';
+  for (let i = 0; i < 300; i++) {
     await new Promise((r) => setTimeout(r, 3000));
     if (!document.body.contains(el)) return;   // shitësja kaloi te porosia tjetër
     const { data: x } = await sb.from('app_faturat').select('telposta_statusi, telposta_gabim, telposta_kodi, telposta_letra').eq('id', f.id).single();
     if (!x) continue;
     if (x.telposta_letra) {
-      el.innerHTML = `✅ Te Telposta: <b>${esc(x.telposta_kodi || '')}</b>. Printo letrën dhe ngjite te pakoja.`;
+      el.innerHTML = `✅ Te Telposta: <b>${esc(x.telposta_kodi || '')}</b>. Letra u dërgua <b>vetë</b> te printeri A4: ngjite te pakoja.`;
       btn.hidden = false; btn.onclick = () => hapLetren(x.telposta_letra); if (kurGati) kurGati(x.telposta_letra); return;
     }
     if (x.telposta_statusi === 'gabim') { el.innerHTML = `<span style="color:#c0392b">⚠️ Telposta: ${esc(x.telposta_gabim || 'gabim')}</span>`; return; }
-    if (x.telposta_statusi === 'derguar') el.innerHTML = `📮 Te Telposta${x.telposta_kodi ? ': <b>' + esc(x.telposta_kodi) + '</b>' : ''}. Po merret letra…`;
+    if (x.telposta_statusi === 'derguar') el.innerHTML = `📮 Te Telposta${x.telposta_kodi ? ': <b>' + esc(x.telposta_kodi) + '</b>' : ''}. Po pritet letra nga Tel-Post… <span class="zbehte">(printohet vetë te A4 kur të vijë, zakonisht 2–10 min)</span>`;
   }
-  el.innerHTML = '<span class="zbehte">⏳ Roboti i Telpostës s\'u përgjigj ende. Porosia shkon te Tel-Post sapo roboti të jetë gati.</span>';
+  el.innerHTML = '<span class="zbehte">⏳ Letra ende s\'ka ardhur nga Tel-Post. Printohet vetë te A4 sapo të vijë.</span>';
 }
 NGARKUESIT.onl_shitje = (ngaRealtime) => { if (!ngaRealtime && !$('onl-rreshtat').children.length) onlVizato(); };
 // Biblioteka e Excel-it, ngarkohet kur duhet
