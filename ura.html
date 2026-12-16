@@ -2153,9 +2153,31 @@ async function arkaHap(nr) {
   };
 }
 // Fatura e plotë për klientin, nga arka (para ose pas regjistrimit; pas regjistrimit me nr. e porosisë në Pro-Data)
+async function printoLetrenTP(f, ku) {
+  const kuA4 = (typeof ku === 'string' && ku) || 'arka-a4';
+  if (!f.telposta_letra) {
+    prNjofto(`⚠️ Letra e Tel-Post-it për porosinë <b>${f.nr}</b> ende nuk është marrë${f.telposta_gabim ? ` <span class="zbehte">(${esc(f.telposta_gabim)})</span>` : ''}.
+      Roboti riprovon vetë çdo 3 minuta; deri atëherë printoje direkt nga faqja e Tel-Post-it. <button type="button" class="dyte pr-fat">Printo faturën tonë A4</button>`, 'gabim');
+    $('pr-njoftim').querySelector('.pr-fat').onclick = () => { $('pr-njoftim').hidden = true; printoFaturenArka(f.nr, 'a4', { meFature: true, ku: kuA4 }); };
+    return;
+  }
+  prNjofto('🖨️ Letra e Tel-Post-it po dërgohet te printeri A4…');
+  const { data: d, error } = await sb.from('printimet').insert({ printeri: kuA4, titulli: 'Letra Tel-Post ' + f.nr, krijuar_emri: profili.emri || null, html: JSON.stringify({ pdf: f.telposta_letra }) }).select('id').single();
+  if (error) return prNjofto('❌ Letra nuk u dërgua: ' + esc(error.message), 'gabim');
+  for (let i = 0; i < 50; i++) {
+    await new Promise((r) => setTimeout(r, i < 20 ? 500 : 1500));
+    const { data: x } = await sb.from('printimet').select('statusi, gabimi').eq('id', d.id).maybeSingle();
+    if (x && x.statusi === 'kryer') return prNjofto('✅ Letra e Tel-Post-it u printua.', 'ok');
+    if (x && x.statusi === 'gabim') return prNjofto('❌ Printeri A4: ' + esc(x.gabimi || ''), 'gabim');
+  }
+  prNjofto('⚠️ Printeri A4 nuk u përgjigj. Letra printohet sapo PC-ja e arkës të ndizet (brenda 10 min).', 'gabim');
+}
 async function printoFaturenArka(nr, formati, ku) {
   const { data: f, error } = await sb.from('app_faturat').select('*').eq('nr', nr).maybeSingle();
   if (error || !f) return alert('Fatura nuk u gjet: ' + (error ? error.message : nr));
+  // 16.12.2026 (Aguroni): te porosia online, A4 = letra e Tel-Post-it që ngjitet te pakoja, jo fatura jonë në A4
+  if (f.kanali === 'online' && formati === 'a4' && !ku?.meFature) return printoLetrenTP(f, ku);
+  if (ku && ku.meFature) ku = ku.ku;
   const p = $('printimi'); p.className = formati === '80' ? 'e80' : '';
   p.innerHTML = `<div style="text-align:center"><b style="font-size:1.3em">PATRON DANTEL</b><br>MINNA SH.P.K.<br><b>FATURË nr. ${f.nr}</b>${f.porosia_nr ? '<br>Pro-Data: ' + esc(f.porosia_nr) : ''}
     <br><span>Nuk është dokument fiskal. Kuponi fiskal lëshohet nga arka.</span></div>
