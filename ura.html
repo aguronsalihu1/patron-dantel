@@ -1586,7 +1586,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-16b';
+const FAQJA_VERSIONI = '2026-12-16c';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -2170,6 +2170,8 @@ async function arkaHap(nr) {
 // Fatura e plotë për klientin, nga arka (para ose pas regjistrimit; pas regjistrimit me nr. e porosisë në Pro-Data)
 async function printoLetrenTP(f, ku) {
   const kuA4 = (typeof ku === 'string' && ku) || 'arka-a4';
+  if (!f.telposta_letra && !tpTransporti(f)) return prNjofto(`🌍 Porosia <b>${f.nr}</b> nuk shkon me Tel-Post (jashtë vendit ose pa adresë Tel-Post-i), prandaj s'ka letër. Printo faturën tonë.`, 'gabim');
+  if (!f.telposta_letra && f.telposta_statusi === 'gabim') return prNjofto(`⚠️ Porosia <b>${f.nr}</b> nuk u pranua nga Tel-Post-i: ${esc(f.telposta_gabim || 'gabim')}. Prandaj s'ka letër.`, 'gabim');
   if (!f.telposta_letra) {
     prNjofto(`⏳ Letra e Tel-Post-it për porosinë <b>${f.nr}</b> ende s'ka ardhur nga Tel-Post (zakonisht vjen 2–10 min pas regjistrimit).
       <b>Printohet vetë</b> te printeri A4 sapo të vijë. <button type="button" class="dyte pr-fat">Printo faturën tonë A4</button>`, 'gabim');
@@ -2191,6 +2193,7 @@ async function printoFaturenArka(nr, formati, ku) {
   const { data: f, error } = await sb.from('app_faturat').select('*').eq('nr', nr).maybeSingle();
   if (error || !f) return alert('Fatura nuk u gjet: ' + (error ? error.message : nr));
   // 16.12.2026 (Aguroni): te porosia online, A4 = letra e Tel-Post-it që ngjitet te pakoja, jo fatura jonë në A4
+  if (formati === 'tp') return printoLetrenTP(f, 'arka-a4');   // 📮 Faturë për TELPOST = letra e Tel-Post-it (16.12.2026)
   if (f.kanali === 'online' && formati === 'a4' && !ku?.meFature) return printoLetrenTP(f, ku);
   if (ku && ku.meFature) ku = ku.ku;
   const p = $('printimi'); p.className = formati === '80' ? 'e80' : '';
@@ -4940,9 +4943,10 @@ function llVizato() {
     if (f.statusi === 'ne_arke') shfaqBarkodin(el, f, false); else { el.innerHTML = ''; el.hidden = false; }
     const k = document.createElement('div'); k.className = 'sh-pyetja'; el.appendChild(k);
     k.innerHTML = `<b style="font-size:18px">Printo faturën nr. ${f.nr}</b><div class="zbehte" style="margin:4px 0 10px">${eur(f.totali)} € · ${oraKS(f.krijuar)} · ${esc(f.klienti_emri || 'Qytetar')}${f.porosia_nr ? ' · Pro-Data ' + esc(f.porosia_nr) : ''}</div>
-      <div class="sh-dy"><button class="kryesor sh-arka-btn sh-regj-btn" data-f="a4">📄 Faturë A4</button><button class="kryesor sh-arka-btn" data-f="80">🧾 Faturë e vogël</button></div>
+      <div class="sh-dy">${f.kanali === 'online' ? `<button class="kryesor sh-arka-btn" data-f="80">🧾 Printo Faturën</button><button class="kryesor sh-arka-btn sh-regj-btn" data-f="tp">📮 Printo Faturën për TELPOST</button>`
+        : `<button class="kryesor sh-arka-btn sh-regj-btn" data-f="a4">📄 Faturë A4</button><button class="kryesor sh-arka-btn" data-f="80">🧾 Faturë e vogël</button>`}</div>
       <p class="zbehte" style="margin:8px 0 0">Printohet te printerat e arkës (roboti), jo te telefoni.</p>`;
-    k.querySelectorAll('[data-f]').forEach((x) => x.onclick = () => printoFaturenArka(f.nr, x.dataset.f, 'arka-' + x.dataset.f));
+    k.querySelectorAll('[data-f]').forEach((x) => x.onclick = () => printoFaturenArka(f.nr, x.dataset.f, x.dataset.f === 'tp' ? 'arka-a4' : 'arka-' + x.dataset.f));
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   rifreskoStatusetBk();
@@ -6175,14 +6179,13 @@ $('onl-regjistro').onclick = async () => {
       const fP = { ...f, porosia_nr: k.rezultati.prodata_nr };
       m.className = 'mesazh ok'; m.innerHTML = `✅ U regjistrua: porosia <b>${f.nr}</b> → Pro-Data <b>${esc(k.rezultati.prodata_nr)}</b>
         <div id="onl-tp-gjendja" style="margin-top:6px"></div>
-        <div class="butona"><button class="dyte" id="onl-pas-dyja" hidden>🖨️ Printo letrën përsëri (A4)</button><button class="dyte" id="onl-pas-letra" hidden>📄 Hap letrën</button><button class="kryesor" id="onl-pas-print" style="background:#c0392b">🖨️ Print porosinë (80 mm)</button><button class="kryesor" id="onl-pas-re">+ Porosi e re</button></div>
+        <div class="butona"><button class="kryesor" id="onl-pas-print">🧾 Printo Faturën</button><button class="kryesor" id="onl-pas-dyja" style="background:#c0392b">📮 Printo Faturën për TELPOST</button><button class="dyte" id="onl-pas-letra" hidden>📄 Hap letrën</button><button class="kryesor" id="onl-pas-re">+ Porosi e re</button></div>
         <div id="onl-pas-printimi" class="zbehte" style="margin-top:6px"></div>`;
       $('onl-pas-print').onclick = () => printoOnline(fP);
       $('onl-pas-re').onclick = () => onlPastro();
-      pritTelposten(f, $('onl-tp-gjendja'), $('onl-pas-letra'), (rruga) => {
-        const b = $('onl-pas-dyja'); if (!b) return; b.hidden = false;
-        b.onclick = () => { b.disabled = true; printoLetrenTP({ ...fP, telposta_letra: rruga }).finally(() => { b.disabled = false; }); };
-      });
+      $('onl-pas-dyja').hidden = !tpTransporti(f);   // jashtë vendit s'ka letër Tel-Post
+      $('onl-pas-dyja').onclick = () => printoFaturenArka(f.nr, 'tp');   // lexon letrën e fundit nga databaza
+      pritTelposten(f, $('onl-tp-gjendja'), $('onl-pas-letra'));
     } else { m.className = 'mesazh gabim'; m.innerHTML = k ? '❌ Pro-Data nuk e pranoi: ' + esc(k.gabimi) : '⚠️ Ura nuk u përgjigj. Porosia mbetet në radhë dhe regjistrohet kur ura të kthehet.'; }
   } catch (e) { m.className = 'mesazh gabim'; m.textContent = '❌ ' + e.message; }
   btn.disabled = false;
@@ -6533,8 +6536,8 @@ NGARKUESIT.shitjet = async () => {
   if (mags) { qApp = qApp.in('magazina', mags); qPd = qPd.in('magazina', mags); }
   const [{ data: app }, { data: pd }] = await Promise.all([qApp.order('krijuar', { ascending: false }).limit(300), qPd.order('data', { ascending: false }).limit(500)]);
   $('sl-app').innerHTML = (app || []).filter((f) => ditaKS(f.krijuar) <= deri).map((f) => `<tr><td>${f.nr}</td><td>${oraKS(f.krijuar)}</td><td>${esc(f.shitesja_emri || '')}</td><td>${esc(f.klienti_emri || 'Qytetar')}</td><td class="num">${eur(f.totali)}</td><td>${esc(pgEmri(f.menyra_pagese, f.kanali) || '—')}</td><td>${shenje(f.statusi)}${f.ndryshuar_koha ? ' <span title="Ndryshuar më ' + esc(oraKS(f.ndryshuar_koha)) + '">✏️</span>' : ''}${f.anulimi_arsyeja ? '<br><span class="zbehte">' + esc(f.anulimi_arsyeja) + '</span>' : ''}</td><td>${f.shitja_nr ? '<b>' + esc(f.shitja_nr) + '</b><br><span class="zbehte">' + esc(f.porosia_nr || '') + '</span>' : esc(f.porosia_nr || '') + (f.statusi === 'regjistruar' && f.porosia_nr ? '<br><span class="zbehte">shitje në 23:00</span>' : '')}</td>
-    <td style="white-space:nowrap">${f.statusi === 'anuluar' ? '' : `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="80" title="Faturë e vogël te XP-80C">🧾</button> <button class="dyte sl-pr" data-nr="${f.nr}" data-f="a4" title="Faturë A4 te HP">📄</button> ${krButonat(f)}`}</td></tr>`).join('') || '<tr><td colspan="9" class="zbehte">Asnjë</td></tr>';
-  document.querySelectorAll('#sl-app .sl-pr').forEach((b) => b.onclick = () => printoFaturenArka(+b.dataset.nr, b.dataset.f, 'arka-' + b.dataset.f));
+    <td style="white-space:nowrap">${f.statusi === 'anuluar' ? '' : `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="80" title="Faturë e vogël te XP-80C">🧾</button> ${f.kanali === 'online' ? `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="tp" title="Faturë për TELPOST (letra) te HP">📮</button>` : `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="a4" title="Faturë A4 te HP">📄</button>`} ${krButonat(f)}`}</td></tr>`).join('') || '<tr><td colspan="9" class="zbehte">Asnjë</td></tr>';
+  document.querySelectorAll('#sl-app .sl-pr').forEach((b) => b.onclick = () => printoFaturenArka(+b.dataset.nr, b.dataset.f, b.dataset.f === 'tp' ? 'arka-a4' : 'arka-' + b.dataset.f));
   krLidh($('sl-app'), NGARKUESIT.shitjet);
   const emriPikes = (x) => { const p = pikat.find((p) => iPerket(p, x.databaza, x.magazina)); return p ? p.emri : `${x.magazina}${x.databaza && x.databaza !== DB1 ? ' (' + x.databaza + ')' : ''}`; };
   $('sl-pd').innerHTML = (pd || []).map((x) => `<tr><td>${dataKS(new Date(x.data))}</td><td>${esc(x.nr)}</td><td>${esc(x.txn || '')}</td><td>${esc(emriPikes(x))}</td><td>${esc(x.agjenti || '')}</td><td>${esc(x.menyra_pagese || '')}</td><td class="num">${eur(x.totali)}</td></tr>`).join('') || '<tr><td colspan="7" class="zbehte">Asnjë</td></tr>';
