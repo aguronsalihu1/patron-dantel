@@ -1591,7 +1591,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-18f';
+const FAQJA_VERSIONI = '2026-12-18g';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -4782,6 +4782,64 @@ const GJ_FAQJA = 40;
 let gjNr = 0, gjKategoria = null, gjNgarkuar = 0, gjKategorite = null;
 const gjSasi = (x, nj) => `${(+x || 0).toLocaleString('de-DE', { maximumFractionDigits: 2 })}${nj ? ' ' + esc(nj) : ''}`;
 const gjKesh = new Map();   // faqja e parë e kërkimeve të fundit: del menjëherë, pastaj përditësohet në heshtje
+// 🎨 Shto ngjyrë tjetër (Aguroni, 18.12.2026): artikulli ekziston në Pro-Data vetëm në ngjyra të tjera, por në stok ka ardhur një ngjyrë
+// që s'është regjistruar. Krijohet <rrënja>/<nr> me emrin, njësinë dhe çmimin e ngjyrave ekzistuese + sasia hyn në stok (SF001), si te Regjistro mall.
+async function gjNgjyraRe(rrenja, emri) {
+  if (!mgLejuar()) return alert('Regjistrimi i mallit nuk është i lejuar për llogarinë tënde. Kërko nga Super Admin-i ta lejojë.');
+  await bzNgarko();
+  const [{ data: v1 }, { data: v2 }] = await Promise.all([
+    sb.from('prodata_artikujt').select('prodata_id, kodi, barkodi, emri, njesia, cmimi').eq('aktiv', true).ilike('kodi', rrenja + '/%').limit(300),
+    sb.from('prodata_artikujt').select('prodata_id, kodi, barkodi, emri, njesia, cmimi').eq('aktiv', true).eq('kodi', rrenja).limit(1)]);
+  const ekz = [...(v2 || []), ...(v1 || [])];
+  const nrNgj = (k) => { const p = String(k || '').slice(rrenja.length); return /^\/\d+$/.test(p) ? +p.slice(1) : null; };
+  const cmimet = ekz.map((a) => +a.cmimi).filter((c) => c > 0), cmimiP = cmimet.length ? cmimet.sort((a, b) => a - b)[Math.floor(cmimet.length / 2)] : 0;
+  const nj = ekz.some((a) => /cop/i.test(a.njesia || '')) && !ekz.some((a) => /^m$/i.test(a.njesia || '')) ? 'Copë' : 'M';
+  const ngjEmri = (n) => { const x = (bzNgj || []).find((y) => y.nr === n); return x ? x.emri : ''; };
+  let el = $('gn-dialog');
+  if (!el) { el = document.createElement('div'); el.id = 'gn-dialog'; el.className = 'pr-dialog-stil'; document.body.appendChild(el); }
+  el.hidden = false;
+  el.innerHTML = `<div class="pr-kuti" style="width:min(560px,100%)">
+    <div class="rresht" style="justify-content:space-between;margin:0"><h3 style="margin:0">🎨 Shto ngjyrë tjetër</h3><button type="button" class="dyte gn-mbyll">Mbyll</button></div>
+    <p style="margin:6px 0"><b>${esc(emri || '')}</b> · kodi <b>${esc(rrenja)}</b></p>
+    ${ekz.length ? `<div class="zbehte" style="margin-bottom:4px">Ngjyrat që ekzistojnë (kliko për të shtuar sasi te ajo):</div>
+      <div class="butona" style="margin:0 0 10px;flex-wrap:wrap">${ekz.map((a) => `<button type="button" class="dyte gn-ekz" data-kodi="${esc(a.kodi)}" style="padding:6px 10px">${esc(a.kodi.slice(rrenja.length) || a.kodi)}</button>`).join('')}</div>` : ''}
+    <div class="tp-forma" style="margin-bottom:6px">
+      <label>Nr. i ngjyrës së re * <input id="gn-nr" type="text" inputmode="numeric" autocomplete="off" placeholder="p.sh. 12"><span class="zbehte" id="gn-kodi"></span></label>
+      <label>Sasia që ka ardhur * <input id="gn-sasia" type="text" inputmode="decimal" autocomplete="off" placeholder="p.sh. 25"></label>
+      <label>Njësia <select id="gn-nj"><option value="M"${nj === 'M' ? ' selected' : ''}>M (metër)</option><option value="Copë"${nj === 'Copë' ? ' selected' : ''}>Copë</option></select></label>
+      <label>Çmimi i shitjes me TVSH * <input id="gn-cmimi" type="text" inputmode="decimal" autocomplete="off" value="${cmimiP > 0 ? cmimiP.toFixed(2) : ''}"></label>
+    </div>
+    <div class="butona"><button class="kryesor" id="gn-ruaj">✅ Krijo ngjyrën dhe shto sasinë</button></div>
+    <div class="mesazh" id="gn-mesazh"></div></div>`;
+  const mbyll = () => { el.hidden = true; };
+  el.querySelector('.gn-mbyll').onclick = mbyll;
+  el.querySelectorAll('.gn-ekz').forEach((b) => b.onclick = () => { mbyll(); gjShtoSasi(b.dataset.kodi); });
+  const kodiRi = () => { const n = parseInt($('gn-nr').value, 10); return n > 0 ? { n, kodi: `${rrenja}/${n}` } : null; };
+  $('gn-nr').oninput = () => { const k = kodiRi(), sh = $('gn-kodi');
+    if (!k) { sh.textContent = ''; return; }
+    const ek = ekz.find((a) => nrNgj(a.kodi) === k.n);
+    sh.innerHTML = ek ? `⚠️ ${esc(ek.kodi)} ekziston: kliko lart te ngjyra për të shtuar sasi` : `Kodi i ri: <b>${esc(k.kodi)}</b>${ngjEmri(k.n) ? ' · ' + esc(ngjEmri(k.n)) : ''}`; };
+  setTimeout(() => $('gn-nr').focus(), 50);
+  $('gn-ruaj').onclick = async () => {
+    const m = $('gn-mesazh'), btn = $('gn-ruaj'), k = kodiRi();
+    const sasia = Number($('gn-sasia').value.replace(',', '.')), cmimi = Number($('gn-cmimi').value.replace(',', '.')), njesia = $('gn-nj').value;
+    m.className = 'mesazh gabim';
+    if (!k) { m.textContent = 'Shkruaj numrin e ngjyrës.'; return; }
+    if (ekz.some((a) => nrNgj(a.kodi) === k.n)) { m.textContent = `${k.kodi} ekziston tashmë: kliko lart te ngjyra për të shtuar sasi.`; return; }
+    if (!(sasia > 0)) { m.textContent = 'Shkruaj sasinë që ka ardhur.'; return; }
+    if (!(cmimi > 0)) { m.textContent = 'Shkruaj çmimin e shitjes me TVSH.'; return; }
+    const tjeter = (await kerkoArtikuj(k.kodi)).filter((a) => kodiNjejte(a, k.kodi));
+    if (tjeter.length) { m.textContent = `Kodi ${k.kodi} ekziston te "${tjeter[0].emri}".`; return; }
+    if (!confirm(`Krijo në Pro-Data ${k.kodi} "${emri}"\n${sasia} ${njesia} hyjnë në stok · ${eur(cmimi)} €?`)) return;
+    btn.disabled = true;
+    const d = { lloji: 'artikull_i_ri', emri: String(emri || '').trim(), barkodi: k.kodi, kodi: k.kodi, njesia, cmimi_shitjes: cmimi, magazina: PD_MAG, sasia,
+      ngjyra: String(k.n), shenim: `Ngjyrë e re e ${rrenja} nga Gjej artikullin`, krijuar_emri: profili.emri || null, fotot: [] };
+    const { data: r, error } = await sb.from('regjistrimet_mallit').insert(d).select('id').single();
+    if (error) { m.textContent = '❌ ' + error.message; btn.disabled = false; return; }
+    await mgPritArtikullin(r.id, d, m);
+    btn.disabled = false; gjKesh.clear();
+  };
+}
 async function gjShtoSasi(kodi) {   // nga galeria direkt te forma "Shto sasi" e Regjistro mall
   hapFaqen('mall'); $('mg-kerko').value = kodi; await mgKontrollo();
   const b = document.querySelector('#mg-rezultati .mg-karte.ekziston .mg-shto');
@@ -4812,6 +4870,7 @@ async function gjKerko(meShume = false) {
   const lidhKartat = () => {
     el.querySelectorAll('[data-foto]').forEach((b) => b.onclick = () => shikoFototArtikullit(b.dataset.foto));
     el.querySelectorAll('.gj-shto').forEach((b) => b.onclick = () => gjShtoSasi(b.dataset.kodi));
+    el.querySelectorAll('.gj-ngj-re').forEach((b) => b.onclick = () => gjNgjyraRe(b.dataset.r, b.dataset.emri));
     el.querySelectorAll('.gj-et').forEach((b) => b.onclick = () => etDergoKerkese(b.dataset.id));
     el.querySelectorAll('.gj-ndr').forEach((b) => b.onclick = () => hapNdryshoArtikullin(b.dataset.id, () => { gjKesh.clear(); gjKerko(); }));
     el.querySelectorAll('.gj-ngj-hap').forEach((b) => b.onclick = () => {
@@ -4837,6 +4896,7 @@ async function gjKerko(meShume = false) {
     const cmimet = (a) => (+a.cmimi_min > 0 ? (+a.cmimi_max > +a.cmimi_min ? `${eur(a.cmimi_min)} – ${eur(a.cmimi_max)} €` : eur(a.cmimi_min) + ' €') : 'Pa çmim');
     const shto = (kodi, tekst) => (mgLejuar() ? `<button class="dyte gj-shto" type="button" data-kodi="${esc(kodi || '')}" style="width:100%;margin-top:6px">${tekst}</button>` : '');
     // 🏷️ dërgo etiketën te faqja Etiketat (të gjithë) · ✏️ ndrysho artikullin (vetëm Super Admini), 18.12.2026
+    const ngjRe = (a) => (mgLejuar() ? `<button class="dyte gj-ngj-re" type="button" data-r="${esc(a.rrenja)}" data-emri="${esc(a.emri || '')}" style="width:100%;margin-top:6px">🎨 Shto ngjyrë tjetër</button>` : '');
     const veprime = (c, shkurt) => `<div class="gj-veprime"${shkurt ? '' : ' style="margin-top:6px"'}><button class="dyte gj-et" type="button" data-id="${esc(c.prodata_id)}" title="Dërgo etiketën për printim">🏷️${shkurt ? '' : ' Dërgo etiketën'}</button>`
       + (profili.roli === 'admin' ? `<button class="dyte gj-ndr" type="button" data-id="${esc(c.prodata_id)}" title="Ndrysho artikullin">✏️${shkurt ? '' : ' Ndrysho'}</button>` : '') + '</div>';
     const fotoKryesore = (a, u) => (u ? `<button class="gj-foto" type="button" data-foto="${esc(a.foto_prodata_id)}" title="Hape të madhe"><img src="${esc(u)}" alt="${esc(a.emri || '')}" loading="lazy" decoding="async"></button>` : '<div class="gj-pafoto"><span>📷</span>Pa foto</div>');
@@ -4857,7 +4917,7 @@ async function gjKerko(meShume = false) {
         return `<div class="gj-karte ${ekz ? 'ekzakt' : ''}">${fotoKryesore(a, u)}
           <div class="gj-info"><div class="gj-emri">${esc(a.emri || '')}</div><div class="gj-kodi">Kodi <b>${esc(c.kodi || '')}</b>${c.barkodi && c.barkodi !== c.kodi ? '<br>Barkodi ' + esc(c.barkodi) : ''}<br>${cmimet(a)}</div>
             <div class="gj-fakt">📍 Patron Dantel</div><div class="gj-fakt">📦 Sasia: <b>${gjSasi(c.sasia, c.njesia)}</b></div>
-            <div class="gj-fakt" title="Nga 1.1.2026">🛒 Të shitura: <b>${gjSasi(c.shitur, c.njesia)}</b></div>${shto(c.kodi, '➕ Shto sasi')}${veprime(c, false)}</div></div>`;
+            <div class="gj-fakt" title="Nga 1.1.2026">🛒 Të shitura: <b>${gjSasi(c.shitur, c.njesia)}</b></div>${shto(c.kodi, '➕ Shto sasi')}${ngjRe(a)}${veprime(c, false)}</div></div>`;
       }
       const ekz = !!q && (a.rrenja.toLowerCase() === qL || ng.some((c) => String(c.kodi).toLowerCase() === qL || String(c.barkodi || '').toLowerCase() === qL));
       const hap = ekz || data.length <= 3 || gjNgjyra != null;   // kërkim i saktë / pak rezultate / ngjyrë e zgjedhur: ngjyrat dalin të hapura
@@ -4867,7 +4927,7 @@ async function gjKerko(meShume = false) {
           <div class="gj-info"><div class="gj-emri">${esc(a.emri || '')}</div><div class="gj-kodi">Kodi <b>${esc(a.rrenja)}</b><br>${cmimet(a)}</div>
             <div class="gj-fakt">📍 Patron Dantel</div><div class="gj-fakt">📦 Gjithsej: <b>${gjSasi(a.sasia, a.njesia)}</b></div>
             <div class="gj-fakt" title="Nga 1.1.2026">🛒 Të shitura: <b>${gjSasi(a.shitur, a.njesia)}</b></div>
-            <button class="dyte gj-ngj-hap" type="button" style="width:100%;margin-top:6px">🎨 ${ng.length} ngjyra${sipasNgjyres ? ` (${sipasNgjyres} e zgjedhur)` : ''} ${hap ? '▴' : '▾'}</button></div></div>
+            <button class="dyte gj-ngj-hap" type="button" style="width:100%;margin-top:6px">🎨 ${ng.length} ngjyra${sipasNgjyres ? ` (${sipasNgjyres} e zgjedhur)` : ''} ${hap ? '▴' : '▾'}</button>${ngjRe(a)}</div></div>
         <div class="gj-ngjyrat-lista">${ng.map((c) => pllaka(a, c)).join('')}</div></div>`;
     }).join('');
     const htmlPare = html || `<p class="zbehte" style="grid-column:1/-1">${q ? 'Asnjë artikull i Patron Dantelit me këtë kod ose emër.' : 'Asnjë artikull për këtë zgjedhje.'}</p>`;
