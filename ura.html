@@ -1586,7 +1586,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-18a';
+const FAQJA_VERSIONI = '2026-12-18b';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -3060,7 +3060,7 @@ async function mgKontrollo() {
       <div class="info"><b>${esc(a.emri)}</b><div class="zbehte">Kodi ${esc(a.kodi)}${a.barkodi && a.barkodi !== a.kodi ? ' · barkodi ' + esc(a.barkodi) : ''} · ${eur(a.cmimi)} € · ${esc(a.njesia || '')}</div>
         <div class="stoku">${stokuHTML(a)}</div>
         ${f ? '' : '<div class="sugj" style="display:inline-block;margin-top:4px">📷 Ky artikull s\'ka foto — shtoje</div>'}
-        <div class="butona" style="margin-top:8px"><button class="kryesor mg-shto">➕ Shto sasi te ky artikull</button><button class="dyte mg-foto">📷 ${f ? 'Shto foto tjetër' : 'Shto foto'}</button><button class="rrezik mg-cakt">🚫 Çaktivizo</button></div></div></div>`; };
+        <div class="butona" style="margin-top:8px"><button class="kryesor mg-shto">➕ Shto sasi te ky artikull</button><button class="dyte mg-foto">📷 ${f ? 'Shto foto tjetër' : 'Shto foto'}</button>${profili.roli === 'admin' ? '<button class="dyte mg-ndrysho">✏️ Ndrysho artikullin</button>' : '<button class="rrezik mg-cakt">🚫 Çaktivizo</button>'}</div></div></div>`; };
   el.innerHTML = (saktë.length ? `<div class="udhezim">⚠️ <b>Ky artikull është i regjistruar tashmë në Pro-Data.</b> Dëshiron vetëm të shtosh sasi, apo ta regjistrosh gjithsesi si artikull të ri?</div>${saktë.map((a) => karte(a, 'ekziston')).join('')}` : '')
     + (ngjashem.length ? `<h3>${saktë.length ? 'Të tjerë të ngjashëm' : '🔎 Artikuj me emër të ngjashëm — kontrollo mos ekziston tashmë'}</h3>${ngjashem.map((a) => karte(a, '')).join('')}` : '')
     + (!saktë.length && !ngjashem.length ? '<div class="mesazh ok" style="display:block">✅ Nuk u gjet asnjë artikull me këtë kod ose emër. Mund ta regjistrosh si artikull të ri.</div>' : '')
@@ -3072,7 +3072,8 @@ async function mgKontrollo() {
     k.querySelector('.mg-foto').onclick = () => mgFotoEkzistues(a);
     const bosh = k.querySelector('.mg-foto-bosh'); if (bosh) bosh.onclick = () => mgFotoEkzistues(a);
     const shiko = k.querySelector('.mg-shiko'); if (shiko) shiko.onclick = () => shikoFototArtikullit(a.prodata_id);
-    k.querySelector('.mg-cakt').onclick = () => mgCaktivizo(a);
+    const cakt = k.querySelector('.mg-cakt'); if (cakt) cakt.onclick = () => mgCaktivizo(a);
+    const ndr = k.querySelector('.mg-ndrysho'); if (ndr) ndr.onclick = () => mgNdrysho(a, () => mgKontrollo());
   });
   if (!saktë.length && !ngjashem.length) mgFormaRi(q);
 }
@@ -3425,6 +3426,60 @@ function mgFotoEkzistues(a) {
   };
   // forma del poshtë listës së rezultateve: zbrit te ajo, përndryshe në tablet duket sikur s'ndodh asgjë
   $('mg-forma').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// ✏️ Ndrysho artikullin (vetëm Super Admini, 18.12.2026): emri, çmimi me TVSH, barkodi, aktiv → ura e shkruan në Pro-Data si "Modifikim tek
+// artikulli" (ura_shkrim.js ndryshoArtikullin). Kodi s'ndryshohet. "para" = çfarë sheh Super Admini: nëse ndërkohë Pro-Data ka tjetër, ura refuzon.
+function mgNdrysho(a, pas) {
+  if (profili.roli !== 'admin') return;
+  let el = $('nd-dialog');
+  if (!el) { el = document.createElement('div'); el.id = 'nd-dialog'; el.className = 'pr-dialog-stil'; document.body.appendChild(el); }
+  el.hidden = false;
+  el.innerHTML = `<div class="pr-kuti" style="width:min(520px,100%)">
+    <div class="rresht" style="justify-content:space-between;margin:0"><h3 style="margin:0">✏️ Ndrysho artikullin</h3><button type="button" class="dyte nd-mbyll">Mbyll</button></div>
+    <p class="zbehte" style="margin:6px 0 10px">Kodi <b>${esc(a.kodi)}</b> (kodi nuk ndryshohet). Ndryshimi shkon në Pro-Data menjëherë, si kur e ndryshon stafi te kartela e artikullit.</p>
+    <div class="tp-forma">
+      <label>Emri <input id="nd-emri" maxlength="100" value="${esc(String(a.emri || '').trim())}"></label>
+      <label>Çmimi i shitjes me TVSH (€) <input id="nd-cmimi" type="text" inputmode="decimal" autocomplete="off" value="${+a.cmimi > 0 ? (+a.cmimi).toFixed(2) : ''}" placeholder="${+a.cmimi > 0 ? '' : 'pa çmim'}"></label>
+      <label>Barkodi <input id="nd-barkodi" maxlength="25" value="${esc(String(a.barkodi || '').trim())}"><span class="zbehte">${a.barkodi ? '' : 'pa barkod: zakonisht barkodi = kodi'}</span></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="nd-aktiv" checked style="width:auto"> Aktiv (del në kërkim dhe shitje)</label>
+    </div>
+    ${a.barkodi ? '' : `<button type="button" class="dyte" id="nd-bk-kodi" style="margin-top:6px">Barkodi = kodi (${esc(a.kodi)})</button>`}
+    <div class="butona"><button class="kryesor" id="nd-ruaj">✅ Ruaj në Pro-Data</button></div>
+    <div class="mesazh" id="nd-mesazh"></div></div>`;
+  const mbyll = () => { el.hidden = true; };
+  el.querySelector('.nd-mbyll').onclick = mbyll;
+  const bk = $('nd-bk-kodi'); if (bk) bk.onclick = () => { $('nd-barkodi').value = String(a.kodi || '').trim(); };
+  $('nd-ruaj').onclick = async () => {
+    const m = $('nd-mesazh'), btn = $('nd-ruaj');
+    const para = { emri: String(a.emri || '').trim(), barkodi: String(a.barkodi || '').trim(), cmimi: Math.round((+a.cmimi || 0) * 100) / 100, aktiv: true };
+    const emri = $('nd-emri').value.trim(), barkodi = $('nd-barkodi').value.trim(), cT = $('nd-cmimi').value.trim(), cmimi = cT ? Math.round(Number(cT) * 100) / 100 : para.cmimi, aktiv = $('nd-aktiv').checked;
+    const ri = {};
+    if (emri !== para.emri) ri.emri = emri;
+    if (barkodi !== para.barkodi) ri.barkodi = barkodi;
+    if (Math.abs(cmimi - para.cmimi) >= 0.005) ri.cmimi = cmimi;
+    if (!aktiv) ri.aktiv = false;
+    m.className = 'mesazh gabim';
+    if (!Object.keys(ri).length) { m.textContent = 'Nuk ke ndryshuar asgjë.'; return; }
+    if ('emri' in ri && !emri) { m.textContent = 'Emri nuk mund të jetë bosh.'; return; }
+    if ('cmimi' in ri && !(cmimi > 0)) { m.textContent = 'Çmimi duhet të jetë numër më i madh se 0.'; return; }
+    if ('barkodi' in ri && barkodi) {
+      const ek = (await kerkoArtikuj(barkodi)).filter((x) => x.prodata_id !== a.prodata_id && kodiNjejte(x, barkodi));
+      if (ek.length) { m.textContent = `Barkodi "${barkodi}" është i artikullit ${ek[0].kodi} "${ek[0].emri}".`; return; }
+    }
+    const pershk = [('emri' in ri) && `Emri: "${para.emri}" → "${emri}"`, ('cmimi' in ri) && `Çmimi: ${eur(para.cmimi)} € → ${eur(cmimi)} €`,
+      ('barkodi' in ri) && `Barkodi: "${para.barkodi}" → "${barkodi}"`, ('aktiv' in ri) && 'Çaktivizohet (s\'del më në kërkim dhe shitje)'].filter(Boolean);
+    if (!confirm(`Ndrysho në Pro-Data artikullin ${a.kodi}?\n\n${pershk.join('\n')}`)) return;
+    btn.disabled = true; m.className = 'mesazh pritje'; m.textContent = '⏳ Po ndryshohet në Pro-Data…';
+    try {
+      const celes = `ART-${a.prodata_id}-${Date.now().toString(36)}`;
+      await dergoKomande('ndrysho_artikull', celes, { prodata_id: a.prodata_id, kodi: a.kodi, para, ri });
+      const k = await prisKomanden(celes, 60);
+      if (k && k.statusi === 'kryer') {
+        m.className = 'mesazh ok'; m.textContent = '✅ U ndryshua në Pro-Data: ' + ((k.rezultati && k.rezultati.prodata_nr) || '');
+        setTimeout(() => { mbyll(); if (pas) pas(); }, 1800);
+      } else { m.className = 'mesazh gabim'; m.textContent = k ? '❌ ' + (k.gabimi || 'Pro-Data nuk e pranoi') : '⚠️ Ura nuk u përgjigj. Ndryshimi mbetet në radhë dhe kryhet sapo ura të kthehet.'; btn.disabled = false; }
+    } catch (e) { m.className = 'mesazh gabim'; m.textContent = '❌ ' + e.message; btn.disabled = false; }
+  };
 }
 async function mgCaktivizo(a) {
   const arsyeja = prompt(`Çaktivizo "${a.emri}" (kodi ${a.kodi})?\nNuk do të shfaqet më në lista dhe shitje; historia ruhet dhe mund të rikthehet.\n\nArsyeja:`, 'Regjistruar gabim');
