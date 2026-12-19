@@ -1586,7 +1586,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-16c';
+const FAQJA_VERSIONI = '2026-12-18a';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -1638,7 +1638,7 @@ async function kerkoArtikuj(q) {
   if (error) ({ data: art } = await sb.from('prodata_artikujt').select('prodata_id, kodi, barkodi, emri, njesia, cmimi')
     .eq('aktiv', true).or(`kodi.eq.${q},barkodi.eq.${q},kodi.ilike.%${q}%,barkodi.ilike.%${q}%,emri.ilike.%${q}%`).limit(30));
   if (!art || !art.length) return [];
-  art.sort((a, b) => ((b.kodi === q || b.barkodi === q) - (a.kodi === q || a.barkodi === q)) || a.emri.localeCompare(b.emri));
+  art.sort((a, b) => (kodiNjejte(b, q) - kodiNjejte(a, q)) || a.emri.localeCompare(b.emri));
   const { data: st } = await sb.from('prodata_stoku').select('prodata_artikull_id, magazina, sasia').in('prodata_artikull_id', art.map((a) => a.prodata_id)).neq('sasia', 0);
   for (const a of art) { a.id = +a.prodata_id; a.cmimi = +a.cmimi || 0; a.stoku = (st || []).filter((s) => s.prodata_artikull_id === a.prodata_id).map((s) => ({ magazina: s.magazina, sasia: +s.sasia })); }
   return art;
@@ -1713,6 +1713,9 @@ async function bzMeNgjyre(m, mundKrijo, magazina) {
   prNjofto('⚠️ Ura nuk u përgjigj. Ngjyra krijohet sapo ura të kthehet; pastaj skanoje sërish.', 'gabim'); return null;
 }
 const bzSiArtikull = (m) => ({ prodata_id: 'baz-' + m.kodi, kodi: m.kodi, barkodi: m.kodi, emri: m.emri, cmimi: +m.cmimi, njesia: m.njesia, bazik: true });
+// Kodet krahasohen pa dallim shkronjash dhe pa hapësira ("b-0001006/12 " = "B-0001006/12"), 18.12.2026
+const kodiNorm = (s) => String(s || '').toUpperCase().replace(/\s+/g, '');
+const kodiNjejte = (a, q) => !!kodiNorm(q) && (kodiNorm(a.kodi) === kodiNorm(q) || kodiNorm(a.barkodi) === kodiNorm(q));
 function kerkimArtikujsh(inputId, listaId, kurZgjidhet, kurMungon, opsionet = {}) {   // kurMungon(q): kur kodi/barkodi s'gjendet → "Regjistroje shpejt"
   // opsionet.paNgjyre: materiali bazik zgjidhet si i tillë (etiketat); opsionet.magazina(): pika ku krijohet ngjyra e re
   const inp = $(inputId), lista = $(listaId); let kohe, koheZgjedhje, radha = 0, fundit = 0;
@@ -1733,7 +1736,7 @@ function kerkimArtikujsh(inputId, listaId, kurZgjidhet, kurMungon, opsionet = {}
     // Lista del menjëherë; zgjedhja vetë e kodit të saktë pret 300 ms pa shkrim, që një kod më i gjatë të mos ndërpritet gjatë shkrimit.
     // Kodi i materialit bazik ka përparësi: pyet ngjyrën (edhe kur në Pro-Data ekziston një artikull me të njëjtin kod pa ngjyrë).
     if (bz) koheZgjedhje = setTimeout(() => zgjidhBaz(bz), Math.max(0, 300 - (Date.now() - fundit)));
-    else if (art.length && art.filter((a) => a.barkodi === q || a.kodi === q).length === 1 && (art[0].barkodi === q || art[0].kodi === q)) koheZgjedhje = setTimeout(() => zgjidh(art[0]), Math.max(0, 300 - (Date.now() - fundit)));
+    else if (art.length && art.filter((a) => kodiNjejte(a, q)).length === 1 && kodiNjejte(art[0], q)) koheZgjedhje = setTimeout(() => zgjidh(art[0]), Math.max(0, 300 - (Date.now() - fundit)));
     lista.innerHTML = art.length || bzL.length ? '' : '<div class="zbehte">Nuk u gjet asnjë artikull</div>';
     for (const m of bzL) { const d = document.createElement('div'); d.className = 'art-rresht';
       d.innerHTML = `<span class="art-pa-foto">🎨</span><div><b>${esc(m.kodi)}</b> – ${esc(m.emri)} <span class="zbehte">· ${eur(m.cmimi)} € · material bazik${opsionet.paNgjyre ? ' (etiketë pa ngjyrë)' : ': zgjidh ngjyrën'}</span></div>`;
@@ -1743,12 +1746,15 @@ function kerkimArtikujsh(inputId, listaId, kurZgjidhet, kurMungon, opsionet = {}
         <b>${esc(a.kodi)}</b> – ${esc(a.emri)} <span class="zbehte">· ${a.cmimi > 0 ? eur(a.cmimi) + ' €' : 'pa çmim'} · ${esc(a.barkodi || '')}</span>
         <div class="stoku">${stokuHTML(a)}</div></div>`;
       d.onclick = () => zgjidh(a); lista.appendChild(d); }
-    if (kurMungon && mgLejuar() && !bz && !art.some((a) => a.barkodi === q || a.kodi === q)) {
+    // 18.12.2026: "🆕 Regjistroje" del vetëm kur asnjë artikull s'ka këtë kod (pa dallim shkronjash të mëdha/vogla). Kur kodi i shkruar është
+    // pjesë e kodeve në listë (s'është shkruar i plotë), del vetëm lista: shitëset shihnin "🆕" edhe kur artikulli ekzistonte në listë.
+    const pjeseKodi = art.some((a) => kodiNorm(a.kodi).includes(kodiNorm(q)) || kodiNorm(a.barkodi).includes(kodiNorm(q)));
+    if (kurMungon && mgLejuar() && !bz && !art.some((a) => kodiNjejte(a, q)) && !pjeseKodi) {
       const d = document.createElement('div'); d.className = 'art-rresht art-ri';
       d.innerHTML = `<span class="art-pa-foto">🆕</span><div><b>Nuk e gjen? Regjistroje shpejt</b><div class="zbehte">"${esc(q)}" krijohet në Pro-Data dhe shtohet te fatura</div></div>`;
       d.onclick = () => { radha++; lista.hidden = true; inp.value = ''; kurMungon(q); }; lista.appendChild(d);
     }
-    if (opsionet.paKod && !bz && !art.some((a) => a.barkodi === q || a.kodi === q)) {   // ⚡ shitja s'pret regjistrimin (067)
+    if (opsionet.paKod && !bz && !art.some((a) => kodiNjejte(a, q))) {   // ⚡ shitja s'pret regjistrimin (067)
       const d = document.createElement('div'); d.className = 'art-rresht art-ri';
       d.innerHTML = `<span class="art-pa-foto">⚡</span><div><b>Shite si produkt pa kod</b><div class="zbehte">vetëm çmimi + përshkrimi · regjistrohet më vonë</div></div>`;
       d.onclick = () => { radha++; lista.hidden = true; inp.value = ''; opsionet.paKod(/^[\w\-./]+$/.test(q) ? '' : q); }; lista.appendChild(d);
@@ -2178,6 +2184,13 @@ async function printoLetrenTP(f, ku) {
     $('pr-njoftim').querySelector('.pr-fat').onclick = () => { $('pr-njoftim').hidden = true; printoFaturenArka(f.nr, 'a4', { meFature: true, ku: kuA4 }); };
     return;
   }
+  // 18.12.2026: letra printohet vetë kur vjen; shitëset e klikonin 📮 menjëherë pas saj → dy letra. Pyet para një printimi të dytë.
+  const { data: para } = await sb.from('printimet').select('krijuar, statusi').eq('titulli', 'Letra Tel-Post ' + f.nr).neq('statusi', 'gabim').order('krijuar', { ascending: false }).limit(1);
+  if (para && para.length) {
+    const min = Math.max(0, Math.round((Date.now() - new Date(para[0].krijuar)) / 60000));
+    const kur = min < 1 ? 'para pak sekondash' : min < 120 ? `para ${min} minutash` : 'më herët';
+    if (!confirm(`Letra e Tel-Post-it për porosinë ${f.nr} është printuar ${kur}${para[0].statusi === 'kryer' ? '' : ' (po printohet tani)'}.\n\nTa printoj edhe një herë?`)) return;
+  }
   prNjofto('🖨️ Letra e Tel-Post-it po dërgohet te printeri A4…');
   const { data: d, error } = await sb.from('printimet').insert({ printeri: kuA4, titulli: 'Letra Tel-Post ' + f.nr, krijuar_emri: profili.emri || null, html: JSON.stringify({ pdf: f.telposta_letra }) }).select('id').single();
   if (error) return prNjofto('❌ Letra nuk u dërgua: ' + esc(error.message), 'gabim');
@@ -2275,7 +2288,7 @@ function asShto(a) {
 async function asSkano(q) {   // kodi nga skaneri: produkti i saktë shtohet menjëherë; përndryshe del lista e kërkimit
   await bzNgarko();
   if (!bzGjej(q)) {
-    const sakte = (await kerkoArtikuj(q)).filter((a) => a.barkodi === q || a.kodi === q);
+    const sakte = (await kerkoArtikuj(q)).filter((a) => kodiNjejte(a, q));
     if (sakte.length === 1) { if (navigator.vibrate) navigator.vibrate(40); return asShto(sakte[0]); }
   }
   const i = $('as-artikulli'); i.value = q; i.focus(); i.dispatchEvent(new Event('input'));   // materiali bazik (pyet ngjyrën) ose disa përputhje
@@ -3039,7 +3052,7 @@ async function mgKontrollo() {
   if (q.length < 2) { el.innerHTML = '<p class="zbehte">Shkruaj të paktën 2 shkronja ose skano barkodin.</p>'; return; }
   el.innerHTML = '<p class="zbehte">⏳ Po kontrollohet lista e artikujve…</p>';
   const art = await kerkoArtikuj(q);
-  const saktë = art.filter((a) => a.barkodi === q || a.kodi === q), ngjashem = art.filter((a) => !saktë.includes(a)).slice(0, 8);
+  const saktë = art.filter((a) => kodiNjejte(a, q)), ngjashem = art.filter((a) => !saktë.includes(a)).slice(0, 8);
   const fotot = await fotoArtikujsh([...saktë, ...ngjashem].map((a) => a.prodata_id));
   const karte = (a, kl) => { const f = fotot.get(a.prodata_id);
     return `<div class="mg-karte ${kl}" data-id="${a.prodata_id}">
@@ -3357,7 +3370,7 @@ function regjistroShpejt(q, magazina, kurGati) {
       if (sasia !== null && !(sasia > 0)) throw new Error('Sasia në dyqan duhet të jetë më e madhe se 0 (ose lëre bosh).');
       const barkodi = $('rs-barkodi').value.trim() || null, kodi = $('rs-kodi').value.trim();
       const ek = (await kerkoArtikuj(kodi)).concat(barkodi ? await kerkoArtikuj(barkodi) : [])
-        .filter((a) => [kodi, barkodi].includes(a.kodi) || [kodi, barkodi].includes(a.barkodi));
+        .filter((a) => kodiNjejte(a, kodi) || (barkodi && kodiNjejte(a, barkodi)));
       if (ek.length) throw new Error(`Kodi/barkodi ekziston te artikulli "${ek[0].emri}" (${ek[0].kodi}). Kërkoje te fatura dhe shtoje nga lista.`);
       m.className = 'mesazh pritje'; m.textContent = '⏳ Po krijohet në Pro-Data…';
       const { data: r, error } = await sb.from('regjistrimet_mallit').insert({ lloji: 'artikull_i_ri', emri, barkodi, kodi, njesia: $('rs-njesia').value, cmimi_shitjes: cmimi,
@@ -3772,7 +3785,7 @@ async function pmRuajNgj(mt, slot, merrRollet) {
   btn.disabled = true;
   try {
     m.className = 'mesazh pritje'; m.textContent = '⏳ Po kontrollohet kodi në Pro-Data…';
-    const ek = (await kerkoArtikuj(kodi)).filter((a) => a.kodi === kodi || a.barkodi === kodi);
+    const ek = (await kerkoArtikuj(kodi)).filter((a) => kodiNjejte(a, kodi));
     let lloji = 'artikull_i_ri', artikulliId = null;
     if (ek.length) {
       if (!confirm(`Kodi ${kodi} ekziston tashmë në Pro-Data ("${ek[0].emri}").\nT'i shtoj ${pmFmt(sasia)} ${mt.njesia === 'Copë' ? 'copë' : 'm'} këtij artikulli?`)) { m.className = 'mesazh'; btn.disabled = false; return; }
@@ -4497,7 +4510,7 @@ async function etShtoBazike() {   // 🎨 të gjitha materialet bazike në list�
   etVizato(); njoftim(`🎨 U shtuan ${bzMat.length} materialet bazike (pa ngjyrë).`);
 }
 $('et-bazike').onclick = etShtoBazike;
-$('et-skano').onclick = () => dkSkaneri(async (kodi) => { await bzNgarko(); const bz = bzGjej(kodi); if (bz) return etShtoArtikull(bzSiArtikull(bz)); const art = await kerkoArtikuj(kodi); const a = art.find((x) => x.barkodi === kodi || x.kodi === kodi) || (art.length === 1 ? art[0] : null);
+$('et-skano').onclick = () => dkSkaneri(async (kodi) => { await bzNgarko(); const bz = bzGjej(kodi); if (bz) return etShtoArtikull(bzSiArtikull(bz)); const art = await kerkoArtikuj(kodi); const a = art.find((x) => kodiNjejte(x, kodi)) || (art.length === 1 ? art[0] : null);
   if (a) etShtoArtikull(a); else { $('et-shto').value = kodi; $('et-shto').dispatchEvent(new Event('input')); } });
 $('et-madhesia').onchange = () => { $('et-tjeter').hidden = $('et-madhesia').value !== 'tjeter'; etRuaj('masa2', $('et-madhesia').value); };
 ['et-w', 'et-h'].forEach((id) => { $(id).onchange = () => etRuaj('tjeter', `${$('et-w').value}x${$('et-h').value}`); });
@@ -6792,7 +6805,7 @@ function dkVizato() {
   if (!dkLv.rreshtat.length) $('dk-rreshtat').innerHTML = '<tr><td colspan="4" class="zbehte">Ende asnjë artikull. Skano barkodin ose kërko.</td></tr>';
 }
 kerkimArtikujsh('dk-kerko', 'dk-lista', dkShto);
-$('dk-skano').onclick = () => dkSkaneri(async (kodi) => { const a = await kerkoArtikuj(kodi); const g = a.find((x) => x.barkodi === kodi || x.kodi === kodi); if (g) dkShto(g); else alert('Barkodi ' + kodi + ' nuk u gjet në Pro-Data.'); });
+$('dk-skano').onclick = () => dkSkaneri(async (kodi) => { const a = await kerkoArtikuj(kodi); const g = a.find((x) => kodiNjejte(x, kodi)); if (g) dkShto(g); else alert('Barkodi ' + kodi + ' nuk u gjet në Pro-Data.'); });
 $('dk-regjistro').onclick = async () => {
   if (!dkLv.rreshtat.length) return alert('Shto të paktën një artikull.');
   if (dkLv.rreshtat.some((r) => !(r.sasia > 0))) return alert('Sasia duhet të jetë më e madhe se 0.');
