@@ -951,6 +951,7 @@
       <label>Deri <input id="et-deri" type="date"></label>
       <label>Cilat <select id="et-lloji"><option value="artikull_i_ri">🆕 Kodet e reja</option><option value="">🆕 Kodet e reja + 📥 Shto sasi</option></select></label>
       <input id="et-kerko" placeholder="🔎 kodi, emri ose shitësja…" autocomplete="off" style="flex:1;min-width:180px">
+      <button class="dyte" type="button" id="et-shfaq">📋 Shfaq të gjitha</button>
     </div>
     <label style="flex-direction:row;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" id="et-vetem-pa" checked style="min-width:0;width:18px;height:18px;margin:0;padding:0"> Vetëm ato pa etiketë</label>
     <div class="rresht kerkimi">
@@ -1590,7 +1591,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-18d';
+const FAQJA_VERSIONI = '2026-12-18e';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
