@@ -1590,7 +1590,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-18c';
+const FAQJA_VERSIONI = '2026-12-18d';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -4558,10 +4558,15 @@ function etMadhesia() {
   return w >= 20 && w <= 110 && h >= 10 && h <= 150 ? { w, h } : null;
 }
 function etMsg(html, k = '') { const m = $('et-msg'); m.className = 'mesazh ' + k; m.style.display = html ? 'block' : 'none'; m.innerHTML = html; }
+// 18.12.2026 (Aguroni): lista nuk mbushet vetë me të gjitha kodet; kodet e regjistruara dalin vetëm kur kërkohet një artikull
+// ose shtypet "📋 Shfaq të gjitha". Të shtuarit me dorë, malli i ri (🔔) dhe kërkesat e shitëseve (📨) mbeten gjithmonë.
+let etTeGjitha = false;
 async function etNgarko() {
   const nr = ++etNr, nga = $('et-nga').value, deri = $('et-deri').value, lloji = $('et-lloji').value, q = $('et-kerko').value.trim(), vetemPa = $('et-vetem-pa').checked;
-  $('et-nr').textContent = '⏳ Po kërkohet…';
+  $('et-shfaq').textContent = etTeGjitha ? '🙈 Fshih listën' : '📋 Shfaq të gjitha';
   const reg = [], art = new Map();
+  if (!q && !etTeGjitha) { etRreshtat = etRreshtat.filter((x) => x.dore); etVizato(); return; }
+  $('et-nr').textContent = '⏳ Po kërkohet…';
   try {
     for (let i = 0; i < 6000; i += 1000) {
       let k = sb.from('regjistrimet_mallit').select('id, krijuar, artikulli_id, kodi, barkodi, emri, cmimi_shitjes, etiketa_printuar')
@@ -4605,7 +4610,7 @@ function etVizato() {
     <td>${esc(x.emri || '')}${x.kerk && x.kerk.length ? ' <span title="Dërguar për printim nga shitësja">📨</span>' : ''}${x.printuar ? ' <span title="Ka marrë etiketë më parë">🏷️</span>' : ''}${x.dore ? ' <button class="dyte et-hiq" type="button" title="Hiqe nga lista">✕</button>' : ''}</td>
     <td class="num">${x.cmimi > 0 ? eur(x.cmimi) + ' €' : '<span style="color:var(--gabim)">pa çmim</span>'}</td>
     <td class="num"><input type="number" class="et-kopje" min="1" max="50" value="${x.kopje}" style="width:64px"></td></tr>`).join('')
-    || `<tr><td colspan="6" class="zbehte">${$('et-vetem-pa').checked ? 'Të gjitha kodet e kësaj zgjedhjeje e kanë marrë etiketën. Hiqe "Vetëm ato pa etiketë" për t\'i parë.' : 'Asnjë kod për këtë zgjedhje.'}</td></tr>`;
+    || `<tr><td colspan="6" class="zbehte">${!etTeGjitha && !$('et-kerko').value.trim() ? 'Lista është bosh. Kërko një artikull (kodi, emri ose shitësja), shto një artikull më poshtë, ose shtyp 📋 Shfaq të gjitha.' : $('et-vetem-pa').checked ? 'Të gjitha kodet e kësaj zgjedhjeje e kanë marrë etiketën. Hiqe "Vetëm ato pa etiketë" për t\'i parë.' : 'Asnjë kod për këtë zgjedhje.'}</td></tr>`;
   etNumri();
 }
 function etNumri() {
@@ -4627,6 +4632,7 @@ $('et-r-zgjidh').onclick = () => {   // p.sh. nr. 1–50, pastaj 51–100: print
   etRreshtat.forEach((x, i) => { x.zgjedhur = i + 1 >= a && i + 1 <= b; }); etVizato();
 };
 ['et-nga', 'et-deri', 'et-lloji', 'et-vetem-pa'].forEach((id) => { $(id).onchange = () => etNgarko(); });
+$('et-shfaq').onclick = () => { etTeGjitha = !etTeGjitha; etNgarko(); };
 { let kohe; $('et-kerko').oninput = () => { clearTimeout(kohe); kohe = setTimeout(etNgarko, 300); }; }
 function etShtoArtikull(a) {   // nga kërkimi/skaneri: çdo artikull i Pro-Data-s, edhe pa regjistrim
   const key = 'a' + a.prodata_id, ek = etRreshtat.find((x) => x.key === key);
