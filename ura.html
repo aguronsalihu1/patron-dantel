@@ -301,7 +301,8 @@
   .gj-ngj-foto.pa { display:grid; place-items:center; cursor:default; font-size:22px; }
   .gj-ngj-foto.pa i { width:46px; height:46px; border-radius:50%; border:1px solid #0003; display:block; }
   .gj-ngj-tekst { padding:6px 8px 8px; display:flex; flex-direction:column; gap:2px; }
-  .gj-ngj-tekst .gj-shto { padding:5px; margin-top:4px; font-size:12px; }
+  .gj-ngj-tekst .gj-shto, .gj-ngj-tekst .gj-et, .gj-ngj-tekst .gj-ndr { padding:5px; margin-top:4px; font-size:12px; }
+  .gj-veprime { display:flex; gap:6px; } .gj-veprime button { flex:1; }
   .gj-rreth { display:inline-block; width:11px; height:11px; border-radius:50%; border:1px solid #0003; margin-right:4px; vertical-align:-1px; }
   .tl-porosi { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:10px; padding:11px 2px; border-top:1px solid var(--vije); }
   .tl-porosi b { overflow-wrap:anywhere; }
@@ -943,6 +944,7 @@
   <!-- ===== ETIKETAT ME BARKOD (llogaria Depo): me çdo printer, përmes dritares së printimit ===== -->
   <section class="faqe" id="f-etiketat">
     <h2>🏷️ Etiketat me barkod</h2>
+    <div id="et-kerkesat"></div>
     <div id="et-njoftimet"></div>
     <div class="rresht" style="flex-wrap:wrap;gap:8px">
       <label>Nga <input id="et-nga" type="date"></label>
@@ -1580,13 +1582,15 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
   if (['admin', 'depo'].includes(profili.roli)) {
     etNjoftimet();
     let rtPr; sb.channel('pranimet').on('postgres_changes', { event: '*', schema: 'public', table: 'app_pranimet' }, () => { clearTimeout(rtPr); rtPr = setTimeout(etNjoftimet, 500); }).subscribe();
-    setInterval(() => { if (!document.hidden) etNjoftimet(); }, 120000);   // rezervë nëse lidhja live bie
+    etKerkesat();
+    let rtEk; sb.channel('etiketat-kerkesat').on('postgres_changes', { event: '*', schema: 'public', table: 'etiketat_kerkesat' }, () => { clearTimeout(rtEk); rtEk = setTimeout(etKerkesat, 400); }).subscribe();
+    setInterval(() => { if (!document.hidden) { etNjoftimet(); etKerkesat(); } }, 120000);   // rezervë nëse lidhja live bie
   }
 });
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-18b';
+const FAQJA_VERSIONI = '2026-12-18c';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -3429,6 +3433,11 @@ function mgFotoEkzistues(a) {
 }
 // ✏️ Ndrysho artikullin (vetëm Super Admini, 18.12.2026): emri, çmimi me TVSH, barkodi, aktiv → ura e shkruan në Pro-Data si "Modifikim tek
 // artikulli" (ura_shkrim.js ndryshoArtikullin). Kodi s'ndryshohet. "para" = çfarë sheh Super Admini: nëse ndërkohë Pro-Data ka tjetër, ura refuzon.
+async function hapNdryshoArtikullin(prodataId, pas) {   // nga Gjej artikullin: vlerat merren të freskëta, që kontrolli "para" të jetë i saktë
+  const { data: a, error } = await sb.from('prodata_artikujt').select('prodata_id, kodi, barkodi, emri, cmimi, aktiv').eq('prodata_id', String(prodataId)).maybeSingle();
+  if (error || !a) return njoftim('❌ Artikulli nuk u gjet' + (error ? ': ' + error.message : ''));
+  mgNdrysho(a, pas);
+}
 function mgNdrysho(a, pas) {
   if (profili.roli !== 'admin') return;
   let el = $('nd-dialog');
@@ -3441,7 +3450,7 @@ function mgNdrysho(a, pas) {
       <label>Emri <input id="nd-emri" maxlength="100" value="${esc(String(a.emri || '').trim())}"></label>
       <label>Çmimi i shitjes me TVSH (€) <input id="nd-cmimi" type="text" inputmode="decimal" autocomplete="off" value="${+a.cmimi > 0 ? (+a.cmimi).toFixed(2) : ''}" placeholder="${+a.cmimi > 0 ? '' : 'pa çmim'}"></label>
       <label>Barkodi <input id="nd-barkodi" maxlength="25" value="${esc(String(a.barkodi || '').trim())}"><span class="zbehte">${a.barkodi ? '' : 'pa barkod: zakonisht barkodi = kodi'}</span></label>
-      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="nd-aktiv" checked style="width:auto"> Aktiv (del në kërkim dhe shitje)</label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="nd-aktiv" ${a.aktiv === false ? '' : 'checked'} style="width:auto"> Aktiv (del në kërkim dhe shitje)</label>
     </div>
     ${a.barkodi ? '' : `<button type="button" class="dyte" id="nd-bk-kodi" style="margin-top:6px">Barkodi = kodi (${esc(a.kodi)})</button>`}
     <div class="butona"><button class="kryesor" id="nd-ruaj">✅ Ruaj në Pro-Data</button></div>
@@ -3451,13 +3460,13 @@ function mgNdrysho(a, pas) {
   const bk = $('nd-bk-kodi'); if (bk) bk.onclick = () => { $('nd-barkodi').value = String(a.kodi || '').trim(); };
   $('nd-ruaj').onclick = async () => {
     const m = $('nd-mesazh'), btn = $('nd-ruaj');
-    const para = { emri: String(a.emri || '').trim(), barkodi: String(a.barkodi || '').trim(), cmimi: Math.round((+a.cmimi || 0) * 100) / 100, aktiv: true };
+    const para = { emri: String(a.emri || '').trim(), barkodi: String(a.barkodi || '').trim(), cmimi: Math.round((+a.cmimi || 0) * 100) / 100, aktiv: a.aktiv !== false };
     const emri = $('nd-emri').value.trim(), barkodi = $('nd-barkodi').value.trim(), cT = $('nd-cmimi').value.trim(), cmimi = cT ? Math.round(Number(cT) * 100) / 100 : para.cmimi, aktiv = $('nd-aktiv').checked;
     const ri = {};
     if (emri !== para.emri) ri.emri = emri;
     if (barkodi !== para.barkodi) ri.barkodi = barkodi;
     if (Math.abs(cmimi - para.cmimi) >= 0.005) ri.cmimi = cmimi;
-    if (!aktiv) ri.aktiv = false;
+    if (aktiv !== para.aktiv) ri.aktiv = aktiv;
     m.className = 'mesazh gabim';
     if (!Object.keys(ri).length) { m.textContent = 'Nuk ke ndryshuar asgjë.'; return; }
     if ('emri' in ri && !emri) { m.textContent = 'Emri nuk mund të jetë bosh.'; return; }
@@ -3467,7 +3476,7 @@ function mgNdrysho(a, pas) {
       if (ek.length) { m.textContent = `Barkodi "${barkodi}" është i artikullit ${ek[0].kodi} "${ek[0].emri}".`; return; }
     }
     const pershk = [('emri' in ri) && `Emri: "${para.emri}" → "${emri}"`, ('cmimi' in ri) && `Çmimi: ${eur(para.cmimi)} € → ${eur(cmimi)} €`,
-      ('barkodi' in ri) && `Barkodi: "${para.barkodi}" → "${barkodi}"`, ('aktiv' in ri) && 'Çaktivizohet (s\'del më në kërkim dhe shitje)'].filter(Boolean);
+      ('barkodi' in ri) && `Barkodi: "${para.barkodi}" → "${barkodi}"`, ('aktiv' in ri) && (aktiv ? 'Aktivizohet' : 'Çaktivizohet (s\'del më në kërkim dhe shitje)')].filter(Boolean);
     if (!confirm(`Ndrysho në Pro-Data artikullin ${a.kodi}?\n\n${pershk.join('\n')}`)) return;
     btn.disabled = true; m.className = 'mesazh pritje'; m.textContent = '⏳ Po ndryshohet në Pro-Data…';
     try {
@@ -4065,8 +4074,7 @@ async function etNjoftimet() {
   if (!profili || !['admin', 'depo'].includes(profili.roli)) return;
   const { data } = await sb.from('app_pranimet').select('id, nr_furnizimit, origjina, transportuesi, furnitori, magazina, krijuar, krijuar_emri, etiketat_njoftuar').eq('etiketat_statusi', 'ne_pritje').order('etiketat_njoftuar');
   etPranimet = data || [];
-  const b = document.querySelector('#menyja button[data-faqe="etiketat"]');
-  if (b) b.textContent = '🏷️ Etiketat' + (etPranimet.length ? ` 🔔${etPranimet.length}` : '');
+  etMenyja();
   if (etPranimetNr !== null && etPranimet.length > etPranimetNr) {   // ka ardhur mall i ri që kur u hap faqja
     const p = etPranimet[etPranimet.length - 1], tekst = `Mall i ri u regjistrua${p.nr_furnizimit ? ' (furnizimi ' + p.nr_furnizimit + ')' : ''}: printo etiketat e kodeve të reja.`;
     prNjofto('🔔 ' + esc(tekst) + ' <button type="button" class="kryesor" id="et-njoft-hap">🏷️ Hap etiketat</button>', 'ok');
@@ -4090,6 +4098,75 @@ async function etNjoftimet() {
     etMsg('✅ U shënua: etiketat e këtij malli u përfunduan.', 'ok'); etNjoftimet(); etNgarko();
   });
   const lj = $('et-njoft-leje'); if (lj) lj.onclick = () => Notification.requestPermission().then(() => etNjoftimet());
+}
+function etMenyja() {   // 🔔 mall i ri + 📨 etiketa të dërguara nga shitëset
+  const b = document.querySelector('#menyja button[data-faqe="etiketat"]'), n = etKerk.length;
+  if (b) b.textContent = '🏷️ Etiketat' + (etPranimet.length ? ` 🔔${etPranimet.length}` : '') + (n ? ` 📨${n}` : '');
+}
+// ---------- 📨 ETIKETAT E DËRGUARA PËR PRINTIM (Aguroni, 18.12.2026; migr. 088) ----------
+// Shitësja te "Gjej artikullin" shtyp 🏷️ → rresht te etiketat_kerkesat. Këtu depoja / Super Admini i sheh (kush i dërgoi, kur),
+// i shton në listën e printimit (disa njëherësh, me kopjet), i printon; pas printimit shënohen vetë "printuar".
+let etKerk = [], etKerkNr = null;
+async function etDergoKerkese(prodataId) {
+  const { data: a, error } = await sb.from('prodata_artikujt').select('prodata_id, kodi, barkodi, emri, cmimi').eq('prodata_id', String(prodataId)).maybeSingle();
+  if (error || !a) return njoftim('❌ Artikulli nuk u gjet' + (error ? ': ' + error.message : ''));
+  const p = prompt(`🏷️ Dërgo etiketën për printim\n${a.kodi} · ${a.emri || ''}\n\nSa etiketa?`, '1');
+  if (p === null) return;
+  const kopje = Math.round(+p);
+  if (!(kopje >= 1 && kopje <= 50)) return njoftim('Shkruaj numrin e etiketave, nga 1 deri 50.');
+  const { error: e2 } = await sb.from('etiketat_kerkesat').insert({ prodata_id: a.prodata_id, kodi: a.kodi, barkodi: a.barkodi || a.kodi, emri: a.emri, cmimi: +a.cmimi || 0,
+    kopje, krijuar_nga: perdoruesi.id, krijuar_emri: profili.emri || (perdoruesi.email || '').split('@')[0] });
+  njoftim(e2 ? '❌ ' + e2.message : `✅ U dërgua për printim: ${kopje} etiket${kopje === 1 ? 'ë' : 'a'} ${a.kodi}`);
+}
+async function etKerkesat() {
+  if (!profili || !['admin', 'depo'].includes(profili.roli)) return;
+  const sot = new Date(); sot.setHours(0, 0, 0, 0);
+  const [{ data: pr }, { data: kr }] = await Promise.all([
+    sb.from('etiketat_kerkesat').select('*').eq('statusi', 'ne_pritje').order('krijuar').limit(300),
+    sb.from('etiketat_kerkesat').select('*').neq('statusi', 'ne_pritje').gte('perfunduar', sot.toISOString()).order('perfunduar', { ascending: false }).limit(200)]);
+  etKerk = pr || [];
+  if (etKerkNr !== null && etKerk.length > etKerkNr) {
+    const k = etKerk[etKerk.length - 1], tekst = `${k.krijuar_emri || 'Shitësja'} dërgoi etiketë për printim: ${k.kodi} (${k.kopje})`;
+    prNjofto('📨 ' + esc(tekst) + ' <button type="button" class="kryesor" id="et-kerk-hap">🏷️ Hap etiketat</button>', 'ok');
+    const h = $('et-kerk-hap'); if (h) h.onclick = () => hapFaqen('etiketat');
+    try { if (window.Notification && Notification.permission === 'granted') new Notification('Patron Dantel · Etiketë', { body: tekst }); } catch {}
+  }
+  etKerkNr = etKerk.length; etMenyja();
+  const el = $('et-kerkesat'); if (!el) return;
+  const ditaOra = (t) => { const d = new Date(t); return (d >= sot ? '' : d.toLocaleDateString('sq-AL', { day: '2-digit', month: '2-digit' }) + ' ') + oraKS(t); };
+  const neListe = new Set(etRreshtat.flatMap((x) => x.kerk || []));
+  const rr = etKerk.map((k) => `<tr data-id="${k.id}"><td><b>${esc(k.kodi)}</b>${k.barkodi && k.barkodi !== k.kodi ? `<div class="zbehte">${esc(k.barkodi)}</div>` : ''}</td><td>${esc(k.emri || '')}</td>
+      <td class="num"><b>${k.kopje}</b></td><td>${esc(k.krijuar_emri || '')}<div class="zbehte">${ditaOra(k.krijuar)}</div></td>
+      <td style="white-space:nowrap">${neListe.has(k.id) ? '<span class="zbehte">✓ në listë</span>' : '<button class="dyte ek-shto" type="button">➕ Në listë</button>'}
+        <button class="dyte ek-ok" type="button" title="E printova / s'duhet më">✔️</button></td></tr>`).join('');
+  const kryer = (kr || []).map((k) => `<div class="zbehte" style="font-size:13px">${k.statusi === 'printuar' ? '✅' : '✕'} ${oraKS(k.perfunduar)} · <b>${esc(k.kodi)}</b> × ${k.kopje} · dërgoi ${esc(k.krijuar_emri || '')}${k.perfunduar_emri ? ' · ' + (k.statusi === 'printuar' ? 'printoi ' : 'anuloi ') + esc(k.perfunduar_emri) : ''}</div>`).join('');
+  el.innerHTML = etKerk.length || kryer ? `<div class="udhezim" style="margin:0 0 10px"><b>📨 Etiketat e dërguara për printim${etKerk.length ? ` · ${etKerk.length} në pritje (${etKerk.reduce((s, k) => s + k.kopje, 0)} etiketa)` : ' · asnjë në pritje'}</b>
+    ${etKerk.length ? `<div class="tabela" style="margin-top:8px"><table><thead><tr><th>Kodi</th><th>Emri</th><th class="num">Etiketa</th><th>Dërgoi</th><th></th></tr></thead><tbody>${rr}</tbody></table></div>
+    <div class="butona" style="margin-top:8px"><button class="kryesor" type="button" id="ek-te-gjitha">➕ Shto të gjitha në listë për printim</button></div>` : ''}
+    ${kryer ? `<details style="margin-top:8px"><summary>Të kryera sot (${(kr || []).length})</summary>${kryer}</details>` : ''}</div>` : '';
+  const shto = (lista) => {
+    for (const k of lista) {
+      const key = 'a' + k.prodata_id, ek = etRreshtat.find((x) => x.key === key);
+      if (ek) { if (!(ek.kerk || []).includes(k.id)) { ek.kerk = [...(ek.kerk || []), k.id]; ek.kopje = Math.min(50, (ek.kerkKopje ? ek.kopje : 0) + k.kopje); ek.kerkKopje = true; } ek.zgjedhur = true; }
+      else etRreshtat.unshift({ key, art_id: k.prodata_id, kodi: k.kodi, barkodi: k.barkodi || k.kodi, emri: k.emri, cmimi: +k.cmimi || 0, reg: [], printuar: false, zgjedhur: true, kopje: k.kopje, dore: true, kerk: [k.id], kerkKopje: true });
+    }
+    etVizato(); etKerkesat(); etMsg(`📨 U shtuan në listë ${lista.length} kërkesa. Kontrollo kopjet dhe shtyp 🖨️ Printo.`, 'ok');
+    $('et-rreshtat').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  el.querySelectorAll('.ek-shto').forEach((b) => b.onclick = () => shto(etKerk.filter((k) => k.id === +b.closest('tr').dataset.id)));
+  const tg = $('ek-te-gjitha'); if (tg) tg.onclick = () => shto(etKerk);
+  el.querySelectorAll('.ek-ok').forEach((b) => b.onclick = async () => {
+    const id = +b.closest('tr').dataset.id;
+    const v = prompt('Kjo etiketë:\n1 = e printova\n2 = anuloje (s\'duhet)', '1'); if (v === null) return;
+    await etKerkPerfundo([id], v.trim() === '2' ? 'anuluar' : 'printuar');
+  });
+}
+async function etKerkPerfundo(ids, statusi = 'printuar') {
+  if (!ids.length) return;
+  const { error } = await sb.from('etiketat_kerkesat').update({ statusi, perfunduar: new Date().toISOString(), perfunduar_emri: profili.emri || null }).in('id', ids).eq('statusi', 'ne_pritje');
+  if (error) etMsg('❌ ' + esc(error.message), 'gabim');
+  etRreshtat.forEach((x) => { if (x.kerk) x.kerk = x.kerk.filter((i) => !ids.includes(i)); });
+  etKerkesat();
 }
 async function etNgarkoPranimin(id) {   // lista e etiketave = kodet e këtij malli, aq kopje sa rolle
   const { data, error } = await sb.from('regjistrimet_mallit').select('id, artikulli_id, kodi, barkodi, emri, cmimi_shitjes, rollet, etiketa_printuar').eq('pranimi_id', id).eq('statusi', 'kryer').not('artikulli_id', 'is', null).order('krijuar');
@@ -4525,7 +4602,7 @@ function etVizato() {
     <td class="num zbehte">${i + 1}</td>
     <td><input type="checkbox" class="et-zgj" ${x.zgjedhur ? 'checked' : ''} style="min-width:0;width:18px;height:18px;margin:0;padding:0"></td>
     <td><b>${esc(x.kodi || '')}</b>${x.barkodi && x.barkodi !== x.kodi ? `<div class="zbehte">${esc(x.barkodi)}</div>` : ''}</td>
-    <td>${esc(x.emri || '')}${x.printuar ? ' <span title="Ka marrë etiketë më parë">🏷️</span>' : ''}${x.dore ? ' <button class="dyte et-hiq" type="button" title="Hiqe nga lista">✕</button>' : ''}</td>
+    <td>${esc(x.emri || '')}${x.kerk && x.kerk.length ? ' <span title="Dërguar për printim nga shitësja">📨</span>' : ''}${x.printuar ? ' <span title="Ka marrë etiketë më parë">🏷️</span>' : ''}${x.dore ? ' <button class="dyte et-hiq" type="button" title="Hiqe nga lista">✕</button>' : ''}</td>
     <td class="num">${x.cmimi > 0 ? eur(x.cmimi) + ' €' : '<span style="color:var(--gabim)">pa çmim</span>'}</td>
     <td class="num"><input type="number" class="et-kopje" min="1" max="50" value="${x.kopje}" style="width:64px"></td></tr>`).join('')
     || `<tr><td colspan="6" class="zbehte">${$('et-vetem-pa').checked ? 'Të gjitha kodet e kësaj zgjedhjeje e kanë marrë etiketën. Hiqe "Vetëm ato pa etiketë" për t\'i parë.' : 'Asnjë kod për këtë zgjedhje.'}</td></tr>`;
@@ -4643,7 +4720,7 @@ async function etPrinto(prove) {
   const etiketat = prove ? [] : z.flatMap((x) => Array.from({ length: x.kopje }, () => ({ kodi: x.kodi, emri: x.emri || '', barkodi: x.barkodi, cmimi: x.cmimi })));
   if (!prove && !etiketat.length) return;
   if (!prove && etiketat.length > 40 && !confirm(`Do të printohen ${etiketat.length} etiketa. Vazhdo?`)) return;
-  const pr = $('et-printeri').value, idt = z.flatMap((x) => x.reg);
+  const pr = $('et-printeri').value, idt = z.flatMap((x) => x.reg), kerk = prove ? [] : z.flatMap((x) => x.kerk || []);
   $('et-printo').disabled = $('et-prove').disabled = true;
   try {
     if (pr === 'dritarja') {
@@ -4654,12 +4731,14 @@ async function etPrinto(prove) {
       $('et-jo').onclick = () => etMsg('');
       $('et-po').onclick = async () => {
         if (idt.length) { const { error } = await sb.rpc('shenjo_etiketat', { p_ids: idt }); if (error) return etMsg('❌ ' + esc(error.message), 'gabim'); }
+        await etKerkPerfundo(kerk);
         etMsg(`✅ U shënuan ${z.length} artikuj si të printuar 🏷️.`, 'ok'); etRreshtat = etRreshtat.filter((x) => !x.dore || !x.zgjedhur); etNgarko();
       };
     } else {
       etMsg('🖨️ U dërgua te printeri… po pritet përgjigja.');
       await etDergoDirekt(pr, prove ? { prove: true, madhesia: m } : { madhesia: m, kopje: 1, etiketat, regjistrimet: idt });
       if (prove) return etMsg('✅ Etiketa provë u printua. A ra korniza te skajet e etiketës?', 'ok');
+      await etKerkPerfundo(kerk);
       etMsg(`✅ U printuan ${etiketat.length} etiketa.`, 'ok'); etRreshtat = etRreshtat.filter((x) => !x.dore || !x.zgjedhur); etNgarko();
     }
   } catch (e) { etMsg('❌ ' + esc(e.message), 'gabim'); }
@@ -4682,6 +4761,7 @@ NGARKUESIT.etiketat = async (ngaRealtime) => {
     $('et-ndihma').hidden = $('et-printeri').value !== 'dritarja';
   }
   etNjoftimet();
+  etKerkesat();
   etNgarko();
 };
 
@@ -4721,6 +4801,8 @@ async function gjKerko(meShume = false) {
   const lidhKartat = () => {
     el.querySelectorAll('[data-foto]').forEach((b) => b.onclick = () => shikoFototArtikullit(b.dataset.foto));
     el.querySelectorAll('.gj-shto').forEach((b) => b.onclick = () => gjShtoSasi(b.dataset.kodi));
+    el.querySelectorAll('.gj-et').forEach((b) => b.onclick = () => etDergoKerkese(b.dataset.id));
+    el.querySelectorAll('.gj-ndr').forEach((b) => b.onclick = () => hapNdryshoArtikullin(b.dataset.id, () => { gjKesh.clear(); gjKerko(); }));
     el.querySelectorAll('.gj-ngj-hap').forEach((b) => b.onclick = () => {
       const k = b.closest('.gj-karte'); k.classList.toggle('hapur');
       b.innerHTML = b.innerHTML.replace(/[▾▴]/, k.classList.contains('hapur') ? '▴' : '▾');
@@ -4743,6 +4825,9 @@ async function gjKerko(meShume = false) {
     const qL = q.toLowerCase(), ngjE = (n) => (bzNgj || []).find((x) => x.nr === n);
     const cmimet = (a) => (+a.cmimi_min > 0 ? (+a.cmimi_max > +a.cmimi_min ? `${eur(a.cmimi_min)} – ${eur(a.cmimi_max)} €` : eur(a.cmimi_min) + ' €') : 'Pa çmim');
     const shto = (kodi, tekst) => (mgLejuar() ? `<button class="dyte gj-shto" type="button" data-kodi="${esc(kodi || '')}" style="width:100%;margin-top:6px">${tekst}</button>` : '');
+    // 🏷️ dërgo etiketën te faqja Etiketat (të gjithë) · ✏️ ndrysho artikullin (vetëm Super Admini), 18.12.2026
+    const veprime = (c, shkurt) => `<div class="gj-veprime"${shkurt ? '' : ' style="margin-top:6px"'}><button class="dyte gj-et" type="button" data-id="${esc(c.prodata_id)}" title="Dërgo etiketën për printim">🏷️${shkurt ? '' : ' Dërgo etiketën'}</button>`
+      + (profili.roli === 'admin' ? `<button class="dyte gj-ndr" type="button" data-id="${esc(c.prodata_id)}" title="Ndrysho artikullin">✏️${shkurt ? '' : ' Ndrysho'}</button>` : '') + '</div>';
     const fotoKryesore = (a, u) => (u ? `<button class="gj-foto" type="button" data-foto="${esc(a.foto_prodata_id)}" title="Hape të madhe"><img src="${esc(u)}" alt="${esc(a.emri || '')}" loading="lazy" decoding="async"></button>` : '<div class="gj-pafoto"><span>📷</span>Pa foto</div>');
     const pllaka = (a, c) => {   // një ngjyrë e kodit
       const u = c.foto && url.get(c.foto), n = ngjE(c.ngjyra), pjesa = c.kodi.startsWith(a.rrenja) ? c.kodi.slice(a.rrenja.length) || c.kodi : c.kodi;
@@ -4752,7 +4837,7 @@ async function gjKerko(meShume = false) {
             : `<div class="gj-ngj-foto pa">${n ? `<i style="background:${bzMostra(n)}"></i>` : '📷'}</div>`}
         <div class="gj-ngj-tekst"><b>${n ? `<i class="gj-rreth" style="background:${bzMostra(n)}"></i>` : ''}${esc(pjesa)}${n ? ' ' + esc(n.emri) : ''}</b>
           <span>📦 <b>${gjSasi(c.sasia, c.njesia)}</b></span><span title="Nga 1.1.2026">🛒 ${gjSasi(c.shitur, c.njesia)}</span>
-          ${mgLejuar() ? `<button class="dyte gj-shto" type="button" data-kodi="${esc(c.kodi)}">➕ Shto sasi</button>` : ''}</div></div>`;
+          ${mgLejuar() ? `<button class="dyte gj-shto" type="button" data-kodi="${esc(c.kodi)}">➕ Shto sasi</button>` : ''}${veprime(c, true)}</div></div>`;
     };
     const html = data.map((a) => {
       const u = a.foto && url.get(a.foto), ng = a.ngjyrat;
@@ -4761,7 +4846,7 @@ async function gjKerko(meShume = false) {
         return `<div class="gj-karte ${ekz ? 'ekzakt' : ''}">${fotoKryesore(a, u)}
           <div class="gj-info"><div class="gj-emri">${esc(a.emri || '')}</div><div class="gj-kodi">Kodi <b>${esc(c.kodi || '')}</b>${c.barkodi && c.barkodi !== c.kodi ? '<br>Barkodi ' + esc(c.barkodi) : ''}<br>${cmimet(a)}</div>
             <div class="gj-fakt">📍 Patron Dantel</div><div class="gj-fakt">📦 Sasia: <b>${gjSasi(c.sasia, c.njesia)}</b></div>
-            <div class="gj-fakt" title="Nga 1.1.2026">🛒 Të shitura: <b>${gjSasi(c.shitur, c.njesia)}</b></div>${shto(c.kodi, '➕ Shto sasi')}</div></div>`;
+            <div class="gj-fakt" title="Nga 1.1.2026">🛒 Të shitura: <b>${gjSasi(c.shitur, c.njesia)}</b></div>${shto(c.kodi, '➕ Shto sasi')}${veprime(c, false)}</div></div>`;
       }
       const ekz = !!q && (a.rrenja.toLowerCase() === qL || ng.some((c) => String(c.kodi).toLowerCase() === qL || String(c.barkodi || '').toLowerCase() === qL));
       const hap = ekz || data.length <= 3 || gjNgjyra != null;   // kërkim i saktë / pak rezultate / ngjyrë e zgjedhur: ngjyrat dalin të hapura
