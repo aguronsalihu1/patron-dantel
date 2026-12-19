@@ -1591,7 +1591,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-18e';
+const FAQJA_VERSIONI = '2026-12-18f';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -3390,7 +3390,8 @@ function regjistroShpejt(q, magazina, kurGati) {
         if (x && x.artikulli_id) {
           mbyll(); NGARKUESIT.mall && document.querySelector('#f-mall.aktive') && NGARKUESIT.mall();
           kurGati({ id: +x.artikulli_id, prodata_id: String(x.artikulli_id), kodi: x.kodi || kodi, emri, barkodi, cmimi, njesia: $('rs-njesia').value, stoku: [] });
-          prNjofto(`✅ U krijua në Pro-Data: <b>${esc(x.kodi || kodi)}</b> · ${esc(emri)} · ${eur(cmimi)} €. U shtua te fatura.`, 'ok');
+          prNjofto(`✅ U krijua në Pro-Data: <b>${esc(x.kodi || kodi)}</b> · ${esc(emri)} · ${eur(cmimi)} €. U shtua te fatura. <button type="button" class="dyte" id="rs-et">🏷️ Dërgo etiketën për printim</button>`, 'ok');
+          const rsEt = $('rs-et'); if (rsEt) rsEt.onclick = () => etDergoKerkese(x.artikulli_id, { kodi: x.kodi || kodi, barkodi, emri, cmimi });
           return;
         }
         if (i === 8) m.textContent = '⏳ Ura po vonon pak… (a është ndezur PC-ja e Pro-Data?)';
@@ -3511,6 +3512,8 @@ async function mgPritArtikullin(id, d, m) {
         ? `✅ 📦 Sasia <b>${+d.sasia} ${esc(d.njesia || '')}</b> hyri në stok në Pro-Data: <b>${esc(d.emri)}</b> · kodi <b>${esc(x.kodi || '')}</b>${sf}.`
         : `✅ Artikulli u krijua në Pro-Data: <b>${esc(d.emri)}</b> · kodi <b style="font-size:17px">${esc(x.kodi)}</b> · ${eur(d.cmimi_shitjes)} €`
         + (+d.sasia > 0 ? `<br>📦 Sasia <b>${+d.sasia} ${esc(d.njesia || '')}</b> hyri në stok${sf}.` : '');
+      m.innerHTML += '<div class="butona" style="margin:8px 0 0"><button type="button" class="kryesor mg-et-dergo">🏷️ Dërgo etiketën për printim</button></div>';   // 18.12.2026
+      m.querySelector('.mg-et-dergo').onclick = () => etDergoKerkese(x.artikulli_id, { kodi: x.kodi || d.kodi, barkodi: d.barkodi, emri: d.emri, cmimi: d.cmimi_shitjes });
       NGARKUESIT.mall(); return;
     }
     if (x && x.statusi === 'gabim') { m.className = 'mesazh gabim'; m.innerHTML = '❌ Pro-Data nuk e pranoi: ' + esc(x.gabimi || ''); NGARKUESIT.mall(); return; }
@@ -4108,8 +4111,9 @@ function etMenyja() {   // 🔔 mall i ri + 📨 etiketa të dërguara nga shit�
 // Shitësja te "Gjej artikullin" shtyp 🏷️ → rresht te etiketat_kerkesat. Këtu depoja / Super Admini i sheh (kush i dërgoi, kur),
 // i shton në listën e printimit (disa njëherësh, me kopjet), i printon; pas printimit shënohen vetë "printuar".
 let etKerk = [], etKerkNr = null;
-async function etDergoKerkese(prodataId) {
-  const { data: a, error } = await sb.from('prodata_artikujt').select('prodata_id, kodi, barkodi, emri, cmimi').eq('prodata_id', String(prodataId)).maybeSingle();
+async function etDergoKerkese(prodataId, rezerve) {   // rezerve: artikulli i sapokrijuar, kur ende s'ka arritur te prodata_artikujt
+  let { data: a, error } = await sb.from('prodata_artikujt').select('prodata_id, kodi, barkodi, emri, cmimi').eq('prodata_id', String(prodataId)).maybeSingle();
+  if (!a && rezerve && rezerve.kodi) { a = { prodata_id: String(prodataId), kodi: rezerve.kodi, barkodi: rezerve.barkodi || rezerve.kodi, emri: rezerve.emri, cmimi: rezerve.cmimi }; error = null; }
   if (error || !a) return njoftim('❌ Artikulli nuk u gjet' + (error ? ': ' + error.message : ''));
   const p = prompt(`🏷️ Dërgo etiketën për printim\n${a.kodi} · ${a.emri || ''}\n\nSa etiketa?`, '1');
   if (p === null) return;
