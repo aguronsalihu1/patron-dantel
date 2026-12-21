@@ -1276,7 +1276,23 @@
 <link rel="preconnect" href="https://bzlqzlgwsrdnxudcvzfr.supabase.co" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
 <script>
-const sb = supabase.createClient('https://bzlqzlgwsrdnxudcvzfr.supabase.co', 'sb_publishable_M302XR4KDMylBFHhzGxHdA_muxNiev-');
+// 21.12.2026 (Aguroni: "sistemi ngec, duhet refresh"): asnjë kërkesë drejt Supabase nuk pret pafundësisht. Pas 30 s (90 s për ngarkimin e
+// fotove) ndërpritet, që butoni të mos mbetet i bllokuar; leximet (GET) provohen vetë edhe 2 herë kur rrjeti dridhet.
+// Shkrimet e rëndësishme (shitjet, porositë) kalojnë nga RADHA më poshtë, që i provon sërish pa krijuar dyfishe.
+async function fetchMeAfat(url, opt = {}) {
+  const metoda = String(opt.method || 'GET').toUpperCase(), lexim = metoda === 'GET' || metoda === 'HEAD';
+  const ms = !lexim && /\/storage\/v1\/object\//.test(String(url)) ? 90000 : 30000;
+  for (let prova = 1; ; prova++) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    if (opt.signal) { if (opt.signal.aborted) ac.abort(); else opt.signal.addEventListener('abort', () => ac.abort(), { once: true }); }
+    try { return await fetch(url, { ...opt, signal: ac.signal }); }
+    catch (e) {
+      if (!lexim || prova >= 3 || (opt.signal && opt.signal.aborted)) throw e;
+      await new Promise((r) => setTimeout(r, prova * 1500));
+    } finally { clearTimeout(t); }
+  }
+}
+const sb = supabase.createClient('https://bzlqzlgwsrdnxudcvzfr.supabase.co', 'sb_publishable_M302XR4KDMylBFHhzGxHdA_muxNiev-', { global: { fetch: fetchMeAfat } });
 const $ = (id) => document.getElementById(id);
 // Bibliotekat që duhen rrallë (barkodi, skaneri) ngarkohen kur duhen, që faqja të hapet pa i pritur.
 const LIB_BARKOD = 'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js', LIB_ZXING = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
@@ -1575,6 +1591,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
   const ngaLinku = location.hash.slice(1);   // p.sh. ura.html#depo (nga linku i vjetër depo.html)
   hapFaqen(MENYTE[profili.roli].some(([k]) => k === ngaLinku) ? ngaLinku : MENYTE[profili.roli][0][0]);
   setTimeout(() => ngarkoLib(LIB_BARKOD).catch(() => {}), 3000);
+  setTimeout(radhaPunoj, 2000);   // shitjet që mbetën në pajisje (pa internet / faqja u mbyll) kryhen vetë
   let rtKohe;   // disa ndryshime njëherësh = një rifreskim i vetëm
   sb.channel('faturat').on('postgres_changes', { event: '*', schema: 'public', table: 'app_faturat' }, () => {
     clearTimeout(rtKohe); rtKohe = setTimeout(() => { const a = document.querySelector('section.faqe.aktive'); if (a && NGARKUESIT[a.id.slice(2)]) NGARKUESIT[a.id.slice(2)](true); }, 400);
@@ -1591,7 +1608,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-21a';
+const FAQJA_VERSIONI = '2026-12-21b';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -1785,9 +1802,147 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => { if (e.target.tagName === 'INPUT' && e.target.inputMode === 'decimal' && e.target.value === '.') e.target.value = ''; }, true);
 
 // ---------- Komandat drejt Pro-Data ----------
-async function dergoKomande(lloji, celesi, payload) {
-  const { error } = await sb.from('prodata_komandat').insert({ lloji, celesi_unik: celesi, payload, krijuar_nga: perdoruesi.id });
-  if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message);
+async function dergoKomande(lloji, celesi, payload) {   // celesi_unik e bën të sigurt provën e dytë/të tretë: s'krijohet dyfish
+  for (let prova = 1; ; prova++) {
+    const { error } = await sb.from('prodata_komandat').insert({ lloji, celesi_unik: celesi, payload, krijuar_nga: perdoruesi.id });
+    if (!error || /duplicate|unique/i.test(error.message)) return;
+    if (!eRrjet(error) || prova >= 3) throw gabimRadhe(error);
+    await new Promise((r) => setTimeout(r, prova * 2000));
+  }
+}
+// ---------- RADHA E SIGURT (Aguroni, 21.12.2026) ----------
+// Çdo shitje / porosi online ruhet SË PARI në këtë pajisje (IndexedDB, edhe fotot), pastaj dërgohet. Nëse rrjeti bie, ngec ose faqja
+// rifreskohet, puna mbetet në pajisje dhe provohet vetë (menjëherë, pas pak sekondash, kur kthehet interneti, çdo 20 s) derisa të kryhet.
+// Çdo hap është i sigurt për t'u përsëritur: fatura ka ID-në që i jep pajisja (prova e dytë gjen të parën), fotot kanë emër të caktuar,
+// komanda për Pro-Data ka celesi_unik. Kështu 1, 2 apo 3 prova japin gjithmonë një shitje të vetme.
+const eRrjet = (e) => !e || !e.code || /fetch|network|abort|timeout|load failed|internet/i.test(String(e.message || e));
+function gabimRadhe(e) { const g = new Error(e && e.message ? e.message : String(e)); g.rrjet = eRrjet(e); return g; }
+const radhaMem = new Map();
+const radhaDB = (() => { try { return new Promise((ok) => { const r = indexedDB.open('pd-radha', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('punet', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); } catch { return Promise.resolve(null); } })();
+async function radhaOp(mode, fn) {
+  const db = await radhaDB; if (!db) return fn(null);
+  return new Promise((ok, gab) => { const tx = db.transaction('punet', mode), req = fn(tx.objectStore('punet')); tx.oncomplete = () => ok(req && req.result); tx.onerror = () => gab(tx.error); });
+}
+const radhaRuaj = (p) => radhaOp('readwrite', (s) => (s ? s.put(p) : radhaMem.set(p.id, p)));
+const radhaFshi = (id) => radhaOp('readwrite', (s) => (s ? s.delete(id) : radhaMem.delete(id)));
+const radhaLista = async () => (await radhaOp('readonly', (s) => (s ? s.getAll() : null))) || [...radhaMem.values()];
+const radhaPk = (rreshtat) => (rreshtat || []).filter((r) => r.pa_kod).map((r) => ({ pershkrimi: r.pa_kod.pershkrimi, njesia: r.pa_kod.njesia, cmimi: r.cmimi, sasia: r.sasia, foto: r.pa_kod.foto || null }));
+async function radhaShto(p) {   // p: { d (fatura me id), fotoBlobs, pk, kanali, regjistro }
+  Object.assign(p, { id: p.d.id, user: perdoruesi.id, emri: profili.emri || null, krijuar: new Date().toISOString(), tentativa: 0 });
+  await radhaRuaj(p); radhaShenja(); return p;
+}
+async function radhaNgarko(rruga, blob) {   // emri i caktuar: prova e dytë gjen "ekziston" = u ngarkua herën e parë
+  const { error } = await sb.storage.from('porosi-fotot').upload(rruga, blob, { contentType: 'image/jpeg' });
+  if (error && !/exist|duplicate|409/i.test(error.message + (error.statusCode || ''))) throw gabimRadhe(error);
+  return rruga;
+}
+async function radhaKryej(p) {
+  const d = p.d, muaji = p.krijuar.slice(0, 7);
+  if (p.fotoBlobs && p.fotoBlobs.length) {   // 1. fotot e bisedës (porosi online)
+    const rr = []; for (let i = 0; i < p.fotoBlobs.length; i++) rr.push(await radhaNgarko(`${muaji}/${p.id}-${i + 1}.jpg`, p.fotoBlobs[i]));
+    d.fotot = rr; p.fotoBlobs = null; await radhaRuaj(p);
+  }
+  if (!p.f) {   // 2. fatura (ID nga pajisja: prova e dytë gjen të parën, s'krijon dyfish)
+    const { data, error } = await sb.from('app_faturat').insert(d).select('*').single();
+    if (error) {
+      if (error.code !== '23505') throw gabimRadhe(error);
+      const r = await sb.from('app_faturat').select('*').eq('id', d.id).single(); if (r.error) throw gabimRadhe(r.error);
+      p.f = r.data;
+    } else p.f = data;
+    await radhaRuaj(p);
+  }
+  const f = p.f;
+  if (p.pk && p.pk.length && !p.pkKryer) {   // 3. lista "⚡ Pa kod" (një herë për faturë)
+    try {
+      const { count, error: e0 } = await sb.from('produktet_pa_kod').select('id', { count: 'exact', head: true }).eq('fatura_id', f.id);
+      if (e0) throw gabimRadhe(e0);
+      if (!count) {
+        const rows = [];
+        for (let i = 0; i < p.pk.length; i++) { const r = p.pk[i];
+          rows.push({ shitesja_id: p.user, shitesja_emri: p.emri, kanali: p.kanali, magazina: f.magazina, fatura_id: f.id, fatura_nr: f.nr,
+            pershkrimi: r.pershkrimi, njesia: r.njesia, cmimi: r.cmimi, sasia: r.sasia, foto: r.foto ? await radhaNgarko(`${muaji}/${p.id}-pk${i + 1}.jpg`, r.foto) : null }); }
+        const { error } = await sb.from('produktet_pa_kod').insert(rows); if (error) throw gabimRadhe(error);
+      }
+      p.pkKryer = true; await radhaRuaj(p);
+    } catch (e) { if (e.rrjet) throw e; p.pkKryer = true; p.paralajmerim = `Lista "Pa kod" nuk u ruajt (${e.message}). Tregoji Super Admin-it faturën ${f.nr}.`; await radhaRuaj(p); }
+  }
+  if (p.regjistro && !p.regjistruar) {   // 4. Pro-Data (komanda me celesi_unik) + statusi
+    const celesi = `PD-F${f.nr}`;
+    await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi, ...(f.kanali === 'online' ? { eksport: f.eksport } : {}),
+      komenti: komentiPorosise(f), rreshtat: rreshtatProData(f) });
+    const { error } = await sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: p.user, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi })
+      .eq('id', f.id).in('statusi', ['hapur', 'ne_arke']);
+    if (error) throw gabimRadhe(error);
+    p.regjistruar = true; await radhaRuaj(p);
+  }
+  await radhaFshi(p.id);
+  if (p.paralajmerim) alert('⚠️ ' + p.paralajmerim);
+  return f;
+}
+const radhaNeProces = new Set();
+const meAfat = (pr, ms) => Promise.race([pr, new Promise((_, gab) => setTimeout(() => gab(gabimRadhe(new Error('timeout'))), ms))]);
+async function radhaNjePune(p) {   // një provë; kthen faturën ose hedh gabimin
+  if (radhaNeProces.has(p.id)) throw gabimRadhe(new Error('timeout: po provohet tashmë'));
+  radhaNeProces.add(p.id);
+  try { return await meAfat(radhaKryej(p), 60000); }
+  catch (e) { p.tentativa = (p.tentativa || 0) + 1; p.gabimi = e.message; p.rrjet = e.rrjet !== false; await radhaRuaj(p).catch(() => {}); throw e; }
+  finally { radhaNeProces.delete(p.id); radhaShenja(); }
+}
+async function radhaProvo(p) {   // nga butoni: deri 3 prova (menjëherë, pas 2 s, pas 5 s); null = mbetet në radhë
+  for (const pritja of [0, 2000, 5000]) {
+    if (pritja) await new Promise((r) => setTimeout(r, pritja));
+    try { return await radhaNjePune(p); }
+    catch (e) { if (!e.rrjet) throw e; }
+  }
+  return null;
+}
+let radhaPune = false;
+async function radhaPunoj() {   // në sfond: çdo punë e mbetur e këtij përdoruesi
+  if (radhaPune || !perdoruesi || !navigator.onLine) return radhaShenja();
+  radhaPune = true;
+  try { for (const p of await radhaLista()) { if (p.user !== perdoruesi.id || p.rrjet === false || radhaNeProces.has(p.id)) continue;
+    try { const f = await radhaNjePune(p); prNjofto(`✅ U regjistrua vetë (pasi u kthye interneti): ${f.kanali === 'online' ? 'porosia online' : 'shitja'} nr. <b>${f.nr}</b> · ${eur(f.totali)} €`, 'ok'); }
+    catch { /* provohet sërish më vonë */ } } }
+  finally { radhaPune = false; radhaShenja(); }
+}
+async function radhaShenja() {
+  let el = $('radha-shenja');
+  if (!el) { el = document.createElement('button'); el.id = 'radha-shenja'; el.type = 'button';
+    el.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:1002;border-radius:20px;padding:8px 14px;font-weight:600;box-shadow:0 2px 10px #0003;border:0;cursor:pointer';
+    el.onclick = radhaDritarja; document.body.appendChild(el); }
+  const lista = perdoruesi ? (await radhaLista().catch(() => [])).filter((p) => p.user === perdoruesi.id) : [];
+  const gab = lista.filter((p) => p.rrjet === false).length, off = !navigator.onLine;
+  el.hidden = !lista.length && !off;
+  el.style.background = gab ? '#c0392b' : off ? '#7f8c8d' : '#e67e22'; el.style.color = '#fff';
+  el.textContent = `${off ? '📴 Pa internet' : ''}${off && lista.length ? ' · ' : ''}${lista.length ? `⏳ ${lista.length} në radhë${gab ? ` (❌ ${gab})` : ''}` : ''}`;
+}
+async function radhaDritarja() {
+  const lista = (await radhaLista()).filter((p) => p.user === perdoruesi.id).sort((a, b) => a.krijuar.localeCompare(b.krijuar));
+  let el = $('radha-dialog');
+  if (!el) { el = document.createElement('div'); el.id = 'radha-dialog'; el.className = 'pr-dialog-stil'; document.body.appendChild(el); }
+  el.hidden = false;
+  el.innerHTML = `<div class="pr-kuti" style="width:min(560px,100%)">
+    <div class="rresht" style="justify-content:space-between;margin:0"><h3 style="margin:0">⏳ Në radhë në këtë pajisje</h3><button type="button" class="dyte rd-mbyll">Mbyll</button></div>
+    <p class="zbehte" style="margin:6px 0 10px">${navigator.onLine ? 'Interneti është aktiv: këto provohen vetë çdo 20 sekonda.' : '📴 Pa internet: regjistrohen vetë sapo të kthehet interneti. Mos i regjistro sërish.'}</p>
+    ${lista.map((p) => `<div class="karte" style="margin-bottom:8px;cursor:default" data-id="${p.id}"><b>${p.kanali === 'online' ? '📮 Porosi online' : '🧾 Shitje'}</b> · ${esc(emriPlote(p.d) || p.d.klienti_emri || '')} · ${eur(p.d.totali)} €
+      <div class="zbehte">${new Date(p.krijuar).toLocaleString('sq-AL')} · ${p.tentativa || 0} prova${p.f ? ` · fatura nr. ${p.f.nr} u ruajt` : ''}</div>
+      ${p.gabimi ? `<div style="color:${p.rrjet === false ? '#c0392b' : '#7f8c8d'};font-size:13px">${p.rrjet === false ? '❌ ' : '📶 '}${esc(p.gabimi)}</div>` : ''}
+      ${p.rrjet === false ? '<div class="butona" style="margin:6px 0 0"><button type="button" class="dyte rd-hiq">🗑️ Hiqe nga radha</button></div>' : ''}</div>`).join('') || '<p>Asgjë në radhë. ✅</p>'}
+    ${lista.length ? '<div class="butona"><button type="button" class="kryesor rd-provo">🔄 Provo tani</button></div>' : ''}</div>`;
+  el.querySelector('.rd-mbyll').onclick = () => { el.hidden = true; };
+  const pr = el.querySelector('.rd-provo'); if (pr) pr.onclick = async () => { for (const p of lista) { p.rrjet = true; await radhaRuaj(p); } el.hidden = true; await radhaPunoj(); };
+  el.querySelectorAll('.rd-hiq').forEach((b) => b.onclick = async () => {
+    if (!confirm('Kjo shitje NUK është regjistruar. Hiqe nga radha vetëm nëse e ke regjistruar me dorë ose s\'duhet më. Vazhdo?')) return;
+    await radhaFshi(b.closest('[data-id]').dataset.id); radhaDritarja(); radhaShenja();
+  });
+}
+window.addEventListener('online', () => { radhaShenja(); setTimeout(radhaPunoj, 1500); });
+window.addEventListener('offline', radhaShenja);
+setInterval(() => { if (perdoruesi) radhaPunoj(); }, 20000);
+function radhaMesazhPaRrjet(m, cka) {
+  m.className = 'mesazh pritje';
+  m.innerHTML = `📴 Interneti mungon ose është shumë i ngadaltë. ${cka} <b>u ruajt në këtë pajisje</b> dhe regjistrohet <b>vetë</b> sapo të kthehet interneti (shiko ⏳ poshtë majtas).<br><b>Mos e regjistro sërish.</b> Mund të vazhdosh me tjetrën.`;
 }
 // 28.11.2026: ura zgjohet menjëherë (Realtime) dhe e kryen zakonisht për < 1 s, prandaj në 30 s e para pyesim çdo 300 ms, pastaj çdo 2 s.
 async function prisKomanden(celesi, sekonda = 240) {
@@ -1926,10 +2081,12 @@ $('sh-arka').onclick = async () => {
   if (!shKontrollo()) return;
   const btn = $('sh-arka'); btn.disabled = true;
   try {
-    const { data: f, error } = await sb.from('app_faturat').insert(shTeDhenat('ne_arke')).select('*').single();
-    if (error) throw new Error(error.message);
+    const d = { ...shTeDhenat('ne_arke'), id: crypto.randomUUID() };   // radha e sigurt (21.12.2026)
+    const p = await radhaShto({ d, pk: radhaPk(sh.rreshtat), kanali: 'fizik', regjistro: false });
+    $('sh-mesazh').className = 'mesazh pritje'; $('sh-mesazh').textContent = '⏳ Po dërgohet te arka…';
+    const f = await radhaProvo(p);
+    if (!f) { shPastro(); radhaMesazhPaRrjet($('sh-mesazh'), 'Fatura për arkë'); $('sh-mesazh').innerHTML += '<br>Barkodi del te "📋 Faturat e mia" kur të regjistrohet.'; btn.disabled = false; return; }
     sh.fatura = f;
-    await pkRuaj(f, sh.rreshtat, 'fizik');
     shfaqBarkodin($('sh-barkodi'), f, true);
     $('sh-mesazh').className = 'mesazh';
     $('sh-barkodi').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1958,13 +2115,13 @@ $('sh-direkt').onclick = async () => {
   const btn = $('sh-direkt'), arka = $('sh-arka'); btn.disabled = arka.disabled = true;
   $('sh-pyetja').hidden = true; $('sh-barkodi').hidden = true;
   try {
-    const pkR = sh.rreshtat.filter((r) => r.pa_kod);
-    const { data: f, error } = await sb.from('app_faturat').insert(shTeDhenat('ne_arke')).select('*').single();
-    if (error) throw new Error(error.message);
-    const pkP = pkRuaj(f, pkR, 'fizik');   // lista "Pa kod" (me foto) ruhet njëkohësisht me regjistrimin, jo para tij
+    const d = { ...shTeDhenat('ne_arke'), id: crypto.randomUUID() };   // radha e sigurt (21.12.2026): fatura + "Pa kod" + Pro-Data, me prova
+    const p = await radhaShto({ d, pk: radhaPk(sh.rreshtat), kanali: 'fizik', regjistro: true });
+    $('sh-mesazh').className = 'mesazh pritje'; $('sh-mesazh').textContent = '⏳ Po regjistrohet…';
+    const f = await radhaProvo(p);
     shPastro();   // para mesazhit: shPastro e fsheh mesazhin
-    const k = await regjistroFaturen(f, 'sh-mesazh');
-    await pkP;
+    if (!f) { radhaMesazhPaRrjet($('sh-mesazh'), 'Shitja'); btn.disabled = arka.disabled = false; return; }
+    const k = await regjistroFaturen(f, 'sh-mesazh', true);
     if (!k || k.statusi === 'kryer') shPyetFaturen(f);
   } catch (e) { $('sh-mesazh').className = 'mesazh gabim'; $('sh-mesazh').textContent = '❌ ' + e.message; }
   btn.disabled = arka.disabled = false;
@@ -1994,13 +2151,13 @@ function printo(lloji) {
 $('sh-print-a4').onclick = () => printo('a4'); $('sh-print-80').onclick = () => printo('80');
 
 // ---------- Regjistrimi i faturës në Pro-Data (porosi) ----------
-async function regjistroFaturen(f, mesazhId) {
+async function regjistroFaturen(f, mesazhId, ngaRadha = false) {   // ngaRadha: komanda dhe statusi i ka kryer radha e sigurt, këtu vetëm pritet ura
   const m = $(mesazhId); const celesi = `PD-F${f.nr}`;
   m.className = 'mesazh pritje'; m.innerHTML = '⏳ Po regjistrohet në Pro-Data…';
-  await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi, komenti: komentiPorosise(f), rreshtat: rreshtatProData(f) });
+  if (!ngaRadha) await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi, komenti: komentiPorosise(f), rreshtat: rreshtatProData(f) });
   // shënimi "regjistruar" dhe pritja e urës bëhen njëkohësisht (28.11.2026), jo njëra pas tjetrës
   const [, k] = await Promise.all([
-    sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: perdoruesi.id, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi }).eq('id', f.id),
+    ngaRadha ? null : sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: perdoruesi.id, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi }).eq('id', f.id),
     prisKomanden(celesi)]);
   if (k && k.statusi === 'kryer') {
     sb.from('app_faturat').update({ porosia_nr: k.rezultati.prodata_nr }).eq('id', f.id).then(() => {});   // nuk e presim: mesazhi del menjëherë
@@ -2331,11 +2488,13 @@ $('as-regjistro').onclick = async () => {
     const d = { menyra_pagese: pg, shitesja_id: perdoruesi.id, shitesja_emri: $('as-shitesja').value || profili.emri || null, kanali: 'fizik', magazina: mag,
       klienti_kodi: '13850', klienti_emri: $('as-klienti').value.trim() || null, shenim: profili.emri && $('as-shitesja').value !== profili.emri ? 'Arka: ' + profili.emri : null,
       rreshtat: as.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, sasia: r.sasia, cmimi: r2(r.cmimi), zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i] })),
-      nentotali: t.bruto, zbritja_totali_p: t.pT, totali: t.totali, statusi: 'ne_arke', derguar_ne_arke: new Date().toISOString() };
-    const { data: f, error } = await sb.from('app_faturat').insert(d).select('*').single();
-    if (error) throw new Error(error.message);
+      nentotali: t.bruto, zbritja_totali_p: t.pT, totali: t.totali, statusi: 'ne_arke', derguar_ne_arke: new Date().toISOString(), id: crypto.randomUUID() };
+    const p = await radhaShto({ d, kanali: 'fizik', regjistro: true });   // radha e sigurt (21.12.2026)
+    $('as-mesazh').className = 'mesazh pritje'; $('as-mesazh').textContent = '⏳ Po regjistrohet…';
+    const f = await radhaProvo(p);
     asPastro();
-    const k = await regjistroFaturen(f, 'as-mesazh');
+    if (!f) { radhaMesazhPaRrjet($('as-mesazh'), 'Shitja'); btn.disabled = false; return; }
+    const k = await regjistroFaturen(f, 'as-mesazh', true);
     if (!k || k.statusi === 'kryer') {
       const el = $('as-pyetja');
       el.innerHTML = `<b>Faturë për klientin (shitja nr. ${f.nr}, ${eur(f.totali)} €)?</b><div class="butona" style="margin-top:6px"><button class="kryesor" data-f="80">🧾 Faturë e vogël</button><button class="dyte" data-f="a4">📄 A4</button><button class="dyte" data-f="">Pa faturë</button></div>`;
@@ -6391,18 +6550,16 @@ $('onl-regjistro').onclick = async () => {
     + `${tr ? `\nKlienti paguan te postieri: ${eur(tpVlera(d))} € (me transport ${eur(tr)} €)` : ''}\n${onl.fotot.length} foto të bisedës\n\nRegjistrohet në Pro-Data${tr ? ' dhe te Telposta' : ''}. Vazhdo?`)) return;
   const btn = $('onl-regjistro'), m = $('onl-mesazh'); btn.disabled = true;
   try {
-    m.className = 'mesazh pritje'; m.textContent = '⏳ Po ngarkohen fotot…'; d.fotot = await ngarkoFotot();
-    const { data: f, error } = await sb.from('app_faturat').insert(d).select('*').single();
-    if (error) throw new Error(error.message);
+    // 21.12.2026: porosia ruhet së pari në pajisje (radha e sigurt), pastaj fotot → fatura → Pro-Data, me prova të përsëritura
+    d.id = crypto.randomUUID();
+    const p = await radhaShto({ d, fotoBlobs: onl.fotot.map((x) => x.blob), pk: radhaPk(onl.rreshtat), kanali: 'online', regjistro: true });
+    m.className = 'mesazh pritje'; m.textContent = '⏳ Po ngarkohen fotot dhe po regjistrohet…';
+    const f = await radhaProvo(p);
+    if (!f) { onlPastro(); radhaMesazhPaRrjet(m, 'Porosia'); btn.disabled = false; return; }
     onl.fatura = f;
     const celesi = `PD-F${f.nr}`;
     m.className = 'mesazh pritje'; m.textContent = '⏳ Po regjistrohet në Pro-Data…';
-    const pkP = pkRuaj(f, onl.rreshtat, 'online');   // njëkohësisht me regjistrimin (28.11.2026)
-    await dergoKomande('porosi_shitje', celesi, { magazina: f.magazina, klienti_kodi: f.klienti_kodi, eksport: f.eksport, komenti: komentiPorosise(f),
-      rreshtat: rreshtatProData(f) });
-    const [, k] = await Promise.all([
-      sb.from('app_faturat').update({ statusi: 'regjistruar', regjistruar_nga: perdoruesi.id, regjistruar_koha: new Date().toISOString(), komanda_celesi: celesi }).eq('id', f.id),
-      prisKomanden(celesi), pkP]);
+    const k = await prisKomanden(celesi);
     if (k && k.statusi === 'kryer') {
       await sb.from('app_faturat').update({ porosia_nr: k.rezultati.prodata_nr }).eq('id', f.id);
       const fP = { ...f, porosia_nr: k.rezultati.prodata_nr };
