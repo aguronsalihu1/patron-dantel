@@ -656,7 +656,7 @@
     <div class="pgz" id="onl-pagesa" data-lloji="online"><b>💳 Si paguan klienti? *</b><div class="pgz-btn"></div></div>
     <div class="butona">
       <button class="kryesor" id="onl-regjistro">✅ Regjistro si shitje</button>
-      <button class="dyte" id="onl-print">🖨️ Print</button>
+      <button class="dyte" id="onl-print">🖨️ Print (draft)</button>
       <button class="dyte" id="onl-telposta">📮 Kopjo për Telposta</button>
       <button class="rrezik" id="onl-pastro">Pastro</button>
     </div>
@@ -1591,7 +1591,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-18g';
+const FAQJA_VERSIONI = '2026-12-21a';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -6376,7 +6376,12 @@ async function printoTeDyja(f, rruga, el) {
   }
   el.innerHTML = '<span style="color:#c0392b">⚠️ Printeri A4 nuk u përgjigj. Letra printohet sapo PC-ja e arkës të ndizet (brenda 10 min).</span>';
 }
-$('onl-print').onclick = () => { if (!onlKontrollo()) return; printoOnline({ ...onlTeDhenat(), nr: onl.fatura ? onl.fatura.nr : '' }); };
+// 21.12.2026: Florjeta shtypi "🖨️ Print" para regjistrimit dhe mendoi se porosia u regjistrua (pa numër, pa Pro-Data, pa letër Tel-Post).
+$('onl-print').onclick = () => {
+  if (!onlKontrollo()) return;
+  if (!onl.fatura && confirm('⚠️ Kjo porosi NUK është regjistruar ende: nuk ka numër, nuk shkon në Pro-Data dhe Tel-Post nuk jep letër.\n\nOK = Regjistroje tani si shitje\nCancel = printo vetëm draftin, pa regjistruar')) return $('onl-regjistro').click();
+  printoOnline({ ...onlTeDhenat(), nr: onl.fatura ? onl.fatura.nr : '' });
+};
 $('onl-telposta').onclick = () => { if (!onlKontrollo()) return; kopjoTelposta({ ...onlTeDhenat(), nr: onl.fatura ? onl.fatura.nr : '' }); };
 $('onl-regjistro').onclick = async () => {
   if (!onlKontrollo(true) || !pgzKerko('onl-pagesa')) return;
