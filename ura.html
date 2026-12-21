@@ -1608,7 +1608,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-21b';
+const FAQJA_VERSIONI = '2026-12-21c';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -4269,7 +4269,22 @@ function etMenyja() {   // 🔔 mall i ri + 📨 etiketa të dërguara nga shit�
 // ---------- 📨 ETIKETAT E DËRGUARA PËR PRINTIM (Aguroni, 18.12.2026; migr. 088) ----------
 // Shitësja te "Gjej artikullin" shtyp 🏷️ → rresht te etiketat_kerkesat. Këtu depoja / Super Admini i sheh (kush i dërgoi, kur),
 // i shton në listën e printimit (disa njëherësh, me kopjet), i printon; pas printimit shënohen vetë "printuar".
-let etKerk = [], etKerkNr = null;
+let etKerk = [], etKerkNr = null, etKerkTab = 'pritje';
+const etKerkJo = new Set();   // kërkesat që s'janë zgjedhur për printim (parazgjedhja: të gjitha të zgjedhura)
+async function etPrintoKerkesat(lista) {   // printim direkt nga lista "📨 Për printim", me kodin/barkodin/çmimin e tanishëm nga Pro-Data
+  if (!lista.length) return;
+  const art = new Map();
+  const { data } = await sb.from('prodata_artikujt').select('prodata_id, kodi, barkodi, emri, cmimi').in('prodata_id', [...new Set(lista.map((k) => String(k.prodata_id)))]);
+  (data || []).forEach((a) => art.set(String(a.prodata_id), a));
+  const m = new Map();
+  for (const k of lista) {
+    const a = art.get(String(k.prodata_id)) || {}, key = 'a' + k.prodata_id;
+    const x = m.get(key) || { key, art_id: k.prodata_id, kodi: a.kodi || k.kodi, barkodi: a.barkodi || k.barkodi || k.kodi, emri: a.emri || k.emri, cmimi: +a.cmimi > 0 ? +a.cmimi : +k.cmimi || 0, reg: [], kerk: [], kopje: 0, zgjedhur: true };
+    x.kerk.push(k.id); x.kopje = Math.min(50, x.kopje + k.kopje); m.set(key, x);
+  }
+  await etPrinto(false, [...m.values()]);
+  etKerkesat();
+}
 async function etDergoKerkese(prodataId, rezerve) {   // rezerve: artikulli i sapokrijuar, kur ende s'ka arritur te prodata_artikujt
   let { data: a, error } = await sb.from('prodata_artikujt').select('prodata_id, kodi, barkodi, emri, cmimi').eq('prodata_id', String(prodataId)).maybeSingle();
   if (!a && rezerve && rezerve.kodi) { a = { prodata_id: String(prodataId), kodi: rezerve.kodi, barkodi: rezerve.barkodi || rezerve.kodi, emri: rezerve.emri, cmimi: rezerve.cmimi }; error = null; }
@@ -4297,17 +4312,46 @@ async function etKerkesat() {
   }
   etKerkNr = etKerk.length; etMenyja();
   const el = $('et-kerkesat'); if (!el) return;
+  // 21.12.2026 (Aguroni): dy skeda. "Për printim" = vetëm ato që s'janë printuar; pasi printohen kalojnë vetë te "Të printuara sot".
   const ditaOra = (t) => { const d = new Date(t); return (d >= sot ? '' : d.toLocaleDateString('sq-AL', { day: '2-digit', month: '2-digit' }) + ' ') + oraKS(t); };
-  const neListe = new Set(etRreshtat.flatMap((x) => x.kerk || []));
-  const rr = etKerk.map((k) => `<tr data-id="${k.id}"><td><b>${esc(k.kodi)}</b>${k.barkodi && k.barkodi !== k.kodi ? `<div class="zbehte">${esc(k.barkodi)}</div>` : ''}</td><td>${esc(k.emri || '')}</td>
-      <td class="num"><b>${k.kopje}</b></td><td>${esc(k.krijuar_emri || '')}<div class="zbehte">${ditaOra(k.krijuar)}</div></td>
-      <td style="white-space:nowrap">${neListe.has(k.id) ? '<span class="zbehte">✓ në listë</span>' : '<button class="dyte ek-shto" type="button">➕ Në listë</button>'}
-        <button class="dyte ek-ok" type="button" title="E printova / s'duhet më">✔️</button></td></tr>`).join('');
-  const kryer = (kr || []).map((k) => `<div class="zbehte" style="font-size:13px">${k.statusi === 'printuar' ? '✅' : '✕'} ${oraKS(k.perfunduar)} · <b>${esc(k.kodi)}</b> × ${k.kopje} · dërgoi ${esc(k.krijuar_emri || '')}${k.perfunduar_emri ? ' · ' + (k.statusi === 'printuar' ? 'printoi ' : 'anuloi ') + esc(k.perfunduar_emri) : ''}</div>`).join('');
-  el.innerHTML = etKerk.length || kryer ? `<div class="udhezim" style="margin:0 0 10px"><b>📨 Etiketat e dërguara për printim${etKerk.length ? ` · ${etKerk.length} në pritje (${etKerk.reduce((s, k) => s + k.kopje, 0)} etiketa)` : ' · asnjë në pritje'}</b>
-    ${etKerk.length ? `<div class="tabela" style="margin-top:8px"><table><thead><tr><th>Kodi</th><th>Emri</th><th class="num">Etiketa</th><th>Dërgoi</th><th></th></tr></thead><tbody>${rr}</tbody></table></div>
-    <div class="butona" style="margin-top:8px"><button class="kryesor" type="button" id="ek-te-gjitha">➕ Shto të gjitha në listë për printim</button></div>` : ''}
-    ${kryer ? `<details style="margin-top:8px"><summary>Të kryera sot (${(kr || []).length})</summary>${kryer}</details>` : ''}</div>` : '';
+  const kryerL = kr || [], kutia = 'style="min-width:0;width:18px;height:18px;margin:0;padding:0"';
+  etKerkJo.forEach((id) => { if (!etKerk.some((k) => k.id === id)) etKerkJo.delete(id); });
+  const zgj = etKerk.filter((k) => !etKerkJo.has(k.id)), nZgj = zgj.reduce((s, k) => s + k.kopje, 0);
+  const kodiQel = (k) => `<b>${esc(k.kodi)}</b>${k.barkodi && k.barkodi !== k.kodi ? `<div class="zbehte">${esc(k.barkodi)}</div>` : ''}`;
+  const tab = (k, t) => `<button type="button" class="${etKerkTab === k ? 'kryesor' : 'dyte'} ek-tab" data-tab="${k}">${t}</button>`;
+  let trupi;
+  if (etKerkTab === 'pritje') {
+    trupi = etKerk.length ? `<div class="tabela" style="margin-top:8px;max-height:430px;overflow:auto"><table><thead><tr><th><input type="checkbox" id="ek-zgj-te" ${zgj.length === etKerk.length ? 'checked' : ''} ${kutia} title="Zgjidh / hiq të gjitha"></th><th>Kodi</th><th>Emri</th><th class="num">Etiketa</th><th>Dërgoi</th><th></th></tr></thead><tbody>
+      ${etKerk.map((k) => `<tr data-id="${k.id}"><td><input type="checkbox" class="ek-zgj" ${etKerkJo.has(k.id) ? '' : 'checked'} ${kutia}></td><td>${kodiQel(k)}</td><td>${esc(k.emri || '')}</td>
+        <td class="num"><b>${k.kopje}</b></td><td>${esc(k.krijuar_emri || '')}<div class="zbehte">${ditaOra(k.krijuar)}</div></td>
+        <td><button class="dyte ek-ok" type="button" title="E printova më parë / s'duhet më">✔️</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="butona" style="margin-top:8px"><button class="kryesor" type="button" id="ek-printo" ${nZgj ? '' : 'disabled'}>🖨️ Printo ${zgj.length} kode (${nZgj} etiketa)</button>
+        <button class="dyte" type="button" id="ek-ne-liste" ${zgj.length ? '' : 'disabled'}>➕ Në listën poshtë</button></div>
+      <div class="zbehte" style="font-size:13px">Printohen me printerin dhe madhësinë e zgjedhur më poshtë. Pas printimit hiqen nga kjo listë dhe kalojnë te "✅ Të printuara sot".</div>`
+      : '<p class="zbehte" style="margin:10px 0 0">Asnjë etiketë për printim. ✅ Kur shitëset dërgojnë të reja, dalin këtu.</p>';
+  } else {
+    trupi = kryerL.length ? `<div class="tabela" style="margin-top:8px;max-height:430px;overflow:auto"><table><thead><tr><th>Ora</th><th>Kodi</th><th>Emri</th><th class="num">Etiketa</th><th>Dërgoi</th><th>Printoi</th><th></th></tr></thead><tbody>
+      ${kryerL.map((k) => `<tr data-id="${k.id}"><td>${oraKS(k.perfunduar)}</td><td>${kodiQel(k)}</td><td>${esc(k.emri || '')}</td><td class="num">${k.kopje}</td>
+        <td>${esc(k.krijuar_emri || '')}<div class="zbehte">${ditaOra(k.krijuar)}</div></td><td>${k.statusi === 'printuar' ? '✅ ' : '✕ anuloi '}${esc(k.perfunduar_emri || '')}</td>
+        <td style="white-space:nowrap"><button class="dyte ek-sere" type="button" title="Printo sërish këtë etiketë">🔁 Printo sërish</button>
+          <button class="dyte ek-kthe" type="button" title="Ktheje te Për printim">↩️</button></td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="zbehte" style="margin:10px 0 0">Asnjë etiketë e printuar sot.</p>';
+  }
+  el.innerHTML = `<div class="udhezim" style="margin:0 0 10px"><div class="butona" style="margin:0">${tab('pritje', `📨 Për printim (${etKerk.length})`)}${tab('kryer', `✅ Të printuara sot (${kryerL.length})`)}</div>${trupi}</div>`;
+  el.querySelectorAll('.ek-tab').forEach((b) => b.onclick = () => { etKerkTab = b.dataset.tab; etKerkesat(); });
+  el.querySelectorAll('.ek-zgj').forEach((b) => b.onchange = () => { const id = +b.closest('tr').dataset.id; if (b.checked) etKerkJo.delete(id); else etKerkJo.add(id); etKerkesat(); });
+  const zt = $('ek-zgj-te'); if (zt) zt.onchange = () => { if (zt.checked) etKerkJo.clear(); else etKerk.forEach((k) => etKerkJo.add(k.id)); etKerkesat(); };
+  const pb = $('ek-printo'); if (pb) pb.onclick = async () => { pb.disabled = true; await etPrintoKerkesat(zgj); };
+  el.querySelectorAll('.ek-sere').forEach((b) => b.onclick = async () => {
+    const k = kryerL.find((x) => x.id === +b.closest('tr').dataset.id); if (!k) return;
+    const p = prompt(`🔁 Printo sërish ${k.kodi}\nSa etiketa?`, String(k.kopje)); if (p === null) return;
+    const n = Math.round(+p); if (!(n >= 1 && n <= 50)) return njoftim('Shkruaj numrin e etiketave, nga 1 deri 50.');
+    b.disabled = true; await etPrintoKerkesat([{ ...k, kopje: n }]); b.disabled = false;
+  });
+  el.querySelectorAll('.ek-kthe').forEach((b) => b.onclick = async () => {
+    const { error } = await sb.from('etiketat_kerkesat').update({ statusi: 'ne_pritje', perfunduar: null, perfunduar_emri: null }).eq('id', +b.closest('tr').dataset.id);
+    if (error) return njoftim('❌ ' + error.message); etKerkesat();
+  });
   const shto = (lista) => {
     for (const k of lista) {
       const key = 'a' + k.prodata_id, ek = etRreshtat.find((x) => x.key === key);
@@ -4317,8 +4361,7 @@ async function etKerkesat() {
     etVizato(); etKerkesat(); etMsg(`📨 U shtuan në listë ${lista.length} kërkesa. Kontrollo kopjet dhe shtyp 🖨️ Printo.`, 'ok');
     $('et-rreshtat').scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
-  el.querySelectorAll('.ek-shto').forEach((b) => b.onclick = () => shto(etKerk.filter((k) => k.id === +b.closest('tr').dataset.id)));
-  const tg = $('ek-te-gjitha'); if (tg) tg.onclick = () => shto(etKerk);
+  const nl = $('ek-ne-liste'); if (nl) nl.onclick = () => shto(zgj);
   el.querySelectorAll('.ek-ok').forEach((b) => b.onclick = async () => {
     const id = +b.closest('tr').dataset.id;
     const v = prompt('Kjo etiketë:\n1 = e printova\n2 = anuloje (s\'duhet)', '1'); if (v === null) return;
@@ -4884,34 +4927,40 @@ async function etDergoDirekt(printeri, json) {   // te roboti i printimit (p.sh.
   }
   throw new Error('Printeri nuk u përgjigj.');
 }
-async function etPrinto(prove) {
-  const m = etMadhesia(); if (!m) return etMsg('Shkruaj madhësinë e etiketës (gjerësia 20–110 mm, lartësia 10–150 mm).', 'gabim');
-  const z = etRreshtat.filter((x) => x.zgjedhur);
+async function etPrinto(prove, rreshtat) {   // rreshtat: nga "📨 Për printim" (pa prekur listën poshtë)
+  const ngaKerk = !!rreshtat, shfaq = (t, l) => (ngaKerk ? njoftim(t.replace(/<[^>]+>/g, '')) : etMsg(t, l));
+  const m = etMadhesia(); if (!m) return shfaq('Shkruaj madhësinë e etiketës (gjerësia 20–110 mm, lartësia 10–150 mm).', 'gabim');
+  const z = rreshtat || etRreshtat.filter((x) => x.zgjedhur);
   const etiketat = prove ? [] : z.flatMap((x) => Array.from({ length: x.kopje }, () => ({ kodi: x.kodi, emri: x.emri || '', barkodi: x.barkodi, cmimi: x.cmimi })));
   if (!prove && !etiketat.length) return;
   if (!prove && etiketat.length > 40 && !confirm(`Do të printohen ${etiketat.length} etiketa. Vazhdo?`)) return;
-  const pr = $('et-printeri').value, idt = z.flatMap((x) => x.reg), kerk = prove ? [] : z.flatMap((x) => x.kerk || []);
+  // 21.12.2026: çdo kërkesë "📨" për një kod që printohet tani shënohet vetë si e printuar, nga cilado rrugë të jetë printuar
+  const kerk = prove ? [] : [...new Set([...z.flatMap((x) => x.kerk || []),
+    ...etKerk.filter((k) => z.some((x) => (x.art_id != null && String(x.art_id) === String(k.prodata_id)) || x.kodi === k.kodi)).map((k) => k.id)])];
+  const pr = $('et-printeri').value, idt = z.flatMap((x) => x.reg || []);
   $('et-printo').disabled = $('et-prove').disabled = true;
   try {
     if (pr === 'dritarja') {
-      etMsg('⏳ Po përgatiten etiketat…');
+      shfaq('⏳ Po përgatiten etiketat…');
       await etPrintoNeDritare(await etFaqja(etiketat, m, prove, $('et-rrotullo').checked));
       if (prove) return etMsg('A ra korniza te skajet e etiketës dhe "↑ LART" lart? Nëse jo: te dritarja e printimit Paper size = madhësia e etiketës, Margins: None, pa Headers and footers; nëse del anash, shëno ↻ Rrotullo 90°.');
+      await etKerkPerfundo(kerk);   // kalojnë te "✅ Të printuara sot"; nëse s'dolën mirë: 🔁 Printo sërish atje
+      if (ngaKerk) return shfaq(`✅ U printuan ${etiketat.length} etiketa. Kaluan te "✅ Të printuara sot".`, 'ok');
       etMsg(`A dolën mirë ${etiketat.length} etiketat? <button class="kryesor" type="button" id="et-po">✅ Po, shënoji si të printuara</button> <button class="dyte" type="button" id="et-jo">Jo, do t'i printoj sërish</button>`);
       $('et-jo').onclick = () => etMsg('');
       $('et-po').onclick = async () => {
         if (idt.length) { const { error } = await sb.rpc('shenjo_etiketat', { p_ids: idt }); if (error) return etMsg('❌ ' + esc(error.message), 'gabim'); }
-        await etKerkPerfundo(kerk);
         etMsg(`✅ U shënuan ${z.length} artikuj si të printuar 🏷️.`, 'ok'); etRreshtat = etRreshtat.filter((x) => !x.dore || !x.zgjedhur); etNgarko();
       };
     } else {
-      etMsg('🖨️ U dërgua te printeri… po pritet përgjigja.');
+      shfaq('🖨️ U dërgua te printeri… po pritet përgjigja.');
       await etDergoDirekt(pr, prove ? { prove: true, madhesia: m } : { madhesia: m, kopje: 1, etiketat, regjistrimet: idt });
       if (prove) return etMsg('✅ Etiketa provë u printua. A ra korniza te skajet e etiketës?', 'ok');
       await etKerkPerfundo(kerk);
+      if (ngaKerk) return shfaq(`✅ U printuan ${etiketat.length} etiketa. Kaluan te "✅ Të printuara sot".`, 'ok');
       etMsg(`✅ U printuan ${etiketat.length} etiketa.`, 'ok'); etRreshtat = etRreshtat.filter((x) => !x.dore || !x.zgjedhur); etNgarko();
     }
-  } catch (e) { etMsg('❌ ' + esc(e.message), 'gabim'); }
+  } catch (e) { shfaq('❌ ' + esc(e.message), 'gabim'); }
   finally { $('et-prove').disabled = false; etNumri(); }
 }
 $('et-printo').onclick = () => etPrinto(false);
