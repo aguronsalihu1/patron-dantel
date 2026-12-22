@@ -6262,7 +6262,9 @@ const anNdryshim = (tani, para, meMire = 'lart') => {   // shigjeta krahasuese m
   return `<b style="color:${mire ? 'var(--ok)' : 'var(--gabim)'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%</b> nga periudha para`;
 };
 async function anNgarko() {
+  const bisedat = anBNgarko();   // paralelisht; gabimi i tyre s'e ndal pjesën e reklamave
   try {
+    await bisedat;
     const nga = ditaPlus(dataKS(), -95), rr = [];
     for (let i = 0; ; i += 1000) {
       const { data, error } = await sb.from('reklamat_ditore').select('data,ad_id,llogaria_id,fushata_emri,ad_emri,objektivi,shpenzimi,shfaqje,arritja,klikime_linku,mesazhe,rezultate,rezultati_lloji,perditesuar')
@@ -6380,20 +6382,106 @@ function anVizatoReklamat() {
       <td class="num"><b>${a.kosto != null ? anPara(a.kosto) : '—'}</b>${a.kosto != null && g.mes[a.lloji] ? `<small style="display:block" class="zbehte">mes. ${anPara(g.mes[a.lloji])}</small>` : ''}</td><td class="num">${anNr(a.kl)}</td><td class="num">${a.frek ? '≈ ' + a.frek.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '—'}</td></tr>`; }).join('')}</tbody></table>`
     : '<p class="zbehte">Asnjë reklamë me shpenzim në këtë periudhë.</p>';
 }
+// --- 💬 Bisedat e Instagram-it (21.12.2026): Meta i dërgon me webhook (meta-webhook) → bisedat_ig*; vetëm lexim, vetëm Super Admini ---
+let anB = [], anBM = [], anBDit = [], anBKoha = null, anBRt = null, anBRtKohe = null;
+const AN_PYETJET = [   // çfarë pyesin klientët: fjalë kyçe (pa diakritikë, me gabimet e zakonshme të shkrimit)
+  ['💶 Çmimi', /\b(sa (kushton|ko[sz]ton|osht|ost|eshte|esht|bon|e ka|e keni)|qmim|cmim|price|euro)|€/],
+  ['📏 Metri / sasia', /\b(metr|metër|meter|\d+\s?m\b|rroll|rrolle|sasi)/],
+  ['🎨 Ngjyra', /\b(ngjyr|color|colour|e zez|bardh|kuq|kalter|beige|bezh|nude|ari\b|argjend)/],
+  ['📦 Dërgesa / posta', /\b(post|dergese|dergesa|dergo|dergoni|transport|arrin|vjen|shqiperi|maqedoni|prishtin|tirane|adresa ime)/],
+  ['🛒 Porosi', /\b(porosi|porosis|e dua|i dua|e marr|i marr|me porosit|order)/],
+  ['📍 Dyqani / orari', /\b(ku gjendeni|ku jeni|lokacion|adresa e|dyqan|orari|hapur|mbyllur|deri n[eë] sa)/],
+  ['📷 Foto / video', /\b(foto|video|fotografi|me shume foto|pics|picture)/],
+  ['✅ A keni / stoku', /\b(a keni|a ka|a e keni|ka ende|stok|stoq|gjendje|e keni)/],
+];
+const anBDita = (ts) => new Date(ts).toLocaleDateString('sv-SE', { timeZone: 'Europe/Belgrade' });
+const anBOra = (ts) => new Date(ts).toLocaleTimeString('sq-AL', { timeZone: 'Europe/Belgrade', hour: '2-digit', minute: '2-digit', hour12: false });
+const anBKohe = (sek) => sek == null ? '—' : sek < 60 ? `${sek} s` : sek < 3600 ? `${Math.round(sek / 60)} min` : sek < 86400 ? `${(sek / 3600).toFixed(1).replace('.0', '')} orë` : `${Math.round(sek / 86400)} ditë`;
+const anBMed = (l) => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+const anBEmri = (b) => b && b.klienti_emri ? '@' + b.klienti_emri : 'Klient (pa emër)';
+async function anBNgarko() {
+  try {
+    const nga = new Date(Date.now() - 7 * 864e5).toISOString(), nga30 = new Date(Date.now() - 30 * 864e5).toISOString();
+    const [b, d] = await Promise.all([
+      sb.from('bisedat_ig').select('*').gte('e_fundit', nga30).order('e_fundit', { ascending: false }).limit(3000),
+      sb.from('bisedat_ig_ditari').select('koha,lloji,mesazhi').order('id', { ascending: false }).limit(30)]);
+    if (b.error) throw b.error;
+    const mm = [];
+    for (let i = 0; i < 20000; i += 1000) {
+      const { data, error } = await sb.from('bisedat_ig_mesazhet').select('mid,klienti_id,koha,nga,teksti,bashkengjitje,koha_pergjigjes_sek,ad_id,fshire')
+        .gte('koha', nga).order('koha', { ascending: false }).range(i, i + 999);
+      if (error) throw error;
+      mm.push(...data); if (data.length < 1000) break;
+    }
+    anB = b.data || []; anBM = mm; anBDit = d.data || []; anBKoha = new Date();
+    if (!anBRt) anBRt = sb.channel('bisedat-ig')   // live: çdo mesazh i ri shfaqet menjëherë
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bisedat_ig_mesazhet' }, (p) => { if (!anBM.some((m) => m.mid === p.new.mid)) anBM.unshift(p.new); anBRiVizato(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bisedat_ig' }, (p) => { if (!p.new || !p.new.klienti_id) return; const i = anB.findIndex((x) => x.klienti_id === p.new.klienti_id); if (i >= 0) anB[i] = p.new; else anB.unshift(p.new); anBRiVizato(); })
+      .subscribe();
+  } catch (e) { anBDit = [{ koha: new Date().toISOString(), lloji: 'gabim', mesazhi: e.message }]; }
+}
+function anBRiVizato() { clearTimeout(anBRtKohe); anBRtKohe = setTimeout(() => { if (anTab === 'bisedat' && $('f-analiza').classList.contains('aktive')) anVizatoBisedat(); }, 300); }
 function anVizatoBisedat() {
   const sot = dataKS(), seri = anSeri(ditaPlus(sot, -29), sot), s7 = seri.slice(-7), shuma = (l, f) => l.reduce((t, [, x]) => t + f(x), 0);
   const mesSot = seri[seri.length - 1][1].mes, mes7 = shuma(s7, (x) => x.mes), mes30 = shuma(seri, (x) => x.mes);
-  $('an-bisedat').innerHTML = `<div class="udhezim">⏳ <b>Leximi i bisedave ende nuk është lidhur.</b> Çelësi i Meta-s i sheh reklamat, por jo faqen e Facebook-ut / Instagram-in.
-      Kur të lidhet, këtu shfaqen live: bisedat e sotme, ato <b>pa përgjigje</b>, sa shpejt përgjigjet stafi, çfarë pyesin klientët më shumë dhe klientët që pyetën e pastaj heshtën.
-      Programi vetëm lexon: nuk u dërgon asgjë klientëve.</div>
-    <h3>💬 Bisedat që nisën nga reklamat</h3>
+  const bMap = new Map(anB.map((b) => [b.klienti_id, b]));
+  // gjendja e webhook-ut
+  const ngj = anBDit.find((x) => x.lloji === 'ngjarje'), gab = anBDit.find((x) => x.lloji === 'gabim' || x.lloji === 'refuzuar');
+  const live = ngj ? `🟢 Meta dërgoi ngjarjen e fundit <b>në ${anBOra(ngj.koha)}</b> (${anBDita(ngj.koha) === sot ? 'sot' : anBDita(ngj.koha).split('-').reverse().join('.')}) · <span class="live">LIVE</span> · çdo mesazh i ri shfaqet këtu menjëherë`
+    : `⏳ <b>Ende asnjë mesazh nga Meta.</b> Webhook-u është gati; pret që aplikacioni te Meta të kalojë në Live dhe të abonohet faqja.`;
+  const gabHtml = gab && (!ngj || gab.koha > ngj.koha) ? `<br><span style="color:var(--gabim)">⚠️ ${esc(gab.lloji === 'refuzuar' ? 'Meta dërgoi, por u refuzua: ' : '')}${esc(gab.mesazhi || '')} (${anBOra(gab.koha)})</span>` : '';
+  // sot
+  const mSot = anBM.filter((m) => anBDita(m.koha) === sot), kSot = mSot.filter((m) => m.nga === 'klienti');
+  const klientetSot = new Set(kSot.map((m) => m.klienti_id)), teRinjSot = anB.filter((b) => b.e_para && anBDita(b.e_para) === sot);
+  const pergjSot = mSot.filter((m) => m.nga === 'stafi' && m.koha_pergjigjes_sek != null).map((m) => m.koha_pergjigjes_sek);
+  const presin = anB.filter((b) => b.pa_pergjigje && b.pret_qe_nga && Date.now() - new Date(b.pret_qe_nga) < 7 * 864e5).sort((a, b) => new Date(a.pret_qe_nga) - new Date(b.pret_qe_nga));
+  const pergj7 = anBM.filter((m) => m.nga === 'stafi' && m.koha_pergjigjes_sek != null).map((m) => m.koha_pergjigjes_sek);
+  const ngaReklamat = teRinjSot.filter((b) => b.ad_id).length;
+  const kartat = [
+    ['💬 Klientë që shkruan sot', anNr(klientetSot.size), `${anNr(kSot.length)} mesazhe · ${anNr(teRinjSot.length)} të rinj`],
+    ['⏰ Presin përgjigje tani', `<span style="color:${presin.length ? 'var(--gabim)' : 'inherit'}">${anNr(presin.length)}</span>`, presin.length ? `më i vjetri pret ${anBKohe(Math.round((Date.now() - new Date(presin[0].pret_qe_nga)) / 1000))}` : 'të gjithë kanë marrë përgjigje'],
+    ['⚡ Koha e përgjigjes sot', anBKohe(anBMed(pergjSot)), `mediana · 7 ditë: ${anBKohe(anBMed(pergj7))}`],
+    ['📣 Biseda të reja nga reklamat', anNr(ngaReklamat), `sot, nga ${anNr(teRinjSot.length)} biseda të reja`],
+  ].map(([t, v, dd]) => `<div class="karte"><div class="tit">${t}</div><div class="vl">${v}</div><div class="det">${dd}</div></div>`).join('');
+  // presin përgjigje
+  const presinHtml = presin.length ? presin.slice(0, 40).map((b) => {
+    const sek = Math.round((Date.now() - new Date(b.pret_qe_nga)) / 1000);
+    return `<div class="tp-rr" style="grid-template-columns:minmax(0,1fr) auto"><span class="em"><b>${esc(anBEmri(b))}</b>${b.ad_id ? ' <small class="zbehte">· 📣 nga reklama</small>' : ''}<br><small class="zbehte an-tekst">${esc((b.teksti_fundit || '').slice(0, 120))}</small></span>
+      <span class="vl" style="color:${sek > 1800 ? 'var(--gabim)' : sek > 600 ? '#8a5a00' : 'inherit'}">pret ${anBKohe(sek)}</span></div>`; }).join('')
+    : '<p class="zbehte">Asnjë klient nuk pret përgjigje. 👏</p>';
+  // live: mesazhet e fundit
+  anBM.sort((a, b) => (a.koha < b.koha ? 1 : a.koha > b.koha ? -1 : 0));
+  const fundit = anBM.slice(0, 40).map((m) => {
+    const b = bMap.get(m.klienti_id), tekst = m.fshire ? '<i>(u fshi)</i>' : esc((m.teksti || (m.bashkengjitje ? `[${m.bashkengjitje}]` : '[mesazh]')).slice(0, 160));
+    return `<div class="tp-rr" style="grid-template-columns:52px minmax(0,1fr)"><span class="zbehte">${anBOra(m.koha)}</span><span class="em">${m.nga === 'klienti' ? '👤' : '🏪'} <b>${m.nga === 'klienti' ? esc(anBEmri(b)) : 'Stafi'}</b>${m.nga === 'stafi' ? ` <small class="zbehte">→ ${esc(anBEmri(b))}${m.koha_pergjigjes_sek != null ? ` · u përgjigj pas ${anBKohe(m.koha_pergjigjes_sek)}` : ''}</small>` : ''}<br><span class="an-tekst">${tekst}</span></span></div>`; }).join('') || '<p class="zbehte">Ende asnjë mesazh.</p>';
+  // çfarë pyesin (7 ditë, mesazhet e klientëve)
+  const kl7 = anBM.filter((m) => m.nga === 'klienti' && m.teksti), pyetje = AN_PYETJET.map(([emri, re]) => {
+    const x = kl7.filter((m) => re.test(m.teksti.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ç/g, 'c')));
+    return { emri, vl: new Set(x.map((m) => m.klienti_id)).size, n: x.length };
+  }).sort((a, b) => b.vl - a.vl);
+  // mesazhet e klientëve sipas orës (sot)
+  const oret = Array.from({ length: 24 }, (_, h) => ({ h, n: 0, p: [] }));
+  for (const m of mSot) { const h = +new Date(m.koha).toLocaleString('en-GB', { timeZone: 'Europe/Belgrade', hour: '2-digit', hour12: false }) % 24; if (m.nga === 'klienti') oret[h].n++; else if (m.koha_pergjigjes_sek != null) oret[h].p.push(m.koha_pergjigjes_sek); }
+  const maxO = Math.max(1, ...oret.map((o) => o.n));
+  const oretHtml = `<div class="karte" style="grid-column:1/-1"><h4>🕐 Mesazhet e klientëve sipas orës (sot)</h4><div class="tp-ditet">${oret.map((o) => { const t = `${String(o.h).padStart(2, '0')}:00 — ${o.n} mesazhe${o.p.length ? ` · përgjigje pas ${anBKohe(anBMed(o.p))}` : ''}`; return `<button type="button" class="kol" data-tt="${esc(t)}" aria-label="${esc(t)}"><i style="height:${o.n ? Math.max(2, Math.round(o.n / maxO * 100)) : 0}%"></i></button>`; }).join('')}</div>
+    <div class="tp-ditet-x"><span>00</span><span>12</span><span>23</span></div></div>`;
+  $('an-bisedat').innerHTML = `<div class="zbehte" style="margin-bottom:10px">${live}${gabHtml}<br><small>Programi vetëm lexon: nuk u dërgon asgjë klientëve. Mesazhet i sheh vetëm Super Admini.</small></div>
+    <h3>💬 Instagram @patrondantel: sot</h3><div class="karta">${kartat}</div>
+    <div class="tp-grafike">
+      <div class="karte"><h4>⏰ Presin përgjigje (${presin.length})</h4>${presinHtml}</div>
+      <div class="karte"><h4>🔴 Live: mesazhet e fundit</h4><div style="max-height:520px;overflow:auto">${fundit}</div></div>
+      <div class="karte"><h4>❓ Çfarë pyesin klientët (7 ditë)</h4>${kl7.length ? anShiritat(pyetje.map((p) => ({ emri: p.emri, vl: p.vl, teksti: `${anNr(p.vl)}<small> klientë</small>`, tt: `${p.emri}: ${p.vl} klientë, ${p.n} mesazhe` }))) : '<p class="zbehte">Ende pa mesazhe.</p>'}
+        <p class="zbehte" style="margin-top:6px">Sipas fjalëve në mesazh; një mesazh mund të hyjë në disa grupe.</p></div>
+      ${oretHtml}
+    </div>
+    <h3>📣 Bisedat që nisën nga reklamat (sipas Meta Ads)</h3>
     <div class="karta">
       <div class="karte"><div class="tit">Sot</div><div class="vl">${anNr(mesSot)}</div><div class="det">biseda të reja nga reklamat</div></div>
       <div class="karte"><div class="tit">7 ditët e fundit</div><div class="vl">${anNr(mes7)}</div><div class="det">${mes7 ? `${anPara(shuma(s7, (x) => x.shpMes) / mes7)} për bisedë` : '&nbsp;'}</div></div>
       <div class="karte"><div class="tit">30 ditët e fundit</div><div class="vl">${anNr(mes30)}</div><div class="det">${mes30 ? `${anPara(shuma(seri, (x) => x.shpMes) / mes30)} për bisedë` : '&nbsp;'}</div></div>
     </div>
     <div class="tp-grafike">${anShtyllat(seri, '💬 Biseda për ditë (30 ditë)', (x) => x.mes, (d, x) => `${anDt(d)}: ${x.mes} biseda${x.mes ? ` · ${anPara(x.shpMes / x.mes)}/bisedë` : ''}`, `më së shumti ${Math.max(0, ...seri.map(([, x]) => x.mes))} në ditë`)}</div>
-    <p class="zbehte">"Bisedë" do të thotë që klienti shkroi në DM pas reklamës, jo patjetër që bleu. Lidhja bisedë → shitje bëhet kur të lexohen bisedat.</p>`;
+    <p class="zbehte">"Bisedë" do të thotë që klienti shkroi në DM pas reklamës, jo patjetër që bleu.</p>`;
 }
 function anVizatoRaportet() {
   const lista = anR.filter((r) => !anKomp || r.kompania === anKomp || r.kompania === 'te_dyja');
