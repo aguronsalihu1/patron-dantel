@@ -332,6 +332,17 @@
   .sf-x span { flex:1 1 0; min-width:3px; max-width:46px; text-align:center; overflow:hidden; white-space:nowrap; }
   .tp-tt { position:fixed; z-index:50; background:#22182a; color:#fff; border-radius:8px; padding:6px 10px; font-size:13px; line-height:1.3; pointer-events:none; max-width:240px; }
   .tp-levizjet { max-height:380px; overflow-y:auto; padding-top:4px; padding-bottom:4px; }
+  /* Analiza Online AI */
+  .an-sot { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:10px; }
+  .an-sot .karte { display:grid; grid-template-columns:52px minmax(0, 1fr); gap:10px; align-items:start; }
+  .an-foto { width:52px; height:52px; border-radius:10px; object-fit:cover; background:#f3eef4; display:grid; place-items:center; font-size:22px; }
+  .an-tab { min-width:780px; } .an-tab td { vertical-align:middle; } .an-tab .an-foto { width:44px; height:44px; }
+  #f-analiza .tp-rr .vl { font-size:13px; margin:0; line-height:1.25; }
+  .an-tekst { max-width:340px; font-size:13px; line-height:1.3; overflow-wrap:anywhere; }
+  .an-v { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .an-v.ndez { background:#e6f5ec; color:#1b7a43; } .an-v.normal { background:#eaf0fb; color:#2c4f9a; } .an-v.kujdes { background:#fdf4e3; color:#8a5a00; }
+  .an-v.djeg { background:#fbeaea; color:#b3261e; } .an-v.pak { background:#f1eff2; color:#6b6470; }
+  .an-raport { white-space:pre-wrap; font-size:14px; line-height:1.5; }
   .tp-lev { display:grid; grid-template-columns:24px minmax(0, 1fr); gap:6px; padding:7px 0; border-bottom:1px solid #f2eef4; font-size:13px; line-height:1.3; }
   .tp-lev:last-child { border-bottom:0; }
   .tp-lev small { color:var(--zbehte); display:block; }
@@ -869,6 +880,33 @@
     </div>
     <div class="tabela" id="tp-tabela"></div>
     <div class="tp-tt" id="tp-tt" hidden></div>
+  </section>
+
+  <!-- ===== ANALIZA ONLINE AI: reklamat Meta (FB + IG) dhe bisedat, vetëm Super Admin (064, 21.12.2026) ===== -->
+  <section class="faqe" id="f-analiza">
+    <div class="rresht" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">🤖 Analiza Online AI</h2>
+      <div class="rresht" style="margin:0;gap:8px"><button class="dyte" type="button" id="an-terhiq">⚡ Tërhiq tani nga Meta</button><button class="dyte" type="button" id="an-rifresko">↻ Rifresko</button></div></div>
+    <div class="zbehte" id="an-statusi" style="margin-bottom:12px"></div>
+    <div class="chips" id="an-kompanite" style="margin-bottom:8px"></div>
+    <div class="nenfaqet" id="an-tabs">
+      <button type="button" data-t="reklamat" class="aktive">📣 Reklamat</button>
+      <button type="button" data-t="bisedat">💬 Bisedat</button>
+      <button type="button" data-t="raportet">🧠 Raportet AI</button>
+    </div>
+    <div id="an-reklamat">
+      <h3 style="margin-top:0">⚡ Çfarë po ndodh sot</h3>
+      <div id="an-sot"></div>
+      <div class="chips" id="an-periudha" style="margin:14px 0 10px"></div>
+      <div class="karta" id="an-kpi"></div>
+      <div class="tp-grafike" id="an-grafike"></div>
+      <div class="rresht" style="justify-content:space-between;align-items:center;margin:16px 0 4px"><h3 style="margin:0" id="an-lista-tit">📋 Reklamat</h3>
+        <div class="chips" id="an-filtri"></div></div>
+      <div class="zbehte" style="margin-bottom:6px">🟢 po ndez (bisedë/klikim më lirë se mesatarja) · 🔵 në rregull · 🟡 kujdes (më shtrenjtë ose po lodhet) · 🔴 po djeg para · ⚪ ende pak të dhëna</div>
+      <div class="tabela" id="an-tabela"></div>
+    </div>
+    <div id="an-bisedat" hidden></div>
+    <div id="an-raportet" hidden></div>
+    <div class="tp-tt" id="an-tt" hidden></div>
   </section>
 
   <!-- ===== GJEJ ARTIKULLIN: shitëset fizike, vetëm shikim ===== -->
@@ -1492,7 +1530,7 @@ const stokuHTML = (a) => (teGjithaMag()
 
 // ---------- Rolet dhe menytë ----------
 const MENYTE = {
-  admin: [['paneli', '📊 Paneli'], ['arka', '🧾 Arka'], ['shitjet', '🛒 Shitjet'], ['telposta', '📮 Tel-Post'], ['mungesat', "🔍 S'e kemi"], ['pakod', '⚡ Pa kod'], ['blerjet', '📦 Blerjet'], ['furnitoret', '🚚 Furnitorët'], ['depo', '🏭 Depo'], ['pagesat', '💶 Arka dhe pagesat'],
+  admin: [['paneli', '📊 Paneli'], ['arka', '🧾 Arka'], ['shitjet', '🛒 Shitjet'], ['telposta', '📮 Tel-Post'], ['analiza', '🤖 Analiza Online AI'],['mungesat', "🔍 S'e kemi"], ['pakod', '⚡ Pa kod'], ['blerjet', '📦 Blerjet'], ['furnitoret', '🚚 Furnitorët'], ['depo', '🏭 Depo'], ['pagesat', '💶 Arka dhe pagesat'],
           ['stafi', '👷 Burime njerëzore'], ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['gjej', '🔎 Gjej artikullin'], ['origjina', '🌍 Origjina'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['shitje', '➕ Faturë'], ['regjistrim', '📝 Regjistrim'], ['transfer', '🔁 Transfer']],
   depo: [['depo', '🏭 Depo'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['pakod', '⚡ Pa kod']],
   hr: [['stafi', '👷 Burime njerëzore']],
@@ -1503,7 +1541,7 @@ const MENYTE = {
   shitese_online: [['onl_home', '🏠 Kryefaqja'], ['onl_shitje', '🛒 Shitje'], ['tp_lista', '📮 Tel-Post'], ['llogaria', '👤 Llogaria ime'], ['mall', '📦 Regjistro mall'], ['mungesat', "🔍 S'e kemi"]],
   shitese_fizike: [['fiz_home', '🏠 Kryefaqja'], ['shitje', '🧾 Shitje'], ['gjej', '🔎 Gjej artikullin'], ['llogaria', '👤 Llogaria ime'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['regjistrim', '📝 Regjistrim'], ['mungesat', "🔍 S'e kemi"]],
 };
-const MENYJA_LART = ['paneli', 'shitjet', 'telposta', 'tp_lista', 'produktet', 'klientet', 'admin'];   // rreshti i parë i menysë (06.12.2026)
+const MENYJA_LART = ['paneli', 'shitjet', 'telposta', 'tp_lista', 'analiza', 'produktet', 'klientet', 'admin'];   // rreshti i parë i menysë (06.12.2026)
 // Shitëset (online dhe fizike) kanë kryefaqe me butona të mëdhenj në vend të menysë lart
 const KRYEFAQJA = { shitese_online: 'onl_home', shitese_fizike: 'fiz_home', levizje: 'tablet' };
 const NEN_REGJISTRIM = { shitese_online: ['hyrje', 'dalje'], shitese_fizike: ['dalje', 'shpenzim', 'hyrje'], arka: ['hyrje', 'dalje', 'shpenzim'], admin: ['hyrje', 'dalje', 'shpenzim'] };
@@ -6170,6 +6208,227 @@ $('f-telposta').addEventListener('mouseleave', () => { $('tp-tt').hidden = true;
 window.addEventListener('scroll', () => { $('tp-tt').hidden = true; }, { passive: true });
 setInterval(() => { if ($('f-telposta').classList.contains('aktive') && !document.hidden) tpNgarko(); }, 60000);   // rifreskim vetë çdo minutë
 NGARKUESIT.telposta = tpNgarko;
+
+// ---------- 🤖 ANALIZA ONLINE AI: reklamat Meta (FB + IG) dhe bisedat (vetëm Super Admin; tabelat reklamat_*, 064, 21.12.2026) ----------
+// Të dhënat i sjell Edge Function "reklamat-sinkronizo" nga Meta (vetëm lexim) çdo 10 min; faqja rilexon Supabase-in çdo 30 s.
+let anD = [], anL = [], anLl = [], anS = [], anR = [], anKoha = null, anPeriudha = '7', anKomp = '', anFiltri = 'aktive', anTab = 'reklamat';
+const AN_PERIUDHAT = [['sot', 'Sot'], ['dje', 'Dje'], ['7', '7 ditë'], ['30', '30 ditë'], ['90', '90 ditë']];
+const AN_KOMP = { patron: 'Patron Dantel', molto: 'Molto Studios' };
+const AN_LLOJI = { mesazhe: ['bisedë', 'biseda'], klikime: ['klikim', 'klikime'], leads: ['kontakt', 'kontakte'], blerje: ['blerje', 'blerje'],
+  angazhime: ['angazhim', 'angazhime'], video: ['shikim', 'shikime'], arritja: ['person', 'persona'] };
+const AN_V = { ndez: '🟢 Po ndez', normal: '🔵 Në rregull', kujdes: '🟡 Kujdes', djeg: '🔴 Po djeg para', pak: '⚪ Pak të dhëna' };
+const anMonedha = () => (anLl.find((l) => !anKomp || l.kompania === anKomp) || {}).monedha || 'USD';
+const anPara = (v) => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: anMonedha(), maximumFractionDigits: 2 }).format(+v || 0); } catch { return (+v || 0).toFixed(2); } };
+const anNr = (v) => (+v || 0).toLocaleString('de-DE');
+const anDt = (d) => `${d.slice(8)}.${d.slice(5, 7)}`;
+const anEmri = (l, a) => { const t = String((l && (l.teksti || l.titulli)) || '').split('\n').map((s) => s.trim()).find((s) => s && !s.startsWith('#')); return t || (a && a.ad_emri) || (l && l.emri) || 'Reklamë'; };
+const anLlogarite = () => new Set(anLl.filter((l) => !anKomp || l.kompania === anKomp).map((l) => l.id));
+function anDritarja(p = anPeriudha) {   // [nga, deri] përfshirëse, sipas datës së Kosovës
+  const sot = dataKS();
+  if (p === 'sot') return [sot, sot];
+  if (p === 'dje') { const d = ditaPlus(sot, -1); return [d, d]; }
+  return [ditaPlus(sot, -(+p - 1)), sot];
+}
+function anGrumbullo(nga, deri) {   // për çdo reklamë: shumat në dritare
+  const ll = anLlogarite(), m = new Map();
+  for (const r of anD) {
+    if (r.data < nga || r.data > deri || !ll.has(r.llogaria_id)) continue;
+    const a = m.get(r.ad_id) || { ad_id: r.ad_id, ad_emri: r.ad_emri, fushata: r.fushata_emri, lloji: r.rezultati_lloji || 'klikime', shp: 0, rez: 0, mes: 0, kl: 0, shf: 0, arr: 0 };
+    a.shp += +r.shpenzimi || 0; a.rez += r.rezultate || 0; a.mes += r.mesazhe || 0; a.kl += r.klikime_linku || 0; a.shf += r.shfaqje || 0; a.arr += r.arritja || 0;
+    if (r.rezultati_lloji) a.lloji = r.rezultati_lloji;
+    m.set(r.ad_id, a);
+  }
+  const lista = [...m.values()];
+  const mes = {};   // kosto mesatare për rezultat, për çdo lloj
+  for (const lloji of new Set(lista.map((a) => a.lloji))) { const x = lista.filter((a) => a.lloji === lloji), s = x.reduce((t, a) => t + a.shp, 0), n = x.reduce((t, a) => t + a.rez, 0); if (n) mes[lloji] = s / n; }
+  for (const a of lista) { a.kosto = a.rez ? a.shp / a.rez : null; a.frek = a.arr ? a.shf / a.arr : null; a.v = anVerdikt(a, mes, nga === deri); }
+  return { lista, mes };
+}
+function anVerdikt(a, mes, njeDite) {
+  if (a.shp < (njeDite ? 2 : 5)) return 'pak';
+  if (!a.rez) return 'djeg';
+  const m = mes[a.lloji];
+  if (!m) return 'normal';
+  if (a.kosto > 1.6 * m) return 'djeg';
+  if (a.kosto > 1.2 * m || (a.frek && a.frek > 3 && !njeDite)) return 'kujdes';
+  if (a.kosto <= 0.9 * m) return 'ndez';
+  return 'normal';
+}
+const anSum = (lista, f) => lista.reduce((t, a) => t + (f(a) || 0), 0);
+const anNdryshim = (tani, para, meMire = 'lart') => {   // shigjeta krahasuese me periudhën e mëparshme
+  if (para == null || !isFinite(para) || para === 0 || tani == null) return '';
+  const p = Math.round((tani - para) / para * 100); if (!p) return 'njësoj si periudha para';
+  const mire = meMire === 'lart' ? p > 0 : p < 0;
+  return `<b style="color:${mire ? 'var(--ok)' : 'var(--gabim)'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%</b> nga periudha para`;
+};
+async function anNgarko() {
+  try {
+    const nga = ditaPlus(dataKS(), -95), rr = [];
+    for (let i = 0; ; i += 1000) {
+      const { data, error } = await sb.from('reklamat_ditore').select('data,ad_id,llogaria_id,fushata_emri,ad_emri,objektivi,shpenzimi,shfaqje,arritja,klikime_linku,mesazhe,rezultate,rezultati_lloji,perditesuar')
+        .gte('data', nga).order('data').range(i, i + 999);
+      if (error) throw error;
+      rr.push(...data); if (data.length < 1000) break;
+    }
+    const [l, ll, s, r] = await Promise.all([
+      sb.from('reklamat_lista').select('ad_id,llogaria_id,emri,statusi,fushata_emri,objektivi,teksti,titulli,foto_url,linku_postimit,krijuar_meta'),
+      sb.from('reklamat_llogarite').select('id,emri,kompania,monedha,sinkronizuar,gabimi_fundit,aktiv'),
+      sb.from('reklamat_sinkronizimi').select('koha,statusi,rreshta,mesazhi').order('id', { ascending: false }).limit(30),
+      sb.from('reklamat_analizat').select('*').order('krijuar', { ascending: false }).limit(60)]);
+    for (const x of [l, ll, s, r]) if (x.error) throw x.error;
+    anD = rr; anL = l.data || []; anLl = ll.data || []; anS = s.data || []; anR = r.data || []; anKoha = new Date();
+    anVizato();
+  } catch (e) { $('an-statusi').innerHTML = `<span class="mesazh gabim" style="display:block">❌ ${esc(e.message)}</span>`; }
+}
+function anStatusi() {
+  const el = $('an-statusi'); if (!el || !anKoha) return;
+  const sink = anLl.map((l) => l.sinkronizuar).filter(Boolean).sort().pop(), min = sink ? Math.max(0, Math.round((Date.now() - new Date(sink)) / 60000)) : null;
+  const iFundit = anS[0], gabim = iFundit && iFundit.statusi !== 'ok' ? iFundit : null, sek = Math.round((Date.now() - anKoha) / 1000);
+  el.innerHTML = (!anLl.length ? '🔴 Ende asnjë llogari reklamash e lidhur.'
+    : `${min != null && min <= 30 ? '🟢' : '🔴'} Meta u lexua <b>${min == null ? 'asnjëherë' : min === 0 ? 'tani' : `para ${min} min`}</b> · faqja u rifreskua para ${sek} s (vetë çdo 30 s)`)
+    + ` · <span class="live">LIVE</span><br><small>Meta i përditëson shifrat me vonesë 15–60 min; sistemi i tërheq çdo 10 min.</small>`
+    + (gabim ? `<br><span style="color:var(--gabim)">⚠️ Tërheqja e fundit: ${esc(gabim.statusi === 'pa_token' ? 'mungon çelësi i Meta-s' : gabim.mesazhi || gabim.statusi)}</span>` : '')
+    + anLl.filter((l) => l.gabimi_fundit).map((l) => `<br><span style="color:var(--gabim)">⚠️ ${esc(l.emri)}: ${esc(l.gabimi_fundit)}</span>`).join('');
+}
+function anShiritat(rreshtat) {   // [{emri, vl, teksti, tt}]
+  const max = Math.max(1e-9, ...rreshtat.map((x) => x.vl));
+  return rreshtat.map((x) => `<div class="tp-rr"><span class="em">${esc(x.emri)}</span><span class="tp-shirit" data-tt="${esc(x.tt || x.emri)}"><i style="width:${Math.round(x.vl / max * 100)}%"></i></span><span class="vl">${x.teksti}</span></div>`).join('') || '<p class="zbehte">S\'ka të dhëna.</p>';
+}
+function anShtyllat(seri, titulli, vlera, tt, poshte) {   // seri: [[data, {…}]]
+  const max = Math.max(1e-9, ...seri.map(([, x]) => vlera(x)));
+  return `<div class="karte" style="grid-column:1/-1"><h4>${titulli}</h4><div class="tp-ditet">${seri.map(([d, x]) => `<button type="button" class="kol" data-tt="${esc(tt(d, x))}" aria-label="${esc(tt(d, x))}"><i style="height:${vlera(x) ? Math.max(2, Math.round(vlera(x) / max * 100)) : 0}%"></i></button>`).join('')}</div>
+    <div class="tp-ditet-x"><span>${seri[0] ? anDt(seri[0][0]) : ''}</span><span>${poshte}</span><span>${seri.length ? anDt(seri[seri.length - 1][0]) : ''}</span></div></div>`;
+}
+function anSeri(nga, deri) {   // shumat për çdo ditë
+  const ll = anLlogarite(), m = new Map();
+  for (const r of anD) if (r.data >= nga && r.data <= deri && ll.has(r.llogaria_id)) {
+    const x = m.get(r.data) || { shp: 0, mes: 0, shpMes: 0, kl: 0 };
+    x.shp += +r.shpenzimi || 0; x.mes += r.mesazhe || 0; x.kl += r.klikime_linku || 0; if (r.rezultati_lloji === 'mesazhe') x.shpMes += +r.shpenzimi || 0;
+    m.set(r.data, x);
+  }
+  const seri = []; for (let d = nga; d <= deri && seri.length < 120; d = ditaPlus(d, 1)) seri.push([d, m.get(d) || { shp: 0, mes: 0, shpMes: 0, kl: 0 }]);
+  return seri;
+}
+const anFoto = (l) => (l && l.foto_url ? `<img class="an-foto" src="${esc(l.foto_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;an-foto&quot;>📣</span>'">` : '<span class="an-foto">📣</span>');
+const anGjendja = (s) => (s === 'ACTIVE' ? '<span class="shenje s-ok">▶️ Aktive</span>' : /PAUSED/.test(s || '') ? '<span class="shenje s-hapur">⏸️ Ndalur</span>' : `<span class="shenje s-pritje">${esc(s || '—')}</span>`);
+const anRez = (n, lloji) => `${anNr(n)} ${(AN_LLOJI[lloji] || ['rezultat', 'rezultate'])[n === 1 ? 0 : 1]}`;
+function anVizato() {
+  anStatusi();
+  // kompanitë (shfaqen kur ka më shumë se një)
+  const komp = [...new Set(anLl.map((l) => l.kompania).filter(Boolean))];
+  $('an-kompanite').innerHTML = komp.length > 1 ? [['', 'Të gjitha'], ...komp.map((k) => [k, AN_KOMP[k] || k])].map(([k, t]) => `<button type="button" data-k="${k}" class="${k === anKomp ? 'on' : ''}">${esc(t)}</button>`).join('')
+    : komp.length ? `<span class="zbehte">Llogaria e lidhur: <b>${esc(komp.map((k) => AN_KOMP[k] || k).join(', '))}</b>${komp.includes('molto') ? '' : ' · Molto Studios ende pa u lidhur'}</span>` : '';
+  $('an-kompanite').querySelectorAll('button').forEach((b) => b.onclick = () => { anKomp = b.dataset.k; anVizato(); });
+  document.querySelectorAll('#an-tabs button').forEach((b) => b.classList.toggle('aktive', b.dataset.t === anTab));
+  $('an-reklamat').hidden = anTab !== 'reklamat'; $('an-bisedat').hidden = anTab !== 'bisedat'; $('an-raportet').hidden = anTab !== 'raportet';
+  if (anTab === 'reklamat') anVizatoReklamat(); else if (anTab === 'bisedat') anVizatoBisedat(); else anVizatoRaportet();
+}
+function anVizatoReklamat() {
+  const sot = dataKS(), lista = new Map(anL.map((l) => [l.ad_id, l]));
+  // ⚡ sot: çdo reklamë që ka shpenzuar sot ose që është aktive, me krahasim me 7 ditët e saj të fundit
+  const gS = anGrumbullo(sot, sot), g7 = anGrumbullo(ditaPlus(sot, -7), ditaPlus(sot, -1)), m7 = new Map(g7.lista.map((a) => [a.ad_id, a]));
+  const ll = anLlogarite(), aktive = anL.filter((l) => l.statusi === 'ACTIVE' && ll.has(l.llogaria_id));
+  const sotL = [...gS.lista]; aktive.forEach((l) => { if (!sotL.some((a) => a.ad_id === l.ad_id)) sotL.push({ ad_id: l.ad_id, lloji: (m7.get(l.ad_id) || {}).lloji || 'mesazhe', shp: 0, rez: 0, mes: 0, kl: 0, kosto: null, v: 'pak' }); });
+  sotL.sort((a, b) => b.shp - a.shp);
+  const shpS = anSum(gS.lista, (a) => a.shp), mesS = anSum(gS.lista, (a) => a.mes), shpMesS = anSum(gS.lista.filter((a) => a.lloji === 'mesazhe'), (a) => a.shp);
+  $('an-sot').innerHTML = `<div class="zbehte" style="margin-bottom:8px">Sot deri tani: <b>${anPara(shpS)}</b> · <b>${anNr(mesS)}</b> biseda${mesS ? ` · <b>${anPara(shpMesS / mesS)}</b> për bisedë` : ''} · ${aktive.length} reklama aktive</div>`
+    + (sotL.length ? `<div class="an-sot">${sotL.map((a) => {
+      const l = lista.get(a.ad_id), j = m7.get(a.ad_id), k7 = j && j.kosto, emri = anEmri(l, a);
+      let fjalia;
+      if (!a.shp) fjalia = 'Ende pa shpenzim sot (Meta i sjell shifrat me vonesë).';
+      else if (!a.rez) fjalia = `Ka shpenzuar ${anPara(a.shp)} pa asnjë ${(AN_LLOJI[a.lloji] || ['rezultat'])[0]} sot.`;
+      else if (k7) { const p = Math.round((a.kosto - k7) / k7 * 100); fjalia = p <= -10 ? `🟢 Sot po shkon <b>më mirë</b> se zakonisht (${Math.abs(p)}% më lirë).` : p >= 20 ? `🟡 Sot po shkon <b>më dobët</b> se zakonisht (${p}% më shtrenjtë).` : '🔵 Sot po shkon si zakonisht.'; }
+      else fjalia = 'Reklamë e re: ende pa krahasim.';
+      return `<div class="karte">${anFoto(l)}<div><b class="an-tekst" style="display:block">${esc(emri.slice(0, 80))}</b>
+        <div style="font-size:14px;margin:3px 0">${anPara(a.shp)} · ${anRez(a.rez, a.lloji)}${a.kosto != null ? ` · <b>${anPara(a.kosto)}</b>/${(AN_LLOJI[a.lloji] || ['rezultat'])[0]}` : ''}</div>
+        <div class="zbehte">${fjalia}${k7 ? ` Mesatarja 7 ditë: ${anPara(k7)}.` : ''}</div></div></div>`; }).join('')}</div>` : '<p class="zbehte">Asnjë reklamë aktive sot.</p>');
+  // periudha
+  $('an-periudha').innerHTML = AN_PERIUDHAT.map(([k, t]) => `<button type="button" data-p="${k}" class="${k === anPeriudha ? 'on' : ''}">${t}</button>`).join('');
+  $('an-periudha').querySelectorAll('button').forEach((b) => b.onclick = () => { anPeriudha = b.dataset.p; anVizato(); });
+  const [nga, deri] = anDritarja(), gjat = Math.round((new Date(deri) - new Date(nga)) / 864e5) + 1;
+  const g = anGrumbullo(nga, deri), gp = anGrumbullo(ditaPlus(nga, -gjat), ditaPlus(nga, -1));
+  const kpi = (gg) => { const shp = anSum(gg.lista, (a) => a.shp), mes = anSum(gg.lista, (a) => a.mes), shpMes = anSum(gg.lista.filter((a) => a.lloji === 'mesazhe'), (a) => a.shp);
+    return { shp, mes, kosto: mes ? shpMes / mes : null, kl: anSum(gg.lista, (a) => a.kl), shf: anSum(gg.lista, (a) => a.shf), n: gg.lista.filter((a) => a.shp > 0).length }; };
+  const k = kpi(g), kp = kpi(gp), nrV = (v) => g.lista.filter((a) => a.v === v).length;
+  $('an-kpi').innerHTML = [
+    ['💸 Shpenzimi', anPara(k.shp), anNdryshim(k.shp, kp.shp, 'asnje').replace(/color:var\(--(ok|gabim)\)/, 'color:inherit') || '&nbsp;'],
+    ['💬 Biseda të nisura', anNr(k.mes), anNdryshim(k.mes, kp.mes, 'lart') || '&nbsp;'],
+    ['🎯 Kosto për bisedë', k.kosto != null ? anPara(k.kosto) : '—', anNdryshim(k.kosto, kp.kosto, 'poshte') || '&nbsp;'],
+    ['👆 Klikime në link', anNr(k.kl), `${anNr(k.shf)} shfaqje`],
+    ['📣 Reklama me shpenzim', k.n, `🟢 ${nrV('ndez')} · 🟡 ${nrV('kujdes')} · 🔴 ${nrV('djeg')}`],
+  ].map(([t, v, d]) => `<div class="karte"><div class="tit">${t}</div><div class="vl">${v}</div><div class="det">${d}</div></div>`).join('');
+  // grafikët
+  const seri = anSeri(gjat < 14 ? ditaPlus(deri, -13) : nga, deri), maxShp = Math.max(0, ...seri.map(([, x]) => x.shp));
+  const teMirat = g.lista.filter((a) => a.rez >= 5 && a.kosto != null && a.lloji === 'mesazhe').sort((a, b) => a.kosto - b.kosto).slice(0, 6);
+  const meShumePara = [...g.lista].sort((a, b) => b.shp - a.shp).slice(0, 6);
+  $('an-grafike').innerHTML = anShtyllat(seri, `💸 Shpenzimi për ditë${gjat < 14 ? ' (14 ditët e fundit)' : ''}`, (x) => x.shp,
+    (d, x) => `${anDt(d)}: ${anPara(x.shp)} · ${x.mes} biseda${x.mes ? ` · ${anPara(x.shpMes / x.mes)}/bisedë` : ''}`, `më së shumti ${anPara(maxShp)} në ditë`)
+    + anShtyllat(seri, '💬 Biseda për ditë', (x) => x.mes, (d, x) => `${anDt(d)}: ${x.mes} biseda · ${anPara(x.shp)}`, `më së shumti ${Math.max(0, ...seri.map(([, x]) => x.mes))} në ditë`)
+    + `<div class="karte"><h4>🏆 Bisedat më të lira</h4>${anShiritat(teMirat.map((a) => ({ emri: anEmri(lista.get(a.ad_id), a).slice(0, 40), vl: 1 / a.kosto, teksti: `${anPara(a.kosto)}<small> · ${a.mes} biseda</small>`, tt: `${anEmri(lista.get(a.ad_id), a)}: ${anPara(a.kosto)} për bisedë` })))}</div>
+       <div class="karte"><h4>🔥 Ku shkojnë paratë</h4>${anShiritat(meShumePara.map((a) => ({ emri: anEmri(lista.get(a.ad_id), a).slice(0, 40), vl: a.shp, teksti: `${anPara(a.shp)}<small> · ${AN_V[a.v].split(' ')[0]}</small>`, tt: `${anEmri(lista.get(a.ad_id), a)}: ${anPara(a.shp)} · ${anRez(a.rez, a.lloji)}` })))}</div>`;
+  // tabela e reklamave
+  $('an-filtri').innerHTML = [['aktive', '▶️ Vetëm aktive'], ['te_gjitha', 'Të gjitha']].map(([k2, t]) => `<button type="button" data-f="${k2}" class="${k2 === anFiltri ? 'on' : ''}">${t}</button>`).join('');
+  $('an-filtri').querySelectorAll('button').forEach((b) => b.onclick = () => { anFiltri = b.dataset.f; anVizato(); });
+  let rr = g.lista.filter((a) => a.shp > 0);
+  if (anFiltri === 'aktive') { const aktiveId = new Set(aktive.map((l) => l.ad_id)); rr = rr.filter((a) => aktiveId.has(a.ad_id)); aktive.forEach((l) => { if (!rr.some((a) => a.ad_id === l.ad_id)) rr.push({ ad_id: l.ad_id, lloji: 'mesazhe', shp: 0, rez: 0, mes: 0, kl: 0, shf: 0, kosto: null, frek: null, v: 'pak' }); }); }
+  rr.sort((a, b) => b.shp - a.shp);
+  $('an-lista-tit').textContent = `📋 Reklamat (${rr.length}) · ${AN_PERIUDHAT.find(([k2]) => k2 === anPeriudha)[1]}`;
+  $('an-tabela').innerHTML = rr.length ? `<table class="an-tab"><thead><tr><th></th><th>Reklama</th><th>Gjendja</th><th>Vlerësimi</th><th class="num">Shpenzimi</th><th class="num">Rezultate</th><th class="num">Kosto / rez.</th><th class="num">Klikime</th><th class="num">Frekuenca</th></tr></thead><tbody>${rr.map((a) => {
+    const l = lista.get(a.ad_id);
+    return `<tr><td>${anFoto(l)}</td><td><div class="an-tekst"><b>${esc(anEmri(l, a).slice(0, 90))}</b></div><small class="zbehte">#${esc((l && l.fushata_emri) || a.fushata || '')}${l && l.linku_postimit ? ` · <a href="${esc(l.linku_postimit)}" target="_blank" rel="noopener">Shiko postimin ↗</a>` : ''}</small></td>
+      <td>${anGjendja(l && l.statusi)}</td><td><span class="an-v ${a.v}">${AN_V[a.v]}</span></td><td class="num">${anPara(a.shp)}</td><td class="num">${anRez(a.rez, a.lloji)}</td>
+      <td class="num"><b>${a.kosto != null ? anPara(a.kosto) : '—'}</b>${a.kosto != null && g.mes[a.lloji] ? `<small style="display:block" class="zbehte">mes. ${anPara(g.mes[a.lloji])}</small>` : ''}</td><td class="num">${anNr(a.kl)}</td><td class="num">${a.frek ? '≈ ' + a.frek.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '—'}</td></tr>`; }).join('')}</tbody></table>`
+    : '<p class="zbehte">Asnjë reklamë me shpenzim në këtë periudhë.</p>';
+}
+function anVizatoBisedat() {
+  const sot = dataKS(), seri = anSeri(ditaPlus(sot, -29), sot), s7 = seri.slice(-7), shuma = (l, f) => l.reduce((t, [, x]) => t + f(x), 0);
+  const mesSot = seri[seri.length - 1][1].mes, mes7 = shuma(s7, (x) => x.mes), mes30 = shuma(seri, (x) => x.mes);
+  $('an-bisedat').innerHTML = `<div class="udhezim">⏳ <b>Leximi i bisedave ende nuk është lidhur.</b> Çelësi i Meta-s i sheh reklamat, por jo faqen e Facebook-ut / Instagram-in.
+      Kur të lidhet, këtu shfaqen live: bisedat e sotme, ato <b>pa përgjigje</b>, sa shpejt përgjigjet stafi, çfarë pyesin klientët më shumë dhe klientët që pyetën e pastaj heshtën.
+      Programi vetëm lexon: nuk u dërgon asgjë klientëve.</div>
+    <h3>💬 Bisedat që nisën nga reklamat</h3>
+    <div class="karta">
+      <div class="karte"><div class="tit">Sot</div><div class="vl">${anNr(mesSot)}</div><div class="det">biseda të reja nga reklamat</div></div>
+      <div class="karte"><div class="tit">7 ditët e fundit</div><div class="vl">${anNr(mes7)}</div><div class="det">${mes7 ? `${anPara(shuma(s7, (x) => x.shpMes) / mes7)} për bisedë` : '&nbsp;'}</div></div>
+      <div class="karte"><div class="tit">30 ditët e fundit</div><div class="vl">${anNr(mes30)}</div><div class="det">${mes30 ? `${anPara(shuma(seri, (x) => x.shpMes) / mes30)} për bisedë` : '&nbsp;'}</div></div>
+    </div>
+    <div class="tp-grafike">${anShtyllat(seri, '💬 Biseda për ditë (30 ditë)', (x) => x.mes, (d, x) => `${anDt(d)}: ${x.mes} biseda${x.mes ? ` · ${anPara(x.shpMes / x.mes)}/bisedë` : ''}`, `më së shumti ${Math.max(0, ...seri.map(([, x]) => x.mes))} në ditë`)}</div>
+    <p class="zbehte">"Bisedë" do të thotë që klienti shkroi në DM pas reklamës, jo patjetër që bleu. Lidhja bisedë → shitje bëhet kur të lexohen bisedat.</p>`;
+}
+function anVizatoRaportet() {
+  const lista = anR.filter((r) => !anKomp || r.kompania === anKomp || r.kompania === 'te_dyja');
+  $('an-raportet').innerHTML = `<div class="udhezim">🧠 Raportet i shkruan Claude nga të dhënat e reklamave (dhe së shpejti të bisedave): çfarë të ndalësh, ku të shtosh buxhet, cila foto apo tekst po ndez.</div>`
+    + (lista.length ? lista.map((r) => `<div class="karte" style="margin-bottom:12px"><div class="rresht" style="justify-content:space-between;margin:0 0 6px"><b>${esc(r.titulli || 'Raport')}</b>
+        <span class="zbehte">${esc(AN_KOMP[r.kompania] || (r.kompania === 'te_dyja' ? 'Të dyja' : ''))} · ${new Date(r.krijuar).toLocaleString('sq-AL', { timeZone: 'Europe/Belgrade', dateStyle: 'short', timeStyle: 'short' })}</span></div>
+        <div class="an-raport">${esc(r.teksti)}</div></div>`).join('') : '<p class="zbehte">Ende asnjë raport.</p>');
+}
+if ($('f-analiza')) {
+  document.querySelectorAll('#an-tabs button').forEach((b) => b.onclick = () => { anTab = b.dataset.t; anVizato(); });
+  const rif = $('an-rifresko'); if (rif) rif.onclick = anNgarko;
+  const ter = $('an-terhiq');
+  if (ter) ter.onclick = async () => {
+    ter.disabled = true; const t0 = ter.textContent; ter.textContent = '⏳ Duke tërhequr…';
+    try {
+      const { data, error } = await sb.functions.invoke('reklamat-sinkronizo', { body: {} });
+      if (error) throw error;
+      njoftim(data && data.ok ? `✅ U tërhoqën ${data.rreshta} rreshta nga Meta` : `⚠️ ${(data && (data.gabim || (data.gabimet || []).join(' | '))) || 'Gabim'}`, 4000);
+      await anNgarko();
+    } catch (e) { njoftim('❌ ' + e.message, 5000); }
+    ter.disabled = false; ter.textContent = t0;
+  };
+  ['mouseover', 'focusin', 'click'].forEach((ev) => $('f-analiza').addEventListener(ev, (e) => {
+    const t = e.target.closest && e.target.closest('[data-tt]'), tt = $('an-tt');
+    if (!tt) return;
+    if (!t) { if (ev !== 'focusin') tt.hidden = true; return; }
+    tt.textContent = t.dataset.tt; tt.hidden = false;
+    const r = t.getBoundingClientRect(), gj = tt.offsetWidth;
+    tt.style.left = Math.max(8, Math.min(innerWidth - gj - 8, r.left + r.width / 2 - gj / 2)) + 'px'; tt.style.top = Math.max(8, r.top - tt.offsetHeight - 8) + 'px';
+  }));
+  $('f-analiza').addEventListener('mouseleave', () => { const tt = $('an-tt'); if (tt) tt.hidden = true; });
+  setInterval(() => { if ($('f-analiza').classList.contains('aktive') && !document.hidden) anNgarko(); }, 30000);   // rifreskim vetë çdo 30 s
+  setInterval(() => { if ($('f-analiza').classList.contains('aktive') && !document.hidden) anStatusi(); }, 5000);
+}
+NGARKUESIT.analiza = anNgarko;
 
 // --- Lista e thjeshtë për shitëset online dhe arkën: vetëm shikim, pa borxhe e analiza ---
 const TL_FILTRAT = [['', 'Të gjitha'], ['rruge', 'Në rrugë'], ['pritje', 'Në pritje'], ['dorezuar', 'Dorëzuar'], ['refuzuar', 'Refuzuar']];
