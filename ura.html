@@ -1647,7 +1647,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-23b';
+const FAQJA_VERSIONI = '2026-12-23c';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -2221,7 +2221,7 @@ function komentiPorosise(f) {
 // (ura e fshin porosinë, si stafi). Pas kuponit ura refuzon: korrigjohet vetëm në Pro-Data, me kthim / notë krediti.
 // Versioni i vjetër i faturës ruhet te app_faturat.historiku (072).
 const krLejohet = (f) => profili.roli === 'admin' && f.statusi === 'regjistruar' && !!f.porosia_nr && !!f.komanda_celesi && !f.shitja_nr;
-// Porosia → shitje (073): ura e bën vetë çdo mbrëmje në 23:00; Super Admini mund ta bëjë menjëherë. Pas kësaj s'ka më ✏️ / 🗑️.
+// Porosia → shitje (073): ura e bën vetë çdo mbrëmje në 19:30; Super Admini mund ta bëjë menjëherë. Pas kësaj s'ka më ✏️ / 🗑️.
 async function krShitjeTani(nr, pas) {
   const f = await krMerr(nr); if (!f) return;
   if (!confirm(`Ta regjistroj shitjen nr. ${f.nr} (${eur(f.totali)} €) tani si SHITJE në Pro-Data?\n\nUlet stoku dhe hyn në libra${f.kanali === 'online' ? '' : ', bashkë me pagesën në arkë (' + (pgPaEmoji(f.menyra_pagese, f.kanali) || 'Cash') + ')'}.\nKuponi fiskal mbetet ai i arkës manuale. Pas kësaj shitja s'ndryshohet më këtu.`)) return;
@@ -2233,7 +2233,7 @@ async function krShitjeTani(nr, pas) {
   } catch (e) { alert('❌ ' + e.message); }
   if (pas) pas();
 }
-const krButonat = (f) => (krLejohet(f) ? `<button class="dyte kr-ndrysho" data-nr="${f.nr}" title="Ndrysho shitjen (edhe në Pro-Data)">✏️</button> <button class="rrezik kr-anulo" data-nr="${f.nr}" title="Anulo shitjen (fshihet porosia në Pro-Data)">🗑️</button> <button class="dyte kr-shitje" data-nr="${f.nr}" title="Regjistroje tani si shitje në Pro-Data (përndryshe në 23:00)">✅</button>` : '');
+const krButonat = (f) => (krLejohet(f) ? `<button class="dyte kr-ndrysho" data-nr="${f.nr}" title="Ndrysho shitjen (edhe në Pro-Data)">✏️</button> <button class="rrezik kr-anulo" data-nr="${f.nr}" title="Anulo shitjen (fshihet porosia në Pro-Data)">🗑️</button> <button class="dyte kr-shitje" data-nr="${f.nr}" title="Regjistroje tani si shitje në Pro-Data (përndryshe në 19:30)">✅</button>` : '');
 function krLidh(el, pas) {
   el.querySelectorAll('.kr-ndrysho').forEach((b) => b.onclick = () => krNdrysho(+b.dataset.nr));
   el.querySelectorAll('.kr-anulo').forEach((b) => b.onclick = () => krAnulo(+b.dataset.nr, pas));
@@ -2336,7 +2336,7 @@ async function arkaHap(nr) {
       : (f.porosia_nr ? `<p>Pro-Data: porosia <b>${esc(f.porosia_nr)}</b></p>` : '') + (f.menyra_pagese ? `<p>Pagesa: <b>${esc(pgEmri(f.menyra_pagese, f.kanali))}</b></p>` : '')
         + (f.ndryshuar_koha ? `<p class="zbehte">✏️ Ndryshuar më ${esc(oraKS(f.ndryshuar_koha))}</p>` : '') + (f.anulimi_arsyeja ? `<p class="zbehte">🗑️ Anuluar: ${esc(f.anulimi_arsyeja)}</p>` : '')
         + (f.shitja_nr ? `<p>Shitja në Pro-Data: <b>${esc(f.shitja_nr)}</b>${f.shitja_pagesa_nr ? ' · pagesa ' + esc(f.shitja_pagesa_nr) : ''}</p>` : '')
-        + (krLejohet(f) ? `<div class="butona" id="ar-korrigjo"><button class="dyte kr-ndrysho" data-nr="${f.nr}">✏️ Ndrysho shitjen</button><button class="rrezik kr-anulo" data-nr="${f.nr}">🗑️ Anulo shitjen</button><button class="dyte kr-shitje" data-nr="${f.nr}" title="Përndryshe ura e bën vetë sonte në 23:00">🧾 Bëje shitje tani</button></div>` : '')}
+        + (krLejohet(f) ? `<div class="butona" id="ar-korrigjo"><button class="dyte kr-ndrysho" data-nr="${f.nr}">✏️ Ndrysho shitjen</button><button class="rrezik kr-anulo" data-nr="${f.nr}">🗑️ Anulo shitjen</button><button class="dyte kr-shitje" data-nr="${f.nr}" title="Përndryshe ura e bën vetë sonte në 19:30">🧾 Bëje shitje tani</button></div>` : '')}
     <div class="mesazh" id="ar-mesazh"></div>
     <div class="butona"><button class="dyte" id="ar-print-80">🖨️ Printo faturën (e vogël)</button><button class="dyte" id="ar-print-a4">🖨️ Printo A4</button></div></div>`;
   $('ar-print-80').onclick = () => printoFaturenArka(f.nr, '80');
@@ -2446,7 +2446,7 @@ $('ar-kamera').onclick = () => dkSkaneri((kodi) => { if (navigator.vibrate) navi
 
 // ---------- SHITJE E RE NË ARKË (10.12.2026) ----------
 // Arka skanon produktet me skanerin e barkodeve, zgjedh pagesën (me kusur) dhe e regjistron shitjen menjëherë: e njëjta rrugë si "Regjistro shitjen"
-// te ➕ Faturë (app_faturat → porosi në Pro-Data → shitje në 23:00). Shitja del te "Arka e ditës" dhe te raporti sipas shitëses.
+// te ➕ Faturë (app_faturat → porosi në Pro-Data → shitje në 19:30). Shitja del te "Arka e ditës" dhe te raporti sipas shitëses.
 let as = { rreshtat: [] };
 const asTotalet = () => llogaritTotalet(as.rreshtat, $('as-zbrt').value);
 function asVizato() {
@@ -7326,7 +7326,7 @@ NGARKUESIT.shitjet = async () => {
   let qPd = sb.from('prodata_shitjet').select('*').gte('data', prej + 'T00:00:00+02:00').lte('data', deri + 'T23:59:59+02:00');
   if (mags) { qApp = qApp.in('magazina', mags); qPd = qPd.in('magazina', mags); }
   const [{ data: app }, { data: pd }] = await Promise.all([qApp.order('krijuar', { ascending: false }).limit(300), qPd.order('data', { ascending: false }).limit(500)]);
-  $('sl-app').innerHTML = (app || []).filter((f) => ditaKS(f.krijuar) <= deri).map((f) => `<tr><td>${f.nr}</td><td>${oraKS(f.krijuar)}</td><td>${esc(f.shitesja_emri || '')}</td><td>${esc(f.klienti_emri || 'Qytetar')}</td><td class="num">${eur(f.totali)}</td><td>${esc(pgEmri(f.menyra_pagese, f.kanali) || '—')}</td><td>${shenje(f.statusi)}${f.ndryshuar_koha ? ' <span title="Ndryshuar më ' + esc(oraKS(f.ndryshuar_koha)) + '">✏️</span>' : ''}${f.anulimi_arsyeja ? '<br><span class="zbehte">' + esc(f.anulimi_arsyeja) + '</span>' : ''}</td><td>${f.shitja_nr ? '<b>' + esc(f.shitja_nr) + '</b><br><span class="zbehte">' + esc(f.porosia_nr || '') + '</span>' : esc(f.porosia_nr || '') + (f.statusi === 'regjistruar' && f.porosia_nr ? '<br><span class="zbehte">shitje në 23:00</span>' : '')}</td>
+  $('sl-app').innerHTML = (app || []).filter((f) => ditaKS(f.krijuar) <= deri).map((f) => `<tr><td>${f.nr}</td><td>${oraKS(f.krijuar)}</td><td>${esc(f.shitesja_emri || '')}</td><td>${esc(f.klienti_emri || 'Qytetar')}</td><td class="num">${eur(f.totali)}</td><td>${esc(pgEmri(f.menyra_pagese, f.kanali) || '—')}</td><td>${shenje(f.statusi)}${f.ndryshuar_koha ? ' <span title="Ndryshuar më ' + esc(oraKS(f.ndryshuar_koha)) + '">✏️</span>' : ''}${f.anulimi_arsyeja ? '<br><span class="zbehte">' + esc(f.anulimi_arsyeja) + '</span>' : ''}</td><td>${f.shitja_nr ? '<b>' + esc(f.shitja_nr) + '</b><br><span class="zbehte">' + esc(f.porosia_nr || '') + '</span>' : esc(f.porosia_nr || '') + (f.statusi === 'regjistruar' && f.porosia_nr ? '<br><span class="zbehte">shitje në 19:30</span>' : '')}</td>
     <td style="white-space:nowrap">${f.statusi === 'anuluar' ? '' : `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="80" title="Faturë e vogël te XP-80C">🧾</button> ${f.kanali === 'online' ? `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="tp" title="Faturë për TELPOST (letra) te HP">📮</button>` : `<button class="dyte sl-pr" data-nr="${f.nr}" data-f="a4" title="Faturë A4 te HP">📄</button>`} ${krButonat(f)}`}</td></tr>`).join('') || '<tr><td colspan="9" class="zbehte">Asnjë</td></tr>';
   document.querySelectorAll('#sl-app .sl-pr').forEach((b) => b.onclick = () => printoFaturenArka(+b.dataset.nr, b.dataset.f, b.dataset.f === 'tp' ? 'arka-a4' : 'arka-' + b.dataset.f));
   krLidh($('sl-app'), NGARKUESIT.shitjet);
@@ -8628,7 +8628,7 @@ async function klKartela(k) {
 // --- Produktet ---
 let prLista = [], prPara = new Map(), prKat = 'te_gjitha', prPer = 'sot';
 // 05.12.2026 (Aguroni): çka shitet më shumë sot / këtë javë / këtë muaj / këtë vit. Shitjet e sotme të aplikacionit numërohen
-// edhe para se të bëhen shitje në Pro-Data në 23:00 (077).
+// edhe para se të bëhen shitje në Pro-Data në 19:30 (077).
 const PR_PERIUDHAT = [['sot', 'Sot'], ['java', 'Kjo javë'], ['muaj', 'Ky muaj'], ['viti', 'Ky vit'], ['30', '30 ditë'], ['90', '90 ditë'], ['muajp', 'Muaji i kaluar']];
 const PR_KRAHASIMI = { sot: 'dje', java: 'të njëjtat ditë të javës së kaluar', muaj: 'të njëjtat ditë të muajit të kaluar', viti: 'të njëjtën periudhë të vitit të kaluar' };
 function prPeriudhatVizato() {
@@ -8665,7 +8665,7 @@ NGARKUESIT.produktet = async (ngaRealtime) => {
     kat.sort((a, b) => muajt.reduce((s, m) => s + v(m, b), 0) - muajt.reduce((s, m) => s + v(m, a), 0));
     $('pr-mujore').innerHTML = `<table class="st-mujore"><thead><tr><th>Kategoria</th>${muajt.map((m) => `<th>${m}</th>`).join('')}<th>Gjithsej</th></tr></thead><tbody>
       ${kat.map((k) => `<tr><td><b>${esc(k)}</b></td>${muajt.map((m, i) => `<td>${v(m, k) ? Math.round(v(m, k)).toLocaleString('sq-AL') : '—'}${i ? ' ' + (v(muajt[i - 1], k) ? ndryshimi(v(m, k), v(muajt[i - 1], k)) : '') : ''}</td>`).join('')}<td><b>${Math.round(muajt.reduce((s, m) => s + v(m, k), 0)).toLocaleString('sq-AL')}</b></td></tr>`).join('')}</tbody></table>`;
-    $('pr-shenim').textContent = `Periudha ${p.prej} – ${p.deri}, krahasuar me ${PR_KRAHASIMI[prPer] ? PR_KRAHASIMI[prPer] + ' (' : ''}${p.para.prej} – ${p.para.deri}${PR_KRAHASIMI[prPer] ? ')' : ''}${p.para.prej < '2026-01-01' ? ' (të dhënat nisin nga 1.1.2026)' : ''}. Përfshihen edhe shitjet e aplikacionit që hyjnë në Pro-Data në 23:00. Kategoria nxirret nga emri i produktit.`;
+    $('pr-shenim').textContent = `Periudha ${p.prej} – ${p.deri}, krahasuar me ${PR_KRAHASIMI[prPer] ? PR_KRAHASIMI[prPer] + ' (' : ''}${p.para.prej} – ${p.para.deri}${PR_KRAHASIMI[prPer] ? ')' : ''}${p.para.prej < '2026-01-01' ? ' (të dhënat nisin nga 1.1.2026)' : ''}. Përfshihen edhe shitjet e aplikacionit që hyjnë në Pro-Data në 19:30. Kategoria nxirret nga emri i produktit.`;
     prVizato(); prGrafet();
   } catch (e) { $('pr-shenim').textContent = '❌ ' + e.message; }
 };
