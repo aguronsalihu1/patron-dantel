@@ -1646,7 +1646,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-21c';
+const FAQJA_VERSIONI = '2026-12-23a';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -4770,7 +4770,15 @@ async function mgFshi(r) {
 // te "Artikull i ri", edhe artikullin, njësoj si fshirja në Pro-Data (kopje te tabelat e të fshirave + historik). Refuzon nëse
 // artikulli është përdorur ndërkohë (shitje, porosi, lëvizje, stok tjetër…).
 async function mgFshiProData(r) {
-  const ri = r.lloji === 'artikull_i_ri', m = $('mg-mesazh');
+  const m = $('mg-mesazh');
+  // regjistrim i përsëritur (23.12.2026): kur artikulli ka edhe një regjistrim tjetër, ura heq vetëm sasinë e këtij
+  let tjeter = false;
+  if (r.lloji === 'artikull_i_ri' && r.artikulli_id) {
+    const { data, error } = await sb.from('regjistrimet_mallit').select('id').eq('artikulli_id', String(r.artikulli_id)).eq('lloji', 'artikull_i_ri').eq('statusi', 'kryer').neq('id', r.id).limit(1);
+    if (error) { m.className = 'mesazh gabim'; m.textContent = '❌ ' + error.message; return; }
+    tjeter = data.length > 0;
+  }
+  const ri = r.lloji === 'artikull_i_ri' && !tjeter;
   if (!confirm(`🗑️ Fshi nga Pro-Data: "${r.emri || ''}" (${r.kodi || ''})?\n\n`
     + `• Fshihet dokumenti i stokut${r.prodata_nr && r.prodata_nr.includes('SF001') ? ' ' + r.prodata_nr.split(' · ').pop() : ''} (${+r.sasia || 0} ${r.njesia || ''} te ${emriMag(r.magazina)})`
     + (ri ? `\n• Fshihet edhe artikulli ${r.kodi || ''} nga Pro-Data` : '\n• Artikulli mbetet (fshihet vetëm sasia e shtuar)')
