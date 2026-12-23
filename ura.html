@@ -1052,7 +1052,8 @@
         <button class="dyte" id="dk-skano" type="button" title="Skano me kamerë">📷 Skano</button>
         <div class="lista" id="dk-lista" hidden></div>
       </div>
-      <div class="tabela"><table><thead><tr><th>Artikulli</th><th>Në depo</th><th class="num">Sasia</th><th></th></tr></thead><tbody id="dk-rreshtat"></tbody></table></div>
+      <div class="tabela"><table><thead><tr><th>Artikulli</th><th id="dk-th-stoku">Në depo</th><th class="num">Sasia</th><th></th></tr></thead><tbody id="dk-rreshtat"></tbody></table></div>
+      <div id="dk-pastok"></div>
       <div class="butona"><button class="kryesor" id="dk-regjistro"></button></div>
       <div class="mesazh" id="dk-mesazh"></div>
     </div>
@@ -1646,7 +1647,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-23a';
+const FAQJA_VERSIONI = '2026-12-23b';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -7563,19 +7564,65 @@ function dkHapLevizjen(tipi) {
   $('dk-personi').value = ''; $('dk-shenim').value = ''; $('dk-mesazh').className = 'mesazh'; dkVizato();
 }
 const neDepo = (a) => +((a.stoku || []).find((s) => s.magazina === DK) || {}).sasia || 0;
+// Pa stok s'ka lëvizje (Aguroni, 23.12.2026): kontrollohet vendi nga DEL malli (dalje → depoja, hyrje → "Nga vjen malli").
+// prodata_stoku freskohet vetëm pas rillogaritjes së Pro-Data-s (deri ~40 min), prandaj këtu zbriten/shtohen edhe transferet e sistemit
+// tonë që janë më të reja se rreshti i stokut, dhe ato që presin ende në radhë. → Map id → sasia
+async function stokuTani(mag, idt, paCelesin) {
+  const ids = [...new Set(idt.map(String))], m = new Map(ids.map((i) => [i, { s: 0, t: 0 }]));
+  if (!ids.length) return new Map();
+  const [st, km] = await Promise.all([
+    sb.from('prodata_stoku').select('prodata_artikull_id, sasia, perditesuar').eq('magazina', mag).in('prodata_artikull_id', ids),
+    sb.from('prodata_komandat').select('celesi_unik, statusi, perfunduar, payload').eq('lloji', 'transfer').in('statusi', ['ne_pritje', 'ne_proces', 'kryer'])
+      .or(`payload->>nga.eq.${mag},payload->>te.eq.${mag}`).gte('krijuar', new Date(Date.now() - 864e5).toISOString()).limit(500)]);
+  if (st.error || km.error) throw new Error('Stoku nuk u lexua: ' + (st.error || km.error).message);
+  (st.data || []).forEach((x) => m.set(String(x.prodata_artikull_id), { s: +x.sasia || 0, t: new Date(x.perditesuar || 0).getTime() }));
+  for (const k of km.data || []) {
+    if (k.celesi_unik === paCelesin) continue;
+    const p = k.payload || {}, kryer = k.statusi === 'kryer';
+    for (const r of p.rreshtat || []) {
+      const x = m.get(String(r.prodata_id)); if (!x) continue;
+      if (kryer && !(new Date(k.perfunduar || 0).getTime() > x.t)) continue;   // stoku e ka marrë tashmë parasysh
+      if (p.nga === mag) x.s -= +r.sasia || 0; else if (kryer) x.s += +r.sasia || 0;
+    }
+  }
+  return new Map([...m].map(([i, x]) => [i, Math.round(x.s * 1e4) / 1e4]));
+}
+const dkBurimi = () => (dkLv.tipi === 'hyrje' ? $('dk-vendi').value : DK);
+const dkStoku = (r) => { const b = dkBurimi(); return r.tani && r.tani.mag === b ? r.tani.s : +((r.stoku || []).find((s) => s.magazina === b) || {}).sasia || 0; };
+const dkMungon = () => dkLv.rreshtat.filter((r) => dkStoku(r) <= 0 || r.sasia > dkStoku(r) + 1e-6);
+async function dkFresko() {   // → true kur stoku u lexua për vendin e zgjedhur tani
+  const lv = dkLv, b = dkBurimi(); if (!lv || !lv.rreshtat.length) return true;
+  const st = await stokuTani(b, lv.rreshtat.map((r) => r.id), lv.celes);
+  if (lv !== dkLv || b !== dkBurimi()) return false;
+  lv.rreshtat.forEach((r) => { if (st.has(String(r.id))) r.tani = { mag: b, s: st.get(String(r.id)) }; });
+  if (!$('dk-rreshtat').contains(document.activeElement)) dkVizato(); else dkPaStok();
+  return true;
+}
+function dkPaStok() {   // kutia e kuqe: cilat produkte e bllokojnë regjistrimin + butoni që i heq ato pa stok
+  const mg = dkMungon(), pa = mg.filter((r) => dkStoku(r) <= 0), el = $('dk-pastok');
+  $('dk-regjistro').style.opacity = mg.length ? '.45' : '';
+  if (!mg.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="mesazh gabim" style="display:block"><b>⛔ Nuk mund të regjistrohet: ${esc(emriMag(dkBurimi()))} nuk ka stok të mjaftueshëm</b>
+    ${mg.map((r) => `<div>• <b>${esc(r.kodi)}</b> ${esc(r.emri)}: ${dkStoku(r) <= 0 ? 'nuk ka stok' : `ka vetëm ${fmtN(dkStoku(r))} ${esc(r.njesia || '')}, ti shkrove ${fmtN(r.sasia)}`}</div>`).join('')}
+    ${pa.length ? `<button type="button" class="rrezik" id="dk-largo" style="margin-top:8px">🗑️ Largo ${pa.length === 1 ? 'produktin' : pa.length + ' produktet'} pa stok</button>` : '<div>Ule sasinë ose hiqe produktin me ✕.</div>'}</div>`;
+  if (pa.length) $('dk-largo').onclick = () => { dkLv.rreshtat = dkLv.rreshtat.filter((r) => dkStoku(r) > 0); dkVizato(); };
+}
+$('dk-vendi').addEventListener('change', () => { if (dkLv.tipi === 'hyrje') { dkVizato(); dkFresko().catch(() => {}); } });
 function dkShto(a) {
   const ek = dkLv.rreshtat.find((r) => r.id === a.id);
-  if (ek) ek.sasia += 1; else dkLv.rreshtat.push({ id: a.id, kodi: a.kodi, emri: a.emri, njesia: a.njesia, neDepo: neDepo(a), sasia: 1 });
-  dkVizato();
+  if (ek) ek.sasia += 1; else dkLv.rreshtat.push({ id: a.id, kodi: a.kodi, emri: a.emri, njesia: a.njesia, stoku: a.stoku || [], sasia: 1 });
+  dkVizato(); dkFresko().catch(() => {});   // pa rrjet mbetet stoku nga kërkimi; para regjistrimit lexohet sërish
 }
 function dkVizato() {
   $('dk-rreshtat').innerHTML = '';
+  $('dk-th-stoku').textContent = dkLv.tipi === 'hyrje' ? 'Stoku te ' + emriMag(dkBurimi()) : 'Në depo';
+  dkPaStok();
   dkLv.rreshtat.forEach((r, i) => {
-    const mungon = dkLv.tipi === 'dalje' && r.sasia > r.neDepo;
+    const st = dkStoku(r), mungon = st <= 0 || r.sasia > st + 1e-6;
     const t = document.createElement('tr');
-    t.innerHTML = `<td><b>${esc(r.kodi)}</b> ${esc(r.emri)}</td><td>${fmtN(r.neDepo)} ${esc(r.njesia || '')}${mungon ? ' <span class="shenje s-gabim">më shumë se stoku</span>' : ''}</td>
+    t.innerHTML = `<td><b>${esc(r.kodi)}</b> ${esc(r.emri)}</td><td>${fmtN(st)} ${esc(r.njesia || '')}${mungon ? ` <span class="shenje s-gabim">${st <= 0 ? 'nuk ka stok' : 'më shumë se stoku'}</span>` : ''}</td>
       <td class="num"><input class="sasi" type="text" inputmode="decimal" autocomplete="off" value="${r.sasia}"></td><td><button class="heq">✕</button></td>`;
-    t.querySelector('.sasi').onchange = (e) => { r.sasia = +e.target.value; dkVizato(); };
+    t.querySelector('.sasi').onchange = (e) => { r.sasia = +e.target.value.replace(',', '.') || 0; dkVizato(); };
     t.querySelector('.heq').onclick = () => { dkLv.rreshtat.splice(i, 1); dkVizato(); };
     $('dk-rreshtat').appendChild(t);
   });
@@ -7587,6 +7634,16 @@ $('dk-regjistro').onclick = async () => {
   if (!dkLv.rreshtat.length) return alert('Shto të paktën një artikull.');
   if (dkLv.rreshtat.some((r) => !(r.sasia > 0))) return alert('Sasia duhet të jetë më e madhe se 0.');
   const IN = dkLv.tipi === 'hyrje', vendi = $('dk-vendi').value, nga = IN ? vendi : DK, te = IN ? DK : vendi;
+  // stoku lexohet sërish në çastin e regjistrimit; pa e lexuar dot, nuk regjistrohet
+  $('dk-regjistro').disabled = true;
+  let lexuar = false, gab = ''; try { lexuar = await dkFresko(); } catch (e) { gab = e.message; }
+  $('dk-regjistro').disabled = false;
+  if (!lexuar) return alert('❌ ' + (gab || 'Vendi u ndryshua ndërkohë. Provo sërish.'));
+  const mg = dkMungon();
+  if (mg.length) {
+    dkVizato(); $('dk-pastok').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return alert(`⛔ Lëvizja nuk u regjistrua.\n${emriMag(nga)} nuk ka stok të mjaftueshëm për:\n\n${mg.slice(0, 15).map((r) => `• ${r.kodi} ${r.emri}: ka ${fmtN(Math.max(0, dkStoku(r)))}, u kërkuan ${fmtN(r.sasia)}`).join('\n')}${mg.length > 15 ? '\n…' : ''}\n\nLargoji këto produkte ose ule sasinë, pastaj regjistroje.`);
+  }
   if (!confirm(`${IN ? 'Hyrje' : 'Dalje'}: ${dkLv.rreshtat.length} artikuj\n${emriMag(nga)} → ${emriMag(te)}\n\nRegjistrohet në Pro-Data si transfer. Vazhdo?`)) return;
   const btn = $('dk-regjistro'), m = $('dk-mesazh'), celesi = dkLv.celes; btn.disabled = true;
   const personi = $('dk-personi').value.trim();
