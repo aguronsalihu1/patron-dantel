@@ -1,0 +1,5 @@
+{
+  "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "minnafashion.vercel.app" }], "destination": "/ura.html", "permanent": false }
+  ]
+}

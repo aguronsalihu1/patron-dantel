@@ -8,6 +8,18 @@
 <meta name="theme-color" content="#7A2A78">
 <meta name="apple-mobile-web-app-title" content="Patron Dantel">
 <meta name="robots" content="noindex, nofollow">
+<script>
+// 👗 minnafashion.vercel.app = i njëjti sistem me pamjen e Minnës (094). ?marka=minna: provë në kompjuter.
+if (/^minna/i.test(location.hostname) || /[?&]marka=minna/.test(location.search)) {
+  const h = document.documentElement; h.dataset.host = 'minna';
+  let t = 'white'; try { t = localStorage.getItem('mf-tema') === 'black' ? 'black' : 'white'; } catch {}
+  h.dataset.tema = t; document.title = 'Minna Fashion';
+  document.querySelector('link[rel=manifest]').href = 'minna-manifest.json';
+  document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'Minna Fashion';
+  document.querySelector('meta[name=theme-color]').content = t === 'black' ? '#000000' : '#ffffff';
+  for (const r of ['icon', 'apple-touch-icon']) { const l = document.createElement('link'); l.rel = r; l.href = 'minna-ikona-192.png'; document.head.appendChild(l); }
+}
+</script>
 <style>
   :root { --bg:#f5f2f7; --kart:#fff; --tekst:#22182a; --zbehte:#6e6578; --vije:#e8e1ec; --kryesor:#7A2A78; --kryesor-err:#5c1f5b; --kryesor2:#2f5fd0;
           --ok:#14804a; --gabim:#c2372f; --pritje:#b7791f; --hije:0 1px 2px rgba(40,20,50,.06), 0 6px 18px rgba(40,20,50,.06); }
@@ -484,6 +496,28 @@
   .bz-ngj .bz-mostra { flex:0 0 28px; height:28px; border-radius:50%; border:1px solid rgba(0,0,0,.25); }
   .bz-ngj b { font-size:17px; min-width:22px; } .bz-ngj span { line-height:1.15; font-size:14px; } .bz-ngj small { display:block; color:var(--zbehte, #777); font-size:12px; }
   .bz-mostra-v { display:inline-block; width:14px; height:14px; border-radius:50%; border:1px solid rgba(0,0,0,.25); vertical-align:-2px; margin-right:4px; }
+/* 👗 Minna: vetëm bardhë e zi (094). data-tema = white | black */
+html[data-tema=white]:root { --bg:#f6f6f6; --kart:#fff; --tekst:#111; --zbehte:#666; --vije:#dedede; --kryesor:#111; --kryesor-err:#000; --kryesor2:#111; --hije:0 1px 2px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.05); }
+html[data-tema=black]:root { --bg:#000; --kart:#111; --tekst:#f2f2f2; --zbehte:#a3a3a3; --vije:#333; --kryesor:#f2f2f2; --kryesor-err:#fff; --kryesor2:#f2f2f2; --ok:#4cc38a; --gabim:#ff7b72; --pritje:#e3b341; --hije:none; color-scheme:dark; }
+#mf-logo { display:none; width:118px; height:40px; background:currentColor; -webkit-mask:url(minna-logo.png) center/contain no-repeat; mask:url(minna-logo.png) center/contain no-repeat; }
+#tema-btn { display:none; }
+html[data-tema] #mf-logo { display:block; flex:none; } html[data-tema] #titulli { display:none; }
+html[data-tema] header { background:#fff; color:#111; border-bottom:1px solid #111; box-shadow:none; }
+html[data-tema] header button { background:#efefef; color:#111; } html[data-tema] header button:hover { background:#e2e2e2; }
+html[data-tema] header .avatar { background:#111; color:#fff; } html[data-tema] header #shtepia, html[data-tema] header #shtepia:hover { background:#111; color:#fff; }
+html[data-tema=black] header { background:#000; color:#fff; border-bottom-color:#333; }
+html[data-tema=black] header button { background:#222; color:#fff; } html[data-tema=black] header button:hover { background:#333; }
+html[data-tema=black] header .avatar, html[data-tema=black] header #shtepia, html[data-tema=black] header #shtepia:hover { background:#fff; color:#111; }
+html[data-tema] header #tema-btn { display:inline-flex; gap:2px; padding:3px; margin-left:auto; border-radius:999px; } .djathtas:not([hidden]) + #tema-btn { margin-left:0 !important; }
+#tema-btn span { padding:4px 11px; border-radius:999px; font-size:13px; } html[data-tema=white] #tema-btn .t-w { background:#fff; color:#111; box-shadow:0 0 0 1px #111; } html[data-tema=black] #tema-btn .t-b { background:#fff; color:#111; }
+@media screen {
+  html[data-tema] .onl-butonat .onl-buton { background:#fff; color:#111; border:1px solid #111; box-shadow:none; } html[data-tema] .onl-butonat .onl-buton.onl-b-shitje { background:#111; color:#fff; }
+  html[data-tema=black] .onl-butonat .onl-buton { background:#161616; color:#fff; border-color:#444; } html[data-tema=black] .onl-butonat .onl-buton.onl-b-shitje { background:#fff; color:#111; border-color:#fff; }
+  html[data-tema=black] main [style*="background:#f"]:not(i):not(.gj-rreth), html[data-tema=black] .mf-mbi [style*="background:#f"], html[data-tema=black] .pr-dialog-stil [style*="background:#f"] { background:#242424 !important; }
+  html[data-tema=black] main [style*="color:#3a1240"], html[data-tema=black] main [style*="color:#1f1f1c"], html[data-tema=black] main [style*="color:#1d1320"], html[data-tema=black] main [style*="color:#666"], html[data-tema=black] main [style*="color:#6b5f73"] { color:#ddd !important; }
+  html[data-tema=black] #sh-barkodi, html[data-tema=black] #ll-barkodi { background:#fff; color:#111; }
+}
+.mf-dy { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:14px; align-items:start; }
 .mf-masat { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px 12px; } .mf-masat input { width:100%; box-sizing:border-box; }   /* 👗 Minna online (093) */
 .mf-kuti { flex-direction:row; display:flex; align-items:center; gap:8px; margin-bottom:8px; } .mf-kuti input { min-width:0; width:18px; height:18px; margin:0; padding:0; }
 .mf-lista { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap:10px; }
@@ -505,6 +539,7 @@
 <body>
 <header>
   <button id="shtepia" hidden title="Kthehu te kryefaqja">← Kryefaqja</button>
+  <span id="mf-logo" role="img" aria-label="MINNA Fashion"></span>
   <h1 id="titulli" hidden>Patron Dantel ↔ Pro-Data</h1>
   <div class="dep" id="dep" hidden>
     <button type="button" id="dep-btn" aria-haspopup="true" aria-expanded="false">🏢 <span id="dep-tek">Të gjitha departamentet</span> ▾</button>
@@ -515,6 +550,7 @@
     <span><span id="d-shkrim" class="drite"></span><span id="t-shkrim">Shkrimi…</span></span>
   </div>
   <div class="djathtas" id="perdoruesi" hidden><span class="avatar" id="avatar"></span><span id="emri-perdoruesit"></span><button id="instalo-btn" title="Instalo Patron Dantel si aplikacion në këtë kompjuter" hidden>📲 Instalo</button><button id="pr-btn" title="Printerat e këtij aparati">🖨️</button><button id="dil">Dil</button></div>
+  <button type="button" id="tema-btn" title="Ndrysho pamjen: e bardhë ose e zezë"><span class="t-w">White</span><span class="t-b">Black</span></button>
 </header>
 
 <div id="hyrja">
@@ -525,7 +561,7 @@
     <button class="kryesor" type="submit" style="width:100%">Hyr</button>
   </form>
   <div class="mesazh" id="h-mesazh"></div>
-  <p class="zbehte">I njëjti numër telefoni dhe fjalëkalim si te Patron Dantel.</p>
+  <p class="zbehte" id="h-shenim">I njëjti numër telefoni dhe fjalëkalim si te Patron Dantel.</p>
 </div>
 
 <div id="aplikacioni">
@@ -1303,6 +1339,7 @@
   <!-- ===== 👗 MINNA FASHION: SHITJA ONLINE E FUSTANAVE (093) ===== -->
   <section class="faqe" id="f-mf_home">
     <div id="mf-home-shenim"></div>
+    <div class="butona" id="mf-home-paneli" style="justify-content:center;margin:0 0 6px" hidden><button class="dyte" type="button" data-shko="mf_paneli">📊 Paneli i Minna Fashion</button></div>
     <div class="onl-butonat">
       <button class="onl-buton onl-b-shitje" data-shko="mf_shitje">🛒<b>Shitje Online</b><small>Regjistro një porosi të re</small></button>
       <button class="onl-buton onl-b-porosite" data-shko="mf_lista">📋<b>Kontrollo Porositë</b><small>Ku ka arritur secila porosi</small></button>
@@ -1311,6 +1348,12 @@
       <button class="onl-buton onl-b-mungesa" data-shko="mungesat">🔍<b>S'e kemi</b><small>Klientja kërkoi diçka që mungon · screenshot</small></button>
       <button class="onl-buton onl-b-dalje" data-shko="mf_ver" id="mf-home-ver" hidden>✅<b>Verifikimi</b><small>Prodhim, stok ose kthim</small></button>
     </div>
+  </section>
+
+  <section class="faqe" id="f-mf_paneli">
+    <div class="rresht" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Paneli i Minna Fashion <span class="live">LIVE</span></h2><span class="zbehte" id="mf-n-koha"></span></div>
+    <div class="chips" id="mf-n-periudha" style="margin-bottom:12px"></div>
+    <div id="mf-n-trupi"></div>
   </section>
 
   <section class="faqe" id="f-mf_shitje">
@@ -1339,7 +1382,7 @@
       <label>Emri i fustanit * <input id="mf-p-emri" maxlength="200" autocomplete="off"></label>
       <label>Kodi i fustanit <input id="mf-p-kodi" maxlength="60" autocomplete="off" placeholder="K6-…  (bosh = s'ka ende)"></label>
       <label>Ngjyra * <input id="mf-p-ngjyra" maxlength="100" autocomplete="off"></label>
-      <label>Numri rendor <span class="rresht" style="margin:0;flex-wrap:nowrap"><input id="mf-p-nr" maxlength="30" autocomplete="off" placeholder="N6-…  (bosh = s'ka ende)"><button class="dyte" type="button" id="mf-nr-radhes" style="white-space:nowrap">Merr numrin</button></span></label>
+      <label>Numri rendor <input id="mf-p-nr" maxlength="30" autocomplete="off" placeholder="N6-…  (bosh = s'ka ende)"></label>
     </div>
     <div class="zbehte" style="margin:4px 0 6px">Madhësia *</div>
     <div class="chips" id="mf-madhesia"></div>
@@ -1645,10 +1688,11 @@ const stokuHTML = (a) => (teGjithaMag()
 // ---------- Rolet dhe menytë ----------
 const MENYTE = {
   admin: [['paneli', '📊 Paneli'], ['arka', '🧾 Arka'], ['shitjet', '🛒 Shitjet'], ['telposta', '📮 Tel-Post'], ['analiza', '🤖 Analiza Online AI'],['mungesat', "🔍 S'e kemi"], ['pakod', '⚡ Pa kod'], ['blerjet', '📦 Blerjet'], ['furnitoret', '🚚 Furnitorët'], ['depo', '🏭 Depo'], ['pagesat', '💶 Arka dhe pagesat'],
-          ['stafi', '👷 Burime njerëzore'], ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['gjej', '🔎 Gjej artikullin'], ['origjina', '🌍 Origjina'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['shitje', '➕ Faturë'], ['regjistrim', '📝 Regjistrim'], ['transfer', '🔁 Transfer'], ['mf_home', '👗 Minna online']],
+          ['stafi', '👷 Burime njerëzore'], ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['gjej', '🔎 Gjej artikullin'], ['origjina', '🌍 Origjina'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['shitje', '➕ Faturë'], ['regjistrim', '📝 Regjistrim'], ['transfer', '🔁 Transfer'], ['mf_paneli', '👗 Minna: paneli'], ['mf_home', '👗 Minna online']],
   depo: [['depo', '🏭 Depo'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['pakod', '⚡ Pa kod']],
   hr: [['stafi', '👷 Burime njerëzore']],
   minna_online: [['mf_home', '🏠 Kryefaqja'], ['mf_shitje', '🛒 Shitje Online'], ['mf_lista', '📋 Kontrollo Porositë'], ['mf_gjej', '🔎 Gjej artikullin'], ['mf_llogaria', '👤 Llogaria ime'], ['mungesat', "🔍 S'e kemi"]],   // 👗 Minna Fashion (093)
+  minna_admin: [['mf_paneli', '📊 Paneli'], ['mf_lista', '📋 Porositë'], ['mf_ver', '✅ Verifikimi'], ['mf_shitje', '🛒 Shitje Online'], ['mf_gjej', '🔎 Gjej artikullin'], ['mungesat', "🔍 S'e kemi"]],   // Super Admini i Minnës (094)
   minna_verifikues: [['mf_ver', '✅ Verifikimi i porosive'], ['mf_gjej', '🔎 Gjej artikullin']],
   levizje: [['tablet', '📦 Lëvizjet nga Patroni']],   // tableti i lëvizjeve interne (084): vetëm marrje/kthim mall nga Patroni   // përgjegjësi i burimeve njerëzore sheh vetëm këtë faqe (dhe s'ka qasje në të dhënat e Pro-Data-s)
   // Depo dhe Transferi (magazina të tjera) mbeten vetëm te Super Admini
@@ -1665,7 +1709,7 @@ const NGARKUESIT = {};
 function hapFaqen(emri) {
   document.querySelectorAll('#menyja button').forEach((b) => b.classList.toggle('aktive', b.dataset.faqe === emri));
   document.querySelectorAll('section.faqe').forEach((s) => s.classList.toggle('aktive', s.id === 'f-' + emri));
-  depShenim(emri);
+  depShenim(emri); temaVendos(emri);
   const meKthim = !!(profili && KRYEFAQJA[profili.roli] && emri !== KRYEFAQJA[profili.roli]);
   $('shtepia').hidden = !meKthim;
   if (meKthim && !(history.state && history.state.faqe)) history.pushState({ faqe: emri }, '');   // butoni "prapa" i telefonit → kryefaqja
@@ -1703,7 +1747,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
     if (!$('f-shitje')) { location.reload(); return; }   // faqja ishte zëvendësuar me mesazhin "pa rol": rinis që hyrja tjetër të ketë gjithë aplikacionin
     $('statusi').hidden = $('titulli').hidden = $('shtepia').hidden = true; nisur = false; return; }
   if (nisur) return; nisur = true;
-  const { data } = await sb.from('prodata_perdoruesit').select('roli, emri, lejo_regjistrim, pika').eq('user_id', perdoruesi.id).maybeSingle();
+  const { data } = await sb.from('prodata_perdoruesit').select('roli, emri, lejo_regjistrim, pika, titulli').eq('user_id', perdoruesi.id).maybeSingle();
   profili = data;
   $('dep').hidden = true;   // zgjedhja e departamentit lart: vetëm Super Admini (depNis e shfaq)
   if (!profili || !profili.roli) {
@@ -1718,7 +1762,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
     return;
   }
   const eAdmin = profili.roli === 'admin', emriP = profili.emri || (perdoruesi.email || '').split('@')[0];
-  $('emri-perdoruesit').textContent = eAdmin ? `${emriP} · Super Admin` : emriP;
+  $('emri-perdoruesit').textContent = eAdmin || profili.roli === 'minna_admin' ? `${emriP} · ${profili.titulli || 'Super Admin'}` : emriP;   // titulli p.sh. "Developer" (094)
   $('avatar').textContent = (emriP[0] || '?').toUpperCase();
   document.querySelectorAll('[data-shko="mall"], [data-shko="pranimi"]').forEach((b) => { b.hidden = !profili.lejo_regjistrim; });   // Super Admin e lejon/ndalon për çdo llogari
   $('statusi').hidden = $('titulli').hidden = !eAdmin;
@@ -1743,14 +1787,14 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
   ngarkoQytetetTP();
   if (eAdmin) { statusi(); setInterval(() => { if (!document.hidden) statusi(); }, 15000); }   // dritat e lidhjes i sheh vetëm Super Admini
   const ngaLinku = location.hash.slice(1);   // p.sh. ura.html#depo (nga linku i vjetër depo.html)
-  hapFaqen(MENYTE[profili.roli].some(([k]) => k === ngaLinku) ? ngaLinku : MENYTE[profili.roli][0][0]);
+  hapFaqen(MENYTE[profili.roli].some(([k]) => k === ngaLinku) ? ngaLinku : MF_HOSTI && eAdmin ? 'mf_paneli' : MENYTE[profili.roli][0][0]);
   setTimeout(() => ngarkoLib(LIB_BARKOD).catch(() => {}), 3000);
   setTimeout(radhaPunoj, 2000);   // shitjet që mbetën në pajisje (pa internet / faqja u mbyll) kryhen vetë
   let rtKohe;   // disa ndryshime njëherësh = një rifreskim i vetëm
   sb.channel('faturat').on('postgres_changes', { event: '*', schema: 'public', table: 'app_faturat' }, () => {
     clearTimeout(rtKohe); rtKohe = setTimeout(() => { const a = document.querySelector('section.faqe.aktive'); if (a && NGARKUESIT[a.id.slice(2)]) NGARKUESIT[a.id.slice(2)](true); }, 400);
   }).subscribe();
-  if (['admin', 'minna_online', 'minna_verifikues'].includes(profili.roli)) mfNis();
+  if (profili.roli === 'admin' || /^minna_/.test(profili.roli)) mfNis();
   // 🔔 mall i ri për etiketa (16.11.2026): depoja dhe Super Admini njoftohen sapo një pranim "përfundohet"
   if (['admin', 'depo'].includes(profili.roli)) {
     etNjoftimet();
@@ -1763,7 +1807,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-25a';
+const FAQJA_VERSIONI = '2026-12-25b';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -5619,7 +5663,7 @@ $('mn-ruaj').onclick = async () => {
   btn.disabled = false;
 };
 async function mnNgarko() {
-  const eAdmin = profili.roli === 'admin';
+  const eAdmin = mfAdmin();
   const [prej, deri] = eAdmin ? mnKufijte(mnPeriudha) : mnKufijte('sot');
   $('mn-galeria').innerHTML = '<p class="zbehte">⏳ Po ngarkohen…</p>';
   const { data, error } = await sb.from('kerkesat_mungese').select('*').gte('krijuar', fillimiDitesKS(prej).toISOString()).lt('krijuar', fillimiDitesKS(deri).toISOString())
@@ -5638,7 +5682,7 @@ async function mnNgarko() {
   mnVizato();
 }
 function mnVizato() {
-  const eAdmin = profili.roli === 'admin', sh = eAdmin ? $('mn-shitesja').value : '', ka = eAdmin ? $('mn-f-kanali').value : '';
+  const eAdmin = mfAdmin(), sh = eAdmin ? $('mn-shitesja').value : '', ka = eAdmin ? $('mn-f-kanali').value : '';
   const lista = mnLista.filter((k) => (!sh || k.krijuar_emri === sh) && (!ka || k.kanali === ka));
   const nrFoto = lista.reduce((s, k) => s + k.fotot.length, 0);
   $('mn-permbledhja').textContent = lista.length ? `${lista.length} kërkesa · ${nrFoto} foto${eAdmin ? ' · kliko foton për ta hapur të madhe (zoom)' : ''}` : '';
@@ -5651,7 +5695,7 @@ function mnVizato() {
   const emriDites = (d) => (d === dataKS() ? 'Sot · ' : d === ditaPlus(dataKS(), -1) ? 'Dje · ' : '') + `${DITET[new Date(d + 'T12:00:00Z').getUTCDay()]} ${d.slice(8)}.${d.slice(5, 7)}`;
   $('mn-galeria').innerHTML = [...ditet].map(([d, kk]) => `<div class="mn-dita">${esc(emriDites(d))} · ${kk.length} kërkesa</div><div class="mn-grid">${kk.map((k) => {
     const oraVet = new Date(k.krijuar).toLocaleTimeString('sq-AL', { timeZone: 'Europe/Belgrade', hour: '2-digit', minute: '2-digit' });
-    const fshihet = eAdmin || (k.krijuar_nga === perdoruesi.id && Date.now() - new Date(k.krijuar) < 864e5);
+    const fshihet = profili.roli === 'admin' || (k.krijuar_nga === perdoruesi.id && Date.now() - new Date(k.krijuar) < 864e5);
     return `<div class="mn-karte"><button class="mn-foto" data-i="${fillimi.get(k.id)}" title="Hape të madhe">${mnUrl.get(k.fotot[0]) ? `<img src="${esc(mnUrl.get(k.fotot[0]))}" loading="lazy" alt="kërkesa e klientit">` : ''}${k.fotot.length > 1 ? `<span class="mn-sa">${k.fotot.length} foto</span>` : ''}</button>
       <div class="mn-info">${fshihet ? `<button class="heq" data-fshi="${k.id}" title="Fshije">🗑</button>` : ''}<b>${esc(oraVet)}</b>${k.kanali ? ' · ' + esc(k.kanali) : ''}<br><span class="zbehte">${esc(k.krijuar_emri || '')}</span>${k.pershkrimi ? `<div>${esc(k.pershkrimi)}</div>` : ''}</div></div>`; }).join('')}</div>`).join('');
   $('mn-galeria').querySelectorAll('.mn-foto').forEach((b) => b.onclick = () => hapZoom(fotot, +b.dataset.i));
@@ -5665,7 +5709,7 @@ function mnVizato() {
 }
 $('mn-shitesja').onchange = $('mn-f-kanali').onchange = () => mnVizato();
 NGARKUESIT.mungesat = () => {
-  const eAdmin = profili.roli === 'admin';
+  const eAdmin = mfAdmin();
   if (!mnKanali) { try { mnKanali = localStorage.getItem('mn-kanali'); } catch {} }
   if (!MN_KANALET.includes(mnKanali)) mnKanali = profili.roli === 'shitese_fizike' ? 'Në dyqan' : 'Instagram';
   mnKanaletVizato(); mnFototVizato();
@@ -8844,7 +8888,7 @@ function prVizato() {
 }
 
 // ---------- Administrimi: përdoruesit dhe rolet (vetëm Super Admin i ndryshon) ----------
-const ROLET = { admin: 'Super Admin', arka: 'ARKA', shitese_online: 'Shitëse online', shitese_fizike: 'Shitëse fizike', depo: 'Depo', hr: 'Burime njerëzore', levizje: 'Tableti i lëvizjeve', minna_online: 'Minna: shitëse online', minna_verifikues: 'Minna: verifikues porosish' };
+const ROLET = { admin: 'Super Admin', arka: 'ARKA', shitese_online: 'Shitëse online', shitese_fizike: 'Shitëse fizike', depo: 'Depo', hr: 'Burime njerëzore', levizje: 'Tableti i lëvizjeve', minna_online: 'Minna: shitëse online', minna_verifikues: 'Minna: verifikues porosish', minna_admin: 'Minna: Super Admin' };
 let adLista = [];
 function adVizato() {
   const q = $('ad-kerko').value.trim().toLowerCase(), f = $('ad-filtri').value, uAdmin = profili.roli === 'admin';
@@ -8856,7 +8900,7 @@ function adVizato() {
     const dep = DEP_ROLET.includes(x.roli)
       ? `<select class="ad-pika" title="Departamenti i kësaj llogarie">${pikat.map((p) => `<option value="${esc(p.kodi)}" ${(x.pika || 'patron') === p.kodi ? 'selected' : ''}>${esc(p.emri)}</option>`).join('')}</select>`
       : `<span class="zbehte">${x.roli === 'admin' ? 'të gjitha' : '—'}</span>`;
-    return `<tr data-id="${x.user_id}"><td>${esc(x.llogaria)}${vetja ? ' <span class="shenje s-ok">ti</span>' : ''}</td>
+    return `<tr data-id="${x.user_id}"><td>${esc(x.llogaria)}${x.titulli ? ` <span class="shenje s-hapur">${esc(x.titulli)}</span>` : ''}${vetja ? ' <span class="shenje s-ok">ti</span>' : ''}</td>
       <td><input class="ad-emri" value="${esc(x.emri || '')}" placeholder="emri" style="width:150px"></td>
       <td><select class="ad-roli" ${vetja ? 'disabled' : ''}><option value="">— pa qasje —</option>${Object.entries(ROLET).map(([k, t]) => `<option value="${k}" ${x.roli === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
       <td>${dep}</td>
@@ -8930,7 +8974,8 @@ NGARKUESIT.admin = async () => {
   const [lista, { data: k }] = await Promise.all([
     uAdmin ? sb.rpc('prodata_admin_lista') : sb.from('prodata_perdoruesit').select('user_id, emri, roli, shtuar').order('shtuar'),
     sb.from('prodata_komandat').select('krijuar, lloji, statusi, rezultati, gabimi').order('krijuar', { ascending: false }).limit(50)]);
-  adLista = (lista.data || []).map((x) => ({ ...x, llogaria: x.llogaria || x.emri || '—', hyrja_fundit: x.hyrja_fundit || null }));
+  const { data: tt } = uAdmin ? await sb.from('prodata_perdoruesit').select('user_id, titulli').not('titulli', 'is', null) : { data: [] }, titujt = new Map((tt || []).map((x) => [x.user_id, x.titulli]));
+  adLista = (lista.data || []).map((x) => ({ ...x, titulli: titujt.get(x.user_id) || null, llogaria: x.llogaria || x.emri || '—', hyrja_fundit: x.hyrja_fundit || null }));
   $('ad-udhezim').hidden = !uAdmin; $('ad-filtri').parentElement.hidden = !uAdmin; $('ad-krijo').hidden = !uAdmin;
   adVizato();
   $('ad-komandat').innerHTML = (k || []).map((x) => `<tr><td>${oraKS(x.krijuar)}</td><td>${esc(x.lloji)}</td><td>${shenje(x.statusi)}</td><td>${x.statusi === 'kryer' ? '<b>' + esc((x.rezultati || {}).prodata_nr) + '</b>' : esc(x.gabimi || '')}</td></tr>`).join('');
@@ -8948,7 +8993,7 @@ const MF_MASAT = [['ngjyra_trupit', 'Ngjyra e trupit'], ['gjoksi', 'Gjoksi'], ['
   ['prej_belit_poshte', 'Prej belit poshtë'], ['prej_belit_qarja', 'Prej belit te qarja'], ['rrethi_krahut', 'Rrethi i krahut ndër sjetull'], ['shpatullat_poshte', 'Nga shpatullat poshtë']];
 const MF_STATUSET = { ne_verifikim: ['⏳ Në verifikim', 's-pritje'], gjilan: ['🧵 Prodhim: Gjilan', 's-ok'], prishtine: ['🧵 Prodhim: Prishtina e Re', 's-ok'], stok: ['📦 Nga stoku', 's-ok'], kthyer: ['↩️ E kthyer', 's-gabim'], anuluar: ['Anuluar', 's-hapur'] };
 const mfShenje = (s) => `<span class="shenje ${(MF_STATUSET[s] || ['', ''])[1]}">${(MF_STATUSET[s] || [esc(s)])[0]}</span>`;
-const mfShitese = () => !!profili && ['admin', 'minna_online'].includes(profili.roli), mfVerifikues = () => !!profili && ['admin', 'minna_verifikues'].includes(profili.roli);
+const mfAdmin = () => !!profili && ['admin', 'minna_admin'].includes(profili.roli), mfShitese = () => mfAdmin() || (!!profili && profili.roli === 'minna_online'), mfVerifikues = () => mfAdmin() || (!!profili && profili.roli === 'minna_verifikues');
 const mfData = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '—');
 const mfNumer = (s) => { let t = String(s || '').replace(/[€\s]/g, ''); if (!t) return null; if (t.includes(',') && t.includes('.')) t = t.replace(/\./g, ''); return Number(t.replace(',', '.')); };
 const mfFjalet = (q) => q.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -9007,10 +9052,6 @@ function mfERe(mbajKlienten) {   // mbajKlienten: fustani i dytë i së njëjtë
 $('mf-masat').innerHTML = MF_MASAT.map(([k, t]) => `<label>${t} <input data-m="${k}" maxlength="60" autocomplete="off" ${k === 'ngjyra_trupit' ? '' : 'inputmode="decimal"'}></label>`).join('');
 $('mf-cmimi').oninput = $('mf-paguar').oninput = () => { const c = mfNumer($('mf-cmimi').value), p = mfNumer($('mf-paguar').value) || 0; $('mf-mbetja').value = c > 0 && p >= 0 ? eur(c - p) : ''; };
 $('mf-pastro').onclick = () => { if (confirm('Ta pastroj krejt formularin?')) { mfERe(); $('mf-mesazh').className = 'mesazh'; } };
-$('mf-nr-radhes').onclick = async () => {
-  const { data, error } = await sb.rpc('minna_nr_radhes');
-  if (error || !data) return alert('Numri nuk u mor: ' + (error ? error.message : 'provo përsëri')); $('mf-p-nr').value = data;
-};
 NGARKUESIT.mf_shitje = async (rt) => {
   if (rt) return;
   if (!mf || mf.kryer) { mfERe(); $('mf-mesazh').className = 'mesazh'; $('mf-mesazh').innerHTML = ''; $('mf-ruaj').disabled = false; }
@@ -9150,8 +9191,8 @@ $('mf-l-mijat').onchange = () => mfListaVizato('lista');
 // ---------- Dosja e porosisë ----------
 async function mfDosja(id) {
   const p = mfPorosite.find((x) => x.id === id); if (!p) return;
-  const k = mfShitese() ? p.klienti : null, eVer = mfVerifikues() && p.statusi !== 'anuluar', imja = p.shitesja_id === perdoruesi.id || profili.roli === 'admin';
-  const ndryshon = k && imja && ['ne_verifikim', 'kthyer'].includes(p.statusi), anulon = k && p.statusi !== 'anuluar' && (profili.roli === 'admin' || ndryshon);
+  const k = mfShitese() ? p.klienti : null, eVer = mfVerifikues() && p.statusi !== 'anuluar', imja = p.shitesja_id === perdoruesi.id || mfAdmin();
+  const ndryshon = k && imja && ['ne_verifikim', 'kthyer'].includes(p.statusi), anulon = k && p.statusi !== 'anuluar' && (mfAdmin() || ndryshon);
   const rr = (t, v) => (v ? `<div><small>${t}</small>${v}</div>` : ''), foto = (l) => l.map((r, i) => `<img data-r="${esc(r)}" alt="foto ${i + 1}">`).join('');
   document.querySelector('.mf-mbi')?.remove();
   const d = document.createElement('div'); d.className = 'mf-mbi';
@@ -9166,7 +9207,7 @@ async function mfDosja(id) {
     ${k ? `<h3>🔒 Klientja dhe pagesa</h3><div class="mf-fakte">${rr('Klientja', esc(k.klienti_emri))}${rr('Telefoni', esc(k.telefoni))}${rr('Kontakti', esc(k.kontakti))}${rr('Adresa', esc([k.adresa, k.kodi_postar, k.qyteti, k.shteti].filter(Boolean).join(', ')))}${rr('Erdhi nga', esc(MF_BURIMET[k.burimi]) + (k.porosia_web ? ' · nr. ' + esc(k.porosia_web) : ''))}${rr('Çmimi', eur(k.cmimi) + ' €')}${rr('Pagoi', eur(k.paguar) + ' €' + (k.menyra_pageses ? ' · ' + esc(k.menyra_pageses) : ''))}${rr('Mbetja', `<b>${eur(k.cmimi - k.paguar)} €</b>`)}${rr('Informacione shtesë', esc(k.shenim))}</div>
       <h3>Biseda</h3><div class="onl-fotot mf-fb">${foto(k.fotot_bisedes)}</div>` : ''}
     ${eVer ? `<div class="mf-vendimi"><h3 style="margin-top:0">${p.statusi === 'ne_verifikim' ? 'Çka bëjmë me këtë porosi?' : 'Ndrysho vendimin'}</h3>
-      <label>Numri rendor <span class="rresht" style="margin:0;flex-wrap:nowrap"><input id="mf-v-nr" maxlength="30" value="${esc(p.numri_rendor || '')}" placeholder="N6-…"><button class="dyte" type="button" data-v="nr">Merr numrin</button></span></label>
+      <label>Numri rendor <input id="mf-v-nr" maxlength="30" value="${esc(p.numri_rendor || '')}" placeholder="N6-…"></label>
       <label style="display:block;margin-top:8px">Shënimi ose arsyeja <textarea id="mf-v-shenim" rows="2" maxlength="2000" style="width:100%" placeholder="për kthim është e detyrueshme: cilat materiale mungojnë"></textarea></label>
       <div class="mf-vb"><button class="kryesor" type="button" data-v="gjilan">🧵 Prodhim në Gjilan</button><button class="kryesor" type="button" data-v="prishtine">🧵 Prodhim te Prishtina e Re</button><button class="dyte" type="button" data-v="stok">📦 Merre nga stoku</button><button class="rrezik" type="button" data-v="kthyer">↩️ Ktheje: mungojnë materialet</button></div>
       <div id="mf-v-stoku" hidden><label>Kërko në stok <input id="mf-v-sk" autocomplete="off" style="width:100%"></label><div id="mf-v-sl"></div></div></div>` : ''}
@@ -9182,7 +9223,7 @@ async function mfDosja(id) {
   });
   const vendos = async (vendimi, shtesa = {}) => {
     const nr = d.querySelector('#mf-v-nr').value.trim(), shenim = d.querySelector('#mf-v-shenim').value.trim();
-    if (['gjilan', 'prishtine'].includes(vendimi) && !nr) { m.className = 'mesazh gabim'; m.textContent = '⚠️ Shkruaj numrin rendor ose shtyp "Merr numrin".'; return; }
+    if (['gjilan', 'prishtine'].includes(vendimi) && !nr) { m.className = 'mesazh gabim'; m.textContent = '⚠️ Shkruaj numrin rendor.'; return; }
     if (vendimi === 'kthyer' && !shenim) { m.className = 'mesazh gabim'; m.textContent = '⚠️ Shkruaj arsyen: cilat materiale mungojnë?'; d.querySelector('#mf-v-shenim').focus(); return; }
     if (!confirm({ gjilan: `Ta nis ${nr} për prodhim në Gjilan?`, prishtine: `Ta nis ${nr} për prodhim te Prishtina e Re?`, stok: `Ta marr nga stoku: ${shtesa.pershkrimi}?`, kthyer: 'Ta kthej porosinë te shitësja?' }[vendimi])) return;
     d.querySelectorAll('.mf-vendimi button').forEach((b) => { b.disabled = true; }); m.className = 'mesazh pritje'; m.textContent = '⏳ Po ruhet…';
@@ -9199,7 +9240,6 @@ async function mfDosja(id) {
     sl.querySelectorAll('button').forEach((b) => b.onclick = () => vendos('stok', { artikulli_id: b.dataset.a, magazina: b.dataset.m, pershkrimi: b.dataset.t }));
   };
   const veprimet = { mbyll, print: () => mfPrinto(p), ndrysho: () => { mbyll(); mfHapPerNdryshim(p); }, gjilan: () => vendos('gjilan'), prishtine: () => vendos('prishtine'), kthyer: () => vendos('kthyer'),
-    nr: async () => { const { data, error } = await sb.rpc('minna_nr_radhes'); if (error || !data) { m.className = 'mesazh gabim'; m.textContent = '❌ Numri nuk u mor: ' + (error ? error.message : ''); } else d.querySelector('#mf-v-nr').value = data; },
     stok: () => { const z = d.querySelector('#mf-v-stoku'), i = d.querySelector('#mf-v-sk'); z.hidden = false; if (!i.value) i.value = p.lloji === 'ekzistues' && p.kodi ? p.kodi : p.emri; i.oninput = () => { clearTimeout(sKohe); sKohe = setTimeout(kerkoStok, 300); }; kerkoStok(); z.scrollIntoView({ block: 'nearest' }); },
     anulo: async () => { const a = prompt('Pse anulohet porosia?'); if (a === null) return; const { error } = await sb.rpc('minna_anulo', { p_id: p.id, p_arsyeja: a }); if (error) { m.className = 'mesazh gabim'; m.textContent = '❌ ' + error.message; } else { mbyll(); rifresko(); } } };
   d.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => veprimet[b.dataset.v]());
@@ -9247,17 +9287,84 @@ NGARKUESIT.mf_llogaria = async () => {
   mfVizatoKartat('mf-a-lista', l.slice(0, 100), true);
 };
 NGARKUESIT.mf_home = async () => {
-  $('mf-home-ver').hidden = !mfVerifikues();
+  $('mf-home-ver').hidden = !mfVerifikues(); $('mf-home-paneli').hidden = !mfAdmin();
   const pyet = (s, imet) => { let q = sb.from('minna_porosite').select('id', { count: 'exact', head: true }).eq('statusi', s); if (imet) q = q.eq('shitesja_id', perdoruesi.id); return q; };
-  const [k, v] = await Promise.all([pyet('kthyer', profili.roli !== 'admin'), mfVerifikues() ? pyet('ne_verifikim') : { count: 0 }]);
+  const [k, v] = await Promise.all([pyet('kthyer', !mfAdmin()), mfVerifikues() ? pyet('ne_verifikim') : { count: 0 }]);
   $('mf-home-shenim').innerHTML = (k.count ? `<div class="udhezim" style="cursor:pointer" data-f="lista" data-s="kthyer">↩️ <b>${k.count}</b> ${k.count === 1 ? 'porosi u kthye' : 'porosi u kthyen'} nga verifikimi. Kliko për t'i parë.</div>` : '') + (v.count ? `<div class="udhezim" style="cursor:pointer" data-f="ver" data-s="ne_verifikim">⏳ <b>${v.count}</b> porosi presin verifikim.</div>` : '');
   $('mf-home-shenim').querySelectorAll('[data-f]').forEach((x) => x.onclick = () => { mfPamja[x.dataset.f].filtri = x.dataset.s; hapFaqen('mf_' + x.dataset.f); });
 };
 function mfNis() {   // lista rifreskohet vetë kur vjen ose ndryshon një porosi
-  let kohe; const rifresko = () => { clearTimeout(kohe); kohe = setTimeout(() => { const a = document.querySelector('section.faqe.aktive'), f = a ? a.id.slice(2) : ''; if (/^mf_(home|lista|ver|llogaria)$/.test(f)) NGARKUESIT[f](true); }, 400); };
+  let kohe; const rifresko = () => { clearTimeout(kohe); kohe = setTimeout(() => { const a = document.querySelector('section.faqe.aktive'), f = a ? a.id.slice(2) : ''; if (/^mf_(home|lista|ver|llogaria|paneli)$/.test(f)) NGARKUESIT[f](true); }, 400); };
   sb.channel('minna-porosite').on('postgres_changes', { event: '*', schema: 'public', table: 'minna_porosite' }, rifresko).subscribe();
   setInterval(() => { if (!document.hidden) rifresko(); }, 120000);
 }
+
+// ---------- Paneli i Minnës (094): porositë online + shitjet e dyqaneve nga Pro-Data ----------
+let mfNPeriudha = 'sot', mfNRadha = 0;
+NGARKUESIT.mf_paneli = async (rt) => {
+  mfChips('mf-n-periudha', [['sot', 'Sot'], ['dje', 'Dje'], ['java', 'Kjo javë'], ['muaji', 'Ky muaj'], ['30', '30 ditët e fundit']], mfNPeriudha, (k) => { mfNPeriudha = k; NGARKUESIT.mf_paneli(); });
+  const r = ++mfNRadha, el = $('mf-n-trupi'); if (!rt) el.innerHTML = '<p class="zbehte">⏳ Po ngarkohet…</p>';
+  const [prej, deri] = mnKufijte(mfNPeriudha), { data: d, error } = await sb.rpc('minna_paneli', { p_prej: prej, p_deri: deri });
+  if (r !== mfNRadha) return; if (error) { el.innerHTML = '<p class="mesazh gabim">❌ ' + esc(error.message) + '</p>'; return; }
+  const kt = (t, v, s) => '<div class="karte"><div class="tit">' + t + '</div><div class="vl">' + v + '</div><div class="det">' + s + '</div></div>', shuma = (l) => l.reduce((t, x) => t + Number(x.shuma), 0), nr = (l) => l.reduce((t, x) => t + x.n, 0);
+  const tab = (titulli, koka, rr) => '<div><h3>' + titulli + '</h3>' + (rr.length ? '<div class="tabela"><table><thead><tr>' + koka.map((k, i) => '<th' + (i ? ' class="num"' : '') + '>' + k + '</th>').join('') + '</tr></thead><tbody>' + rr.map((x) => '<tr>' + x.map((v, i) => '<td' + (i ? ' class="num"' : '') + '>' + v + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' : '<p class="zbehte">Asgjë në këtë periudhë.</p>') + '</div>';
+  const st = d.statuset, o = d.online;
+  el.innerHTML = '<div class="karta">' + kt('Porosi online', o.n, eur(o.shuma) + ' € gjithsej') + kt('Paguar online', eur(o.paguar) + ' €', 'mbetja ' + eur(o.shuma - o.paguar) + ' €') + kt('Presin verifikim', st.ne_verifikim || 0, (st.kthyer || 0) + ' të kthyera') + kt('Në prodhim', (st.gjilan || 0) + (st.prishtine || 0), 'Gjilan ' + (st.gjilan || 0) + ' · Prishtina e Re ' + (st.prishtine || 0)) + kt('Shitjet në Pro-Data', eur(shuma(d.dyqanet)) + ' €', nr(d.dyqanet) + ' fatura') + '</div>'
+    + '<div class="mf-dy">' + tab('Shitëset online', ['Shitësja', 'Porosi', 'Shuma €', 'Paguar €'], d.shiteset.map((x) => [esc(x.emri), x.n, eur(x.shuma), eur(x.paguar)])) + tab('Prej nga erdhën', ['Burimi', 'Porosi', 'Shuma €'], d.burimet.map((x) => [esc(MF_BURIMET[x.emri] || x.emri), x.n, eur(x.shuma)]))
+    + tab('Shitjet sipas vendit (Pro-Data)', ['Vendi', 'Fatura', 'Shuma €'], d.dyqanet.map((x) => [esc(x.emri), x.n, eur(x.shuma)])) + tab('Shitjet sipas shitësit (Pro-Data)', ['Shitësi', 'Fatura', 'Shuma €'], d.agjentet.map((x) => [esc(x.emri), x.n, eur(x.shuma)])) + '</div>'
+    + tab('Faturat e fundit (Pro-Data)', ['Fatura', 'Data', 'Vendi', 'Klienti', 'Shitësi', 'Shuma €'], d.fundit.map((x) => [esc(x.nr), mfData(x.dita), esc(x.vendi), esc(x.klienti || ''), esc(x.agjenti || ''), eur(x.totali)]))
+    + '<p class="zbehte">Porositë online janë nga ky sistem; faturat vijnë nga Pro-Data (Showroom, Departamenti Online, Prizren). Mos i mblidh bashkë: e njëjta shitje online mund të jetë në të dyja.</p>';
+  $('mf-n-koha').textContent = d.perditesuar ? 'Pro-Data: ' + oraKS(d.perditesuar) : '';
+};
+
+// ---------- Pamja e Minnës: bardhë / zi (094) ----------
+// Ngjyrat e Patronit janë të shkruara nëpër gjithë CSS-in; temaNderto() i lexon rregullat e faqes dhe i përkthen: vjollca → e zezë/gri,
+// dhe te "Black" sfondet e çelëta → të errëta, shkronjat e errëta → të çelëta. Çdo stil i ri i shtuar më vonë përkthehet vetë. Printimi s'preket.
+const MF_HOSTI = document.documentElement.dataset.host === 'minna';
+const mfMarka = (faqja) => MF_HOSTI || /^mf_/.test(faqja || '') || (!!profili && (/^minna_/.test(profili.roli) || (DEP_ROLET.includes(profili.roli) && ['fashion', 'prizren', 'online'].includes(profili.pika))));
+const temaZgjedhur = () => { try { return localStorage.getItem('mf-tema') === 'black' ? 'black' : 'white'; } catch { return 'white'; } };
+function temaNgjyra(tekst, tema, lloji) {   // lloji: b = sfond, c = shkronja, v = vijë, h = hije
+  return tekst.replace(/rgba?\(([^)]+)\)/g, (e, t) => {
+    let [r, g, b, a = 1] = t.split(/[\s,\/]+/).filter(Boolean).map(Number); r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, n = 0;
+    if (d) n = 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    if (n >= 262 && n <= 338) { if (s > 0.25 && l < 0.55) l = 0.067; s = 0; }   // vjollca / pink e Patronit
+    if (tema === 'black' && lloji !== 'h') {
+      if (lloji === 'b') { if (l > 0.6) { if (a > 0.6) { l = Math.min(0.3, 0.09 + (1 - l) * 0.9); s = Math.min(s, 0.35); } } else if (s < 0.1 && a > 0.95) l = Math.max(l, 0.17); }
+      else if (lloji === 'c') { if (l < 0.6) l = Math.min(0.95, Math.max(0.68, 1 - l * 0.6)); }
+      else if (l > 0.6) { l = 0.23; s = Math.min(s, 0.35); } else if (s < 0.1) l = 0.6;
+    }
+    return 'hsla(' + Math.round(n) + ',' + Math.round(s * 100) + '%,' + Math.round(l * 1000) / 10 + '%,' + a + ')';
+  });
+}
+function temaNderto(tema) {
+  const p = 'html[data-tema=' + tema + '] ', dalja = [];
+  const ndaj = (s) => { const o = []; let t = '', k = 0; for (const c of s) { if (c === '(') k++; if (c === ')') k--; if (c === ',' && !k) { o.push(t.trim()); t = ''; } else t += c; } o.push(t.trim()); return o; };
+  const rregullat = (lista) => {
+    for (const r of lista) {
+      if (r.type === CSSRule.MEDIA_RULE) { if (!/print/.test(r.conditionText)) { dalja.push('@media ' + r.conditionText + ' {'); rregullat(r.cssRules); dalja.push('}'); } continue; }
+      if (r.type !== CSSRule.STYLE_RULE || /:root|data-tema|#mf-logo|#tema-btn|#printimi|#zoom|#dk-skaneri/.test(r.selectorText)) continue;
+      const dekl = r.style.cssText.split(/;\s*(?![^(]*\))/).map((x) => x.match(/^([a-z-]+):\s*(.+)$/)).filter((m) => m && /^(color|background|background-color|background-image|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|box-shadow|fill|stroke|accent-color)$/.test(m[1]) && !m[2].includes('url('));
+      if (!dekl.length) continue;
+      const meMarke = dekl.some((m) => /^background/.test(m[1]) && /--kryesor/.test(m[2]));   // sfond i markës: te "Black" ai është i bardhë, pra shkronjat bëhen të zeza
+      dalja.push(ndaj(r.selectorText).map((s) => p + s).join(',') + '{' + dekl.map(([, k, v]) => {
+        if (tema === 'black' && k === 'color' && meMarke && /rgb\(255, 255, 255\)|white|#fff/.test(v)) return 'color:#111';
+        const w = v.replace(/\bwhite\b/g, 'rgb(255, 255, 255)').replace(/\bblack\b/g, 'rgb(0, 0, 0)');
+        return k + ':' + temaNgjyra(w, tema, /^background/.test(k) ? 'b' : k === 'box-shadow' ? 'h' : /^(border|outline)/.test(k) ? 'v' : 'c');
+      }).join(';') + '}');
+    }
+  };
+  for (const f of [...document.styleSheets]) { if (f.ownerNode && f.ownerNode.id && f.ownerNode.id.startsWith('tema-css')) continue; try { rregullat(f.cssRules); } catch {} }
+  const s = document.createElement('style'); s.id = 'tema-css-' + tema; s.textContent = '@media screen {\n' + dalja.join('\n') + '\n}'; document.head.insertBefore(s, document.head.querySelector('style'));   // para stilit të faqes: rregullat me dorë të temës fitojnë kur janë barabar
+}
+function temaVendos(faqja) {
+  const h = document.documentElement;
+  if (!mfMarka(faqja)) { delete h.dataset.tema; if (!MF_HOSTI) document.querySelector('meta[name=theme-color]').content = '#7A2A78'; return; }
+  const t = temaZgjedhur(); if (!$('tema-css-' + t)) temaNderto(t);
+  h.dataset.tema = t; document.querySelector('meta[name=theme-color]').content = t === 'black' ? '#000000' : '#ffffff';
+}
+$('tema-btn').onclick = () => { try { localStorage.setItem('mf-tema', temaZgjedhur() === 'black' ? 'white' : 'black'); } catch {} const a = document.querySelector('section.faqe.aktive'); temaVendos(a ? a.id.slice(2) : ''); };
+if (MF_HOSTI) { $('h-shenim').textContent = 'Hyr me llogarinë që ta ka dhënë Super Admini.'; temaVendos(''); }
 </script>
 </body>
 </html>
