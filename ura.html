@@ -736,6 +736,7 @@ html[data-tema] header #tema-btn { display:inline-flex; gap:2px; padding:3px; ma
     <div class="onl-fotot" id="onl-foto-lista"></div>
     <div class="totali">Totali: <span id="onl-totali">0.00</span> €</div>
     <div class="pgz" id="onl-pagesa" data-lloji="online"><b>💳 Si paguan klienti? *</b><div class="pgz-btn"></div></div>
+    <div class="karte" id="onl-posta" hidden style="margin:10px 0"><label class="tp-kuti" style="font-weight:600"><input type="checkbox" id="onl-patr"> <span id="onl-patr-t">Hiq transportin</span></label><div id="onl-posta-t" style="margin-top:6px"></div></div>
     <div class="butona">
       <button class="kryesor" id="onl-regjistro">✅ Regjistro porosinë</button>
       <button class="dyte" id="onl-telposta">📮 Kopjo për Telposta</button>
@@ -1865,7 +1866,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-26a';
+const FAQJA_VERSIONI = '2026-12-26b';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -2274,7 +2275,7 @@ function pgzVizato(id, vlera = null) {
   const el = $(id), lloji = el.dataset.lloji;
   el.dataset.v = vlera || ''; el.classList.remove('mungon');
   el.querySelector('.pgz-btn').innerHTML = PAGESAT_LLOJI[lloji].map((v) => `<button type="button" data-v="${v}" class="${v === vlera ? 'zgjedhur' : ''}">${pgEmri(v, lloji)}</button>`).join('');
-  el.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => pgzVizato(id, b.dataset.v));
+  el.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => { pgzVizato(id, b.dataset.v); if (id === 'onl-pagesa') { $('onl-patr').checked = tpParapaguar({ menyra_pagese: b.dataset.v }); onlVizato(); } });   // parapagim → transporti hiqet vetë, shitësja mund ta kthejë
 }
 const pgzVlera = (id) => $(id).dataset.v || null;
 function pgzKerko(id) {   // true nëse është zgjedhur; përndryshe e ndriçon dhe pyet
@@ -6910,7 +6911,11 @@ const TP_TRANSPORTI = {
 const TP_TRANSPORTI_KLIENTI = { KS: 2.5 };
 const tpTransporti = (f) => { const k = TP_SHTETI[f.shteti]; if (!k || !tpQyteti(f.qyteti, k)) return 0;
   return TP_TRANSPORTI_KLIENTI[k] ?? TP_TRANSPORTI[k][f.pako_madhesia || 'S'] ?? TP_TRANSPORTI[k].S; };
-const tpVlera = (f) => Math.round(((+f.totali || 0) + tpTransporti(f)) * 100) / 100;   // shuma që mbledh postieri, me cent (Kosovë +2.50, jo 3 €; 12.11.2026)
+// 26.12.2026 (Aguroni): pagesat përpara (WU, Ria, MoneyGram, bankë) → posta s'mbledh para për mallin; pa_transport → as transportin (0.00 €)
+const TP_PARAPAGIM = ['banke', 'western_union', 'moneygram', 'ria'];
+const tpParapaguar = (f) => TP_PARAPAGIM.includes(f.menyra_pagese);
+const tpTransportiKlienti = (f) => (f.pa_transport ? 0 : tpTransporti(f));
+const tpVlera = (f) => Math.round(((tpParapaguar(f) ? 0 : +f.totali || 0) + tpTransportiKlienti(f)) * 100) / 100;   // shuma që mbledh postieri, me cent (Kosovë +2.50, jo 3 €; 12.11.2026)
 const tpNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]+/g, ' ').trim();
 const tpRrenja = (s) => tpNorm(s).replace(/[aeiou]$/, '');
 function tpQyteti(emri, kodi) {   // → { emri, kodi } sipas listës së Tel-Post, ose null
@@ -6959,6 +6964,7 @@ $('onl-qyteti').onblur = () => {
 // Shteti me butona (KS / AL / MK / jashtë vendit), si te Tel-Post
 const PREFIKSI = { 'Shqipëri': '+355', 'Maqedoni e Veriut': '+389' };
 document.querySelectorAll('#onl-shtetet button').forEach((b) => b.onclick = () => { $('onl-shteti').value = b.dataset.sh; $('onl-shteti').onchange(); });
+$('onl-patr').onchange = () => onlVizato();
 $('onl-pako').onchange = () => onlVizato();   // madhësia e pakos ndryshon transportin e Tel-Post
 onlQytetetLista();
 const NGJYRAT = ['e zeze', 'e bardhe', 'e kuqe', 'e verdhe', 'e gjelber', 'roze', 'blu', 'gold', 'silver', 'nude', 'krem', 'bezhe', 'kafe', 'gri', 'vjollce', 'portokalli',
@@ -7008,9 +7014,12 @@ function onlVizato() {
   if (!onl.rreshtat.length) tb.innerHTML = '<tr><td colspan="8" class="zbehte">Ende asnjë material. Kërko me kod, barkod ose emër.</td></tr>';
   const zt = onlTotalet(), tot = zt.totali;   // totali i materialeve pas zbritjeve
   $('onl-zbrt').placeholder = eur(zt.pasR);
-  const p = { shteti: $('onl-shteti').value, qyteti: $('onl-qyteti').value, totali: tot, pako_madhesia: $('onl-pako').value };
-  const tr = tpTransporti(p);
-  $('onl-totali').textContent = tr ? `${eur(tot)} + transporti ${eur(tr)} = ${eur(tpVlera(p))}` : eur(tot);
+  const p = { shteti: $('onl-shteti').value, qyteti: $('onl-qyteti').value, totali: tot, pako_madhesia: $('onl-pako').value, menyra_pagese: pgzVlera('onl-pagesa'), pa_transport: $('onl-patr').checked };
+  const tr = tpTransporti(p), trK = tpTransportiKlienti(p), par = tpParapaguar(p);
+  $('onl-totali').textContent = trK ? `${eur(tot)} + transporti ${eur(trK)} = ${eur(r2(tot + trK))}` : eur(tot);
+  $('onl-posta').hidden = !tr;
+  $('onl-patr-t').textContent = `Hiq transportin (${eur(tr)} €): klienti nuk e paguan`;
+  $('onl-posta-t').innerHTML = `📮 Posta merr nga klienti: <b style="font-size:1.25em">${eur(tpVlera(p))} €</b>${par ? ` <span class="zbehte">· malli është paguar me ${esc(pgPaEmoji(p.menyra_pagese, 'online'))}</span>` : ''}`;
   // "Kosto e transportit" si te Tel-Post: Total (paguan klienti) = materialet + transporti
   const panel = $('onl-tp-panel'), v = (e, x, kl = '') => `<div class="v ${kl}">${e}<b>${x}</b></div>`;
   if (!p.shteti) panel.innerHTML = '<h3 class="tp-tit">📍 Zgjidhe shtetin</h3><p class="zbehte">Kostoja e transportit shfaqet pasi të zgjidhet shteti dhe qyteti i dërgesës.</p>';
@@ -7018,8 +7027,8 @@ function onlVizato() {
     <div class="rr">${v('Materialet', eur(tot) + ' €', 'total')}${v('Valuta', 'EUR')}</div>`;
   else if (!tr) panel.innerHTML = `<h3 class="tp-tit">Kosto e transportit:</h3><p class="zbehte">Zgjidhe qytetin nga lista që të llogaritet transporti.</p>`;
   else panel.innerHTML = `<h3 class="tp-tit">Kosto e transportit:</h3>
-    <div class="rr">${v('Total (paguan klienti)', eur(tpVlera(p)) + ' €', 'total')}${v('Valuta', 'EUR')}</div>
-    <div class="rr" style="margin-top:8px">${v('Transporti', eur(tr) + ' €')}${v('Vlera e produktit', eur(tot) + ' €')}</div>`;
+    <div class="rr">${v('Posta merr nga klienti', eur(tpVlera(p)) + ' €', 'total')}${v('Valuta', 'EUR')}</div>
+    <div class="rr" style="margin-top:8px">${v('Transporti', trK ? eur(trK) + ' €' : 'hequr')}${v('Vlera e produktit', eur(tot) + ' €' + (par ? ' · paguar' : ''))}</div>`;
   if (zt.zbritja > 0 && p.shteti) panel.insertAdjacentHTML('beforeend', `<p class="zbehte" style="margin:8px 0 0">🏷️ ${zbrPermbHTML(zt)}</p>`);
 }
 kerkimArtikujsh('onl-kerko', 'onl-lista', (a) => {
@@ -7112,6 +7121,7 @@ function onlTeDhenat() {
     adresa: $('onl-adresa').value.trim(), qyteti: $('onl-qyteti').value.trim(), shteti: onlShteti(), eksport: onlEksport(),
     shenim: $('onl-shenim').value.trim() || null, statusi: 'hapur', telposta_statusi: 'pret', statusi_dergeses: 'regjistruar',   // në pritje: Pro-Data dhe Tel-Post vetëm pas 📮 (096)
     pako_madhesia: $('onl-pako').value, pako_hapet: $('onl-hapet').checked, pako_thyhet: $('onl-thyhet').checked, pako_ndrrim: $('onl-ndrrim').checked,
+    pa_transport: $('onl-patr').checked && tpTransporti({ shteti: onlShteti(), qyteti: $('onl-qyteti').value.trim() }) > 0,
     koment_brendshem: $('onl-koment-br').value.trim() || null,
     rreshtat: onl.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, njesia: r.njesia, ngjyra: r.ngjyra || null, sasia: r.sasia, cmimi: Math.round(r.cmimi * 100) / 100, zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i], ...(r.pa_kod ? { pa_kod: true } : {}) })),
     nentotali: t.bruto, zbritja_totali_p: t.pT, totali: t.totali };
@@ -7119,14 +7129,14 @@ function onlTeDhenat() {
 function onlPastro() {
   for (const f of onl.fotot || []) URL.revokeObjectURL(f.url);
   onl = { rreshtat: [], fotot: [] }; onlFototVizato(); opPamja(); for (const id of ['onl-emri', 'onl-tel', 'onl-tel2', 'onl-qyteti', 'onl-adresa', 'onl-shenim', 'onl-koment-br', 'onl-shteti-tjeter', 'onl-zbrt']) $(id).value = '';
-  $('onl-pako').value = 'S'; for (const id of ['onl-hapet', 'onl-thyhet', 'onl-ndrrim']) $(id).checked = false;
+  $('onl-pako').value = 'S'; for (const id of ['onl-hapet', 'onl-thyhet', 'onl-ndrrim', 'onl-patr']) $(id).checked = false;
   $('onl-shteti').value = ''; $('onl-shteti').onchange(); $('onl-mesazh').className = 'mesazh'; pgzVizato('onl-pagesa'); onlVizato();
 }
 $('onl-pastro').onclick = () => { if (!onl.rreshtat.length || confirm('Ta pastroj porosinë?')) onlPastro(); };
 const emriPlote = (f) => `${f.klienti_emri || ''} ${f.klienti_mbiemri || ''}`.trim();
 function textiTelposta(f) {
   return [`Marrësi: ${emriPlote(f)}`, `Tel: ${f.klienti_telefoni || ''}`, `Adresa: ${f.adresa || ''}`, `Qyteti: ${f.qyteti || ''}`, `Shteti: ${f.shteti || ''}`,
-    `Porosia: ${f.nr}${f.porosia_nr ? ' / ' + f.porosia_nr : ''}`, `Vlera: ${eur(f.totali)} €`, f.shenim ? `Shënim: ${f.shenim}` : ''].filter(Boolean).join('\n');
+    `Porosia: ${f.nr}${f.porosia_nr ? ' / ' + f.porosia_nr : ''}`, `Vlera: ${eur(tpParapaguar(f) || f.pa_transport ? tpVlera(f) : f.totali)} €`, f.shenim ? `Shënim: ${f.shenim}` : ''].filter(Boolean).join('\n');
 }
 async function kopjoTelposta(f) {
   try { await navigator.clipboard.writeText(textiTelposta(f)); alert('U kopjua për Telposta. Ngjite (Ctrl+V / mbaj shtypur → Paste) te forma e Telpostës.'); }
@@ -7141,7 +7151,7 @@ function printoOnline(f, ku) {
     <table><tr><th>Kodi</th><th>Materiali</th><th>Ngjyra</th><th>Sasia</th><th>€</th></tr>
     ${(f.rreshtat || []).map((r) => `<tr><td>${esc(r.kodi)}</td><td>${esc(r.emri)}</td><td>${esc(r.ngjyra || '')}</td><td>${r.sasia} ${esc(r.njesia || '')}</td><td>${eur(vleraRr(r))}${zbrTekst(r)}</td></tr>`).join('')}</table>
     ${zbrTotaliPrint(f)}
-    ${tpTransporti(f) ? `<p style="text-align:right">Materiali: ${eur(f.totali)} €<br>Transporti (Telposta): ${eur(tpTransporti(f))} €</p>` : ''}
+    ${tpTransporti(f) ? `<p style="text-align:right">Materiali: ${eur(f.totali)} €${tpParapaguar(f) ? ' (PAGUAR)' : ''}<br>Transporti (Telposta): ${f.pa_transport ? 'pa pagesë' : eur(tpTransporti(f)) + ' €'}</p>` : ''}
     <p style="text-align:right;font-size:1.3em"><b>Për pagesë: ${eur(tpTransporti(f) ? tpVlera(f) : f.totali)} €</b>${f.menyra_pagese ? '<br><span style="font-size:.75em">Pagesa: ' + esc(pgPaEmoji(f.menyra_pagese, 'online')) + '</span>' : ''}${f.telposta_kodi ? '<br>Telposta: ' + esc(f.telposta_kodi) : ''}<br><span style="font-size:.75em">${f.eksport ? 'Export, TVSH 0%' : 'Çmimet përfshijnë TVSH-në'} · Nuk është dokument fiskal</span></p>
     ${f.shenim ? `<p>Shënim: ${esc(f.shenim)}</p>` : ''}<p style="font-size:.8em">Shitësja: ${esc(f.shitesja_emri || '')}</p>`;
   dergoPrintin('80', 'Porosi online ' + (f.nr || ''), ku);
@@ -7172,7 +7182,7 @@ $('onl-regjistro').onclick = async () => {
   const d = onlTeDhenat();
   const tr = tpTransporti(d);
   if (!confirm(`Regjistro porosinë:\n${emriPlote(d)} · ${d.qyteti}, ${d.shteti}\n${d.rreshtat.length} materiale · ${eur(d.totali)} €${d.eksport ? ' (export, TVSH 0%)' : ''}\nPagesa: ${pgPaEmoji(d.menyra_pagese, 'online')}`
-    + `${tr ? `\nKlienti paguan te postieri: ${eur(tpVlera(d))} € (me transport ${eur(tr)} €)` : ''}\n${onl.fotot.length} foto të bisedës\n\nPorosia ruhet në pritje. Në Pro-Data${tr ? ' dhe Tel-Post' : ''} shkon vetëm kur shtyp ${tr ? '📮 Printo letrën e Tel-Postës' : '✅ Regjistro shitjen'}. Vazhdo?`)) return;
+    + `${tr ? `\nPosta merr nga klienti: ${eur(tpVlera(d))} € (${tpParapaguar(d) ? 'malli i paguar, ' : ''}${d.pa_transport ? 'pa transport' : 'me transport ' + eur(tr) + ' €'})` : ''}\n${onl.fotot.length} foto të bisedës\n\nPorosia ruhet në pritje. Në Pro-Data${tr ? ' dhe Tel-Post' : ''} shkon vetëm kur shtyp ${tr ? '📮 Printo letrën e Tel-Postës' : '✅ Regjistro shitjen'}. Vazhdo?`)) return;
   const btn = $('onl-regjistro'), m = $('onl-mesazh'); btn.disabled = true;
   try {
     // 21.12.2026: porosia ruhet së pari në pajisje (radha e sigurt), pastaj fotot → fatura, me prova të përsëritura
@@ -7204,9 +7214,9 @@ function opKarta(f) {
   const letra = f.letra_printuar ? opTik(f.letra_printuar) : pret ? '<span class="op-jo">ende jo</span>' : f.telposta_statusi === 'gabim' ? '' : f.telposta_letra ? '<span class="op-jo">letra erdhi, ende s\'ka dalë</span>' : '<span class="op-jo">⏳ letra printohet vetë kur vjen (2–10 min)</span>';
   return `<div class="op-karte ${an ? 'anuluar' : pret ? '' : 'kryer'} ${f.id === op.eRe ? 're' : ''}" data-nr="${f.nr}">
     <div class="op-koka"><div><b>#${f.nr} · ${esc(emriPlote(f))}</b><div class="zbehte">${esc(f.klienti_telefoni || '')} · ${esc([f.adresa, f.qyteti, f.shteti].filter(Boolean).join(', '))}</div></div>
-      <div style="text-align:right"><b>${eur(tp ? tpVlera(f) : f.totali)} €</b><div>${shenje(f.statusi)}</div></div></div>
+      <div style="text-align:right">${tp ? '<span class="zbehte">posta merr</span> ' : ''}<b>${eur(tp ? tpVlera(f) : f.totali)} €</b><div>${shenje(f.statusi)}</div></div></div>
     <div class="op-mall">${(f.rreshtat || []).map((r) => `${esc(r.emri)}${r.ngjyra ? ' (' + esc(r.ngjyra) + ')' : ''} × ${r.sasia}`).join(' · ')}</div>
-    <div class="zbehte">${esc(f.shitesja_emri || '')} · ${oraKS(f.krijuar)}${tp ? ' · me transport ' + eur(tp) + ' €' : ''}${f.ndryshuar_koha ? ' · ✏️ ndryshuar ' + opOra(f.ndryshuar_koha) : ''}${f.porosia_nr ? ' · Pro-Data ' + esc(f.porosia_nr) : ''}${f.telposta_kodi ? ' · Tel-Post ' + esc(f.telposta_kodi) : ''}</div>
+    <div class="zbehte">${esc(f.shitesja_emri || '')} · ${oraKS(f.krijuar)}${tp ? (tpParapaguar(f) ? ' · malli ' + eur(f.totali) + ' € i paguar me ' + esc(pgPaEmoji(f.menyra_pagese, 'online')) : '') + (f.pa_transport ? ' · pa transport' : ' · me transport ' + eur(tp) + ' €') : ''}${f.ndryshuar_koha ? ' · ✏️ ndryshuar ' + opOra(f.ndryshuar_koha) : ''}${f.porosia_nr ? ' · Pro-Data ' + esc(f.porosia_nr) : ''}${f.telposta_kodi ? ' · Tel-Post ' + esc(f.telposta_kodi) : ''}</div>
     ${vjeter ? '<div class="op-gab">⚠️ Pret që nga dita e kaluar: ende s\'është në Pro-Data as te Tel-Post.</div>' : ''}
     ${f.statusi === 'regjistruar' && f.telposta_statusi === 'gabim' ? `<div class="op-gab">⚠️ Tel-Post: ${esc(f.telposta_gabim || 'gabim')}</div>` : ''}
     ${an ? `<div class="zbehte">🗑️ ${esc(f.anulimi_arsyeja || 'E fshirë')}</div>` : `<div class="op-hapat">
@@ -7250,7 +7260,7 @@ async function opMerr(nr) {
 async function opKonfirmo(f) {
   if (op.neProces.has(f.id)) return;
   const tp = tpTransporti(f);
-  if (!confirm(`Porosia ${f.nr} · ${emriPlote(f)} · ${eur(tp ? tpVlera(f) : f.totali)} €\n\nTani regjistrohet në Pro-Data${tp ? ' dhe te Tel-Post, dhe letra printohet vetë kur vjen' : ''}.${f.fleta_printuar ? '' : '\n⚠️ Fleta e vogël ende s\'është printuar.'}\nPas kësaj e ndryshon vetëm Super Admini. Vazhdo?`)) return;
+  if (!confirm(`Porosia ${f.nr} · ${emriPlote(f)} · ${eur(f.totali)} €${tp ? `\nPosta merr nga klienti: ${eur(tpVlera(f))} €` : ''}\n\nTani regjistrohet në Pro-Data${tp ? ' dhe te Tel-Post, dhe letra printohet vetë kur vjen' : ''}.${f.fleta_printuar ? '' : '\n⚠️ Fleta e vogël ende s\'është printuar.'}\nPas kësaj e ndryshon vetëm Super Admini. Vazhdo?`)) return;
   op.neProces.add(f.id); opVizato();
   try {
     const { data, error } = await sb.rpc('porosi_online_konfirmo', { p_id: f.id, p_ndryshuar: f.ndryshuar_koha || null,
@@ -7281,7 +7291,7 @@ async function opNdrysho(nr) {
   $('onl-shteti').value = vendi ? f.shteti : 'jashte'; $('onl-shteti-tjeter').value = vendi ? '' : (f.shteti || ''); $('onl-shteti').onchange();
   for (const [id, v] of [['onl-emri', emriPlote(f)], ['onl-tel', f.klienti_telefoni], ['onl-qyteti', f.qyteti], ['onl-adresa', f.adresa], ['onl-shenim', f.shenim], ['onl-koment-br', f.koment_brendshem]]) $(id).value = v || '';
   if (f.klienti_telefoni2) $('onl-tel2').value = f.klienti_telefoni2;
-  $('onl-pako').value = f.pako_madhesia || 'S'; $('onl-hapet').checked = !!f.pako_hapet; $('onl-thyhet').checked = !!f.pako_thyhet; $('onl-ndrrim').checked = !!f.pako_ndrrim;
+  $('onl-pako').value = f.pako_madhesia || 'S'; $('onl-hapet').checked = !!f.pako_hapet; $('onl-thyhet').checked = !!f.pako_thyhet; $('onl-ndrrim').checked = !!f.pako_ndrrim; $('onl-patr').checked = !!f.pa_transport;
   onl.redakto = f;
   onl.rreshtat = (f.rreshtat || []).map((r) => ({ id: r.prodata_id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, njesia: r.njesia, ngjyra: r.ngjyra || '', sasia: +r.sasia, cmimi: +r.cmimi,
     cmimiListe: f.eksport ? r2(r.cmimi * 1.18) : +r.cmimi, zbritja_p: +r.zbritja_p || 0,
