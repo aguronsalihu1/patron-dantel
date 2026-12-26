@@ -521,6 +521,11 @@ html[data-tema] header #tema-btn { display:inline-flex; gap:2px; padding:3px; ma
 .mf-masat { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px 12px; } .mf-masat input { width:100%; box-sizing:border-box; }   /* 👗 Minna online (093) */
 .mf-kuti { flex-direction:row; display:flex; align-items:center; gap:8px; margin-bottom:8px; } .mf-kuti input { min-width:0; width:18px; height:18px; margin:0; padding:0; }
 .mf-lista { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap:10px; }
+.op-karte { border:1px solid var(--vije); border-left:5px solid #e67e22; border-radius:14px; padding:12px 14px; margin:0 0 12px; background:#fff; } .op-karte.kryer { border-left-color:#1e874b; } .op-karte.anuluar { border-left-color:#999; opacity:.75; } .op-karte.re { box-shadow:0 0 0 3px #f6c28b; }
+.op-koka { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; flex-wrap:wrap; } .op-koka b { font-size:17px; } .op-mall { margin:6px 0; font-size:13.5px; }
+.op-hapat { display:flex; flex-wrap:wrap; gap:8px 14px; margin:10px 0 0; align-items:center; } .op-hap { display:inline-flex; align-items:center; gap:6px; } .op-tik { color:#1e874b; font-weight:700; white-space:nowrap; } .op-jo { color:#999; font-size:13px; }
+.op-tp { background:#c0392b !important; color:#fff !important; } .op-gab { color:#c0392b; font-weight:600; margin-top:6px; }
+@media (max-width:600px) { .op-hap { width:100%; } .op-hap button { flex:1; } }
 .mf-karte { display:flex; gap:12px; text-align:left; font:inherit; font-size:13.5px; background:#fff; border:1px solid var(--vije); border-radius:14px; padding:10px; cursor:pointer; color:inherit; } .mf-karte:hover { border-color:var(--kryesor); }
 .mf-karte img { width:84px; height:108px; object-fit:cover; border-radius:10px; background:#f4f2f5; flex:none; } .mf-kt { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; overflow-wrap:anywhere; }
 .mf-kr { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -656,6 +661,7 @@ html[data-tema] header #tema-btn { display:inline-flex; gap:2px; padding:3px; ma
   <section class="faqe" id="f-onl_home">
     <div class="onl-butonat">
       <button class="onl-buton onl-b-shitje" data-shko="onl_shitje">🛒<b>Shitje</b><small>Porosi e re online</small></button>
+      <button class="onl-buton onl-b-dalje" data-shko="onl_porosite">📋<b>Porositë në pritje</b><small id="onl-home-nr">Printo · ndrysho · fshi</small></button>
       <button class="onl-buton onl-b-porosite" data-shko="tp_lista">📮<b>Tel-Post</b><small>Porositë dhe statusi i tyre</small></button>
       <button class="onl-buton onl-b-llogaria" data-shko="llogaria">👤<b>Llogaria ime</b><small>Puna ime sot</small></button>
       <button class="onl-buton onl-b-dalje" data-shko="mall">📦<b>Regjistro mall</b><small>Artikull i ri · shto sasi · foto</small></button>
@@ -664,9 +670,18 @@ html[data-tema] header #tema-btn { display:inline-flex; gap:2px; padding:3px; ma
     </div>
   </section>
 
+  <!-- ===== SHITJA ONLINE: POROSITË NË PRITJE / TË KRYERA (096) ===== -->
+  <section class="faqe" id="f-onl_porosite">
+    <div class="rresht" style="justify-content:space-between"><h2 style="margin:0">📋 Porositë online</h2><button class="kryesor" type="button" id="op-e-re">+ Porosi e re</button></div>
+    <div class="butona" id="op-skedat"></div>
+    <div class="rresht" style="margin-top:10px"><input id="op-kerko" placeholder="🔍 numri, klienti ose telefoni" autocomplete="off" style="width:min(420px,100%)"></div>
+    <div id="op-lista"><p class="zbehte">Po ngarkohet…</p></div>
+  </section>
+
   <!-- ===== SHITJA ONLINE: POROSI E RE ===== -->
   <section class="faqe" id="f-onl_shitje">
     <div class="rresht" style="justify-content:space-between"><h2 style="margin:0">🛒 Porosi online</h2><span class="zbehte" id="onl-ora"></span></div>
+    <div class="udhezim" id="onl-redakto" hidden></div>
     <!-- si "Porosi e re" te Tel-Post: Blerësi | Pakoja | Kosto e transportit -->
     <div class="tp-forma">
       <div class="tp-kolona">
@@ -722,8 +737,7 @@ html[data-tema] header #tema-btn { display:inline-flex; gap:2px; padding:3px; ma
     <div class="totali">Totali: <span id="onl-totali">0.00</span> €</div>
     <div class="pgz" id="onl-pagesa" data-lloji="online"><b>💳 Si paguan klienti? *</b><div class="pgz-btn"></div></div>
     <div class="butona">
-      <button class="kryesor" id="onl-regjistro">✅ Regjistro si shitje</button>
-      <button class="dyte" id="onl-print">🖨️ Print (draft)</button>
+      <button class="kryesor" id="onl-regjistro">✅ Regjistro porosinë</button>
       <button class="dyte" id="onl-telposta">📮 Kopjo për Telposta</button>
       <button class="rrezik" id="onl-pastro">Pastro</button>
     </div>
@@ -1687,7 +1701,7 @@ const pastro = (q) => q.replace(/[,()%*\\]/g, ' ').trim();
 const celesRi = (p) => `PD-${p}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 const dataKS = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Belgrade' });
 const oraKS = (d) => new Date(d).toLocaleString('sq-AL', { timeZone: 'Europe/Belgrade', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const shenjeStatusi = { hapur: ['Hapur', 's-hapur'], ne_arke: ['🧾 Në arkë', 's-pritje'], regjistruar: ['✅ Regjistruar', 's-ok'], anuluar: ['Anuluar', 's-gabim'],
+const shenjeStatusi = { hapur: ['⏳ Në pritje', 's-pritje'], ne_arke: ['🧾 Në arkë', 's-pritje'], regjistruar: ['✅ Regjistruar', 's-ok'], anuluar: ['Anuluar', 's-gabim'],
   ne_pritje: ['⏳ Në pritje', 's-pritje'], ne_proces: ['⏳ Në proces', 's-pritje'], kryer: ['✅ Kryer', 's-ok'], gabim: ['❌ Gabim', 's-gabim'] };
 const shenje = (s) => { const [t, c] = shenjeStatusi[s] || [s, '']; return `<span class="shenje ${c}">${t}</span>`; };
 let profili = null, magazinat = [], perdoruesi = null;
@@ -1707,7 +1721,7 @@ const stokuHTML = (a) => (teGjithaMag()
 // ---------- Rolet dhe menytë ----------
 const MENYTE = {
   admin: [['paneli', '📊 Paneli'], ['arka', '🧾 Arka'], ['shitjet', '🛒 Shitjet'], ['telposta', '📮 Tel-Post'], ['analiza', '🤖 Analiza Online AI'],['mungesat', "🔍 S'e kemi"], ['pakod', '⚡ Pa kod'], ['blerjet', '📦 Blerjet'], ['furnitoret', '🚚 Furnitorët'], ['depo', '🏭 Depo'], ['pagesat', '💶 Arka dhe pagesat'],
-          ['stafi', '👷 Burime njerëzore'], ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['gjej', '🔎 Gjej artikullin'], ['origjina', '🌍 Origjina'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['shitje', '➕ Faturë'], ['regjistrim', '📝 Regjistrim'], ['transfer', '🔁 Transfer'], ['mf_paneli', '👗 Minna: paneli'], ['mf_home', '👗 Minna online']],
+          ['stafi', '👷 Burime njerëzore'], ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['gjej', '🔎 Gjej artikullin'], ['origjina', '🌍 Origjina'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['etiketat', '🏷️ Etiketat'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['onl_porosite', '📋 Porositë online'], ['shitje', '➕ Faturë'], ['regjistrim', '📝 Regjistrim'], ['transfer', '🔁 Transfer'], ['mf_paneli', '👗 Minna: paneli'], ['mf_home', '👗 Minna online']],
   // Super Admini, pamja "Vetëm Minna" (095): [faqja, emri, departamenti]. 7 të parat dalin në rreshtin e sipërm.
   admin_minna: [['mf_paneli', '📊 Paneli'], ['shitjet', '🛍️ Showroom Prishtinë', 'fashion'], ['shitjet', '🛍️ Showroom Prizren', 'prizren'], ['shitjet', '🌐 Minna Online', 'online'], ['produktet', '👗 Produktet'], ['klientet', '👥 Klientët'], ['admin', '⚙️ Administrimi'],
     ['arka', '💰 Arka Prishtinë', 'fashion'], ['arka', '💰 Arka Prizren', 'prizren'], ['pagesat', '💶 Arka dhe pagesat'], ['mf_shitje', '🛒 Shitje Online'], ['mf_lista', '📋 Porositë online'], ['mf_ver', '✅ Verifikimi'], ['mf_stoku', '📦 Kontrollo Stockun'], ['mf_gjej', '🔎 Gjej fustanin'],
@@ -1721,7 +1735,7 @@ const MENYTE = {
   // Depo dhe Transferi (magazina të tjera) mbeten vetëm te Super Admini
   arka: [['arka', '🧾 Arka'], ['shitje', '➕ Faturë'], ['shitjet', '🛒 Shitjet'], ['tp_lista', '📮 Tel-Post'], ['blerjet', '📦 Blerjet'], ['pagesat', '💶 Arka dhe pagesat'], ['stafi', '👷 Burime njerëzore'],
          ['klientet', '👥 Klientët'], ['produktet', '🧵 Produktet'], ['mall', '📦 Regjistro mall'], ['kontabiliteti', '📒 Kontabiliteti'], ['admin', '⚙️ Administrimi'], ['regjistrim', '📝 Regjistrim'], ['mungesat', "🔍 S'e kemi"]],
-  shitese_online: [['onl_home', '🏠 Kryefaqja'], ['onl_shitje', '🛒 Shitje'], ['tp_lista', '📮 Tel-Post'], ['llogaria', '👤 Llogaria ime'], ['mall', '📦 Regjistro mall'], ['mungesat', "🔍 S'e kemi"]],
+  shitese_online: [['onl_home', '🏠 Kryefaqja'], ['onl_shitje', '🛒 Shitje'], ['onl_porosite', '📋 Porositë në pritje'], ['tp_lista', '📮 Tel-Post'], ['llogaria', '👤 Llogaria ime'], ['mall', '📦 Regjistro mall'], ['mungesat', "🔍 S'e kemi"]],
   shitese_fizike: [['fiz_home', '🏠 Kryefaqja'], ['shitje', '🧾 Shitje'], ['gjej', '🔎 Gjej artikullin'], ['llogaria', '👤 Llogaria ime'], ['mall', '📦 Regjistro mall'], ['pranimi', '🚚 Pranimi i mallit'], ['regjistrim', '📝 Regjistrim'], ['mungesat', "🔍 S'e kemi"]],
 };
 const MENYJA_LART = ['paneli', 'shitjet', 'telposta', 'tp_lista', 'analiza', 'produktet', 'klientet', 'admin'];   // rreshti i parë i menysë (06.12.2026)
@@ -1851,7 +1865,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-25c';
+const FAQJA_VERSIONI = '2026-12-26a';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -2145,7 +2159,7 @@ async function radhaPunoj() {   // në sfond: çdo punë e mbetur e këtij përd
   if (radhaPune || !perdoruesi || !navigator.onLine) return radhaShenja();
   radhaPune = true;
   try { for (const p of await radhaLista()) { if (p.user !== perdoruesi.id || p.rrjet === false || radhaNeProces.has(p.id)) continue;
-    try { const f = await radhaNjePune(p); prNjofto(`✅ U regjistrua vetë (pasi u kthye interneti): ${f.kanali === 'online' ? 'porosia online' : 'shitja'} nr. <b>${f.nr}</b> · ${eur(f.totali)} €`, 'ok'); }
+    try { const f = await radhaNjePune(p); prNjofto(f.kanali === 'online' && !p.regjistro ? `✅ Porosia online nr. <b>${f.nr}</b> u ruajt vetë (pasi u kthye interneti). Është te 📋 Porositë në pritje.` : `✅ U regjistrua vetë (pasi u kthye interneti): ${f.kanali === 'online' ? 'porosia online' : 'shitja'} nr. <b>${f.nr}</b> · ${eur(f.totali)} €`, 'ok'); }
     catch { /* provohet sërish më vonë */ } } }
   finally { radhaPune = false; radhaShenja(); }
 }
@@ -2437,8 +2451,10 @@ async function krShitjeTani(nr, pas) {
   } catch (e) { alert('❌ ' + e.message); }
   if (pas) pas();
 }
-const krButonat = (f) => (krLejohet(f) ? `<button class="dyte kr-ndrysho" data-nr="${f.nr}" title="Ndrysho shitjen (edhe në Pro-Data)">✏️</button> <button class="rrezik kr-anulo" data-nr="${f.nr}" title="Anulo shitjen (fshihet porosia në Pro-Data)">🗑️</button> <button class="dyte kr-shitje" data-nr="${f.nr}" title="Regjistroje tani si shitje në Pro-Data (përndryshe në 19:30)">✅</button>` : '');
+const krButonat = (f) => (opNePritje(f) ? `<button class="dyte op-b-ndrysho" data-nr="${f.nr}" title="Ndrysho porosinë (ende s'është në Pro-Data)">✏️</button> <button class="rrezik op-b-fshi" data-nr="${f.nr}" title="Fshi porosinë">🗑️</button>` : krLejohet(f) ? `<button class="dyte kr-ndrysho" data-nr="${f.nr}" title="Ndrysho shitjen (edhe në Pro-Data)">✏️</button> <button class="rrezik kr-anulo" data-nr="${f.nr}" title="Anulo shitjen (fshihet porosia në Pro-Data)">🗑️</button> <button class="dyte kr-shitje" data-nr="${f.nr}" title="Regjistroje tani si shitje në Pro-Data (përndryshe në 19:30)">✅</button>` : '');
 function krLidh(el, pas) {
+  el.querySelectorAll('.op-b-ndrysho').forEach((b) => b.onclick = () => opNdrysho(+b.dataset.nr));
+  el.querySelectorAll('.op-b-fshi').forEach((b) => b.onclick = () => opFshi(+b.dataset.nr, pas));
   el.querySelectorAll('.kr-ndrysho').forEach((b) => b.onclick = () => krNdrysho(+b.dataset.nr));
   el.querySelectorAll('.kr-anulo').forEach((b) => b.onclick = () => krAnulo(+b.dataset.nr, pas));
   el.querySelectorAll('.kr-shitje').forEach((b) => b.onclick = () => krShitjeTani(+b.dataset.nr, pas));
@@ -2458,7 +2474,7 @@ async function krAnulo(nr, pas) {
   try {
     await dergoKomande('anulo_porosi', celesi, { fatura_id: f.id, porosia_nr: f.porosia_nr, celesi_origjinal: f.komanda_celesi, arsyeja: arsyeja.trim().slice(0, 300) });
     const k = await prisKomanden(celesi, 90);
-    alert(k && k.statusi === 'kryer' ? `✅ Shitja ${f.nr} u anulua (${k.rezultati.prodata_nr}).` : k ? '❌ ' + k.gabimi : '⚠️ Ura nuk u përgjigj. Komanda mbetet në radhë: shiko Administrimi → Komandat.');
+    alert(k && k.statusi === 'kryer' ? `✅ Shitja ${f.nr} u anulua (${k.rezultati.prodata_nr}).${f.telposta_kodi ? `\n\n⚠️ Te Tel-Post dërgesa ${f.telposta_kodi} NUK fshihet vetë: fshije atje.` : f.kanali === 'online' && f.telposta_statusi === 'derguar' ? '\n\n⚠️ Porosia është edhe te Tel-Post dhe NUK fshihet vetë: fshije atje.' : ''}` : k ? '❌ ' + k.gabimi : '⚠️ Ura nuk u përgjigj. Komanda mbetet në radhë: shiko Administrimi → Komandat.');
   } catch (e) { alert('❌ ' + e.message); }
   if (pas) pas();
 }
@@ -2611,6 +2627,7 @@ async function printoFaturenArka(nr, formati, ku) {
   const { data: f, error } = await sb.from('app_faturat').select('*').eq('nr', nr).maybeSingle();
   if (error || !f) return alert('Fatura nuk u gjet: ' + (error ? error.message : nr));
   // 16.12.2026 (Aguroni): te porosia online, A4 = letra e Tel-Post-it që ngjitet te pakoja, jo fatura jonë në A4
+  if (formati === 'tp' && opNePritje(f)) return opKonfirmo(f);   // porosi në pritje: 📮 e regjistron (096)
   if (formati === 'tp') return printoLetrenTP(f, 'arka-a4');   // 📮 Faturë për TELPOST = letra e Tel-Post-it (16.12.2026)
   if (f.kanali === 'online' && formati === 'a4' && !ku?.meFature) return printoLetrenTP(f, ku);
   if (ku && ku.meFature) ku = ku.ku;
@@ -5602,9 +5619,9 @@ NGARKUESIT.llogaria = async () => {
   const { data } = await sb.from('app_faturat').select('*').eq('shitesja_id', perdoruesi.id).gte('krijuar', new Date(fill.getTime() - 3 * 3600e3).toISOString()).order('krijuar', { ascending: false });
   const sot = (data || []).filter((f) => dataKS(new Date(f.krijuar)) === dataKS());
   const reg = sot.filter((f) => f.statusi === 'regjistruar');
-  $('ll-karta').innerHTML = `<div class="karte"><div class="tit">Porosi të dërguara sot</div><div class="vl">${sot.filter((f) => f.statusi !== 'anuluar').length}</div></div>
+  $('ll-karta').innerHTML = `<div class="karte"><div class="tit">Porosi të dërguara sot</div><div class="vl">${sot.filter((f) => !['anuluar', 'hapur'].includes(f.statusi)).length}</div></div>
     <div class="karte"><div class="tit">Të regjistruara</div><div class="vl">${reg.length}</div><div class="det">${eur(reg.reduce((s, f) => s + +f.totali, 0))} €</div></div>
-    <div class="karte"><div class="tit">Në arkë</div><div class="vl">${sot.filter((f) => f.statusi === 'ne_arke').length}</div></div>`;
+    <div class="karte"><div class="tit">${profili.roli === 'shitese_online' ? 'Në pritje' : 'Në arkë'}</div><div class="vl">${sot.filter((f) => f.statusi === (profili.roli === 'shitese_online' ? 'hapur' : 'ne_arke')).length}</div></div>`;
   await llListo();
 };
 // Faturat e mia (14.11.2026, Aguroni): edhe faturat e ditëve të kaluara mund të hapen dhe të printohen përsëri, direkt te roboti i arkës.
@@ -7093,7 +7110,7 @@ function onlTeDhenat() {
     klienti_emri: $('onl-emri').value.trim(), klienti_mbiemri: null, klienti_telefoni: $('onl-tel').value.trim(),
     klienti_telefoni2: Object.values(PREFIKSI).includes($('onl-tel2').value.trim()) ? null : ($('onl-tel2').value.trim() || null),
     adresa: $('onl-adresa').value.trim(), qyteti: $('onl-qyteti').value.trim(), shteti: onlShteti(), eksport: onlEksport(),
-    shenim: $('onl-shenim').value.trim() || null, statusi: 'ne_arke', statusi_dergeses: 'regjistruar',
+    shenim: $('onl-shenim').value.trim() || null, statusi: 'hapur', telposta_statusi: 'pret', statusi_dergeses: 'regjistruar',   // në pritje: Pro-Data dhe Tel-Post vetëm pas 📮 (096)
     pako_madhesia: $('onl-pako').value, pako_hapet: $('onl-hapet').checked, pako_thyhet: $('onl-thyhet').checked, pako_ndrrim: $('onl-ndrrim').checked,
     koment_brendshem: $('onl-koment-br').value.trim() || null,
     rreshtat: onl.rreshtat.map((r, i) => ({ prodata_id: r.id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, njesia: r.njesia, ngjyra: r.ngjyra || null, sasia: r.sasia, cmimi: Math.round(r.cmimi * 100) / 100, zbritja_p: zbrP(r), zbritja_ef_p: t.ef[i], ...(r.pa_kod ? { pa_kod: true } : {}) })),
@@ -7101,7 +7118,7 @@ function onlTeDhenat() {
 }
 function onlPastro() {
   for (const f of onl.fotot || []) URL.revokeObjectURL(f.url);
-  onl = { rreshtat: [], fotot: [] }; onlFototVizato(); for (const id of ['onl-emri', 'onl-tel', 'onl-tel2', 'onl-qyteti', 'onl-adresa', 'onl-shenim', 'onl-koment-br', 'onl-shteti-tjeter', 'onl-zbrt']) $(id).value = '';
+  onl = { rreshtat: [], fotot: [] }; onlFototVizato(); opPamja(); for (const id of ['onl-emri', 'onl-tel', 'onl-tel2', 'onl-qyteti', 'onl-adresa', 'onl-shenim', 'onl-koment-br', 'onl-shteti-tjeter', 'onl-zbrt']) $(id).value = '';
   $('onl-pako').value = 'S'; for (const id of ['onl-hapet', 'onl-thyhet', 'onl-ndrrim']) $(id).checked = false;
   $('onl-shteti').value = ''; $('onl-shteti').onchange(); $('onl-mesazh').className = 'mesazh'; pgzVizato('onl-pagesa'); onlVizato();
 }
@@ -7148,71 +7165,159 @@ async function printoTeDyja(f, rruga, el) {
   }
   el.innerHTML = '<span style="color:#c0392b">⚠️ Printeri A4 nuk u përgjigj. Letra printohet sapo PC-ja e arkës të ndizet (brenda 10 min).</span>';
 }
-// 21.12.2026: Florjeta shtypi "🖨️ Print" para regjistrimit dhe mendoi se porosia u regjistrua (pa numër, pa Pro-Data, pa letër Tel-Post).
-$('onl-print').onclick = () => {
-  if (!onlKontrollo()) return;
-  if (!onl.fatura && confirm('⚠️ Kjo porosi NUK është regjistruar ende: nuk ka numër, nuk shkon në Pro-Data dhe Tel-Post nuk jep letër.\n\nOK = Regjistroje tani si shitje\nCancel = printo vetëm draftin, pa regjistruar')) return $('onl-regjistro').click();
-  printoOnline({ ...onlTeDhenat(), nr: onl.fatura ? onl.fatura.nr : '' });
-};
-$('onl-telposta').onclick = () => { if (!onlKontrollo()) return; kopjoTelposta({ ...onlTeDhenat(), nr: onl.fatura ? onl.fatura.nr : '' }); };
+$('onl-telposta').onclick = () => { if (!onlKontrollo()) return; kopjoTelposta({ ...onlTeDhenat(), nr: onl.redakto ? onl.redakto.nr : '' }); };
 $('onl-regjistro').onclick = async () => {
   if (!onlKontrollo(true) || !pgzKerko('onl-pagesa')) return;
+  if (onl.redakto) return opRuaj();
   const d = onlTeDhenat();
   const tr = tpTransporti(d);
-  if (!confirm(`Regjistro si shitje:\n${emriPlote(d)} · ${d.qyteti}, ${d.shteti}\n${d.rreshtat.length} materiale · ${eur(d.totali)} €${d.eksport ? ' (export, TVSH 0%)' : ''}\nPagesa: ${pgPaEmoji(d.menyra_pagese, 'online')}`
-    + `${tr ? `\nKlienti paguan te postieri: ${eur(tpVlera(d))} € (me transport ${eur(tr)} €)` : ''}\n${onl.fotot.length} foto të bisedës\n\nRegjistrohet në Pro-Data${tr ? ' dhe te Telposta' : ''}. Vazhdo?`)) return;
+  if (!confirm(`Regjistro porosinë:\n${emriPlote(d)} · ${d.qyteti}, ${d.shteti}\n${d.rreshtat.length} materiale · ${eur(d.totali)} €${d.eksport ? ' (export, TVSH 0%)' : ''}\nPagesa: ${pgPaEmoji(d.menyra_pagese, 'online')}`
+    + `${tr ? `\nKlienti paguan te postieri: ${eur(tpVlera(d))} € (me transport ${eur(tr)} €)` : ''}\n${onl.fotot.length} foto të bisedës\n\nPorosia ruhet në pritje. Në Pro-Data${tr ? ' dhe Tel-Post' : ''} shkon vetëm kur shtyp ${tr ? '📮 Printo letrën e Tel-Postës' : '✅ Regjistro shitjen'}. Vazhdo?`)) return;
   const btn = $('onl-regjistro'), m = $('onl-mesazh'); btn.disabled = true;
   try {
-    // 21.12.2026: porosia ruhet së pari në pajisje (radha e sigurt), pastaj fotot → fatura → Pro-Data, me prova të përsëritura
+    // 21.12.2026: porosia ruhet së pari në pajisje (radha e sigurt), pastaj fotot → fatura, me prova të përsëritura
     d.id = crypto.randomUUID();
-    const p = await radhaShto({ d, fotoBlobs: onl.fotot.map((x) => x.blob), pk: radhaPk(onl.rreshtat), kanali: 'online', regjistro: true });
-    m.className = 'mesazh pritje'; m.textContent = '⏳ Po ngarkohen fotot dhe po regjistrohet…';
+    const p = await radhaShto({ d, fotoBlobs: onl.fotot.map((x) => x.blob), pk: radhaPk(onl.rreshtat), kanali: 'online', regjistro: false });
+    m.className = 'mesazh pritje'; m.textContent = '⏳ Po ngarkohen fotot dhe po ruhet porosia…';
     const f = await radhaProvo(p);
-    if (!f) { onlPastro(); radhaMesazhPaRrjet(m, 'Porosia'); btn.disabled = false; return; }
-    onl.fatura = f;
-    const celesi = `PD-F${f.nr}`;
-    m.className = 'mesazh pritje'; m.textContent = '⏳ Po regjistrohet në Pro-Data…';
-    const k = await prisKomanden(celesi);
-    if (k && k.statusi === 'kryer') {
-      await sb.from('app_faturat').update({ porosia_nr: k.rezultati.prodata_nr }).eq('id', f.id);
-      const fP = { ...f, porosia_nr: k.rezultati.prodata_nr };
-      m.className = 'mesazh ok'; m.innerHTML = `✅ U regjistrua: porosia <b>${f.nr}</b> → Pro-Data <b>${esc(k.rezultati.prodata_nr)}</b>
-        <div id="onl-tp-gjendja" style="margin-top:6px"></div>
-        <div class="butona"><button class="kryesor" id="onl-pas-print">🧾 Printo Faturën</button><button class="kryesor" id="onl-pas-dyja" style="background:#c0392b">📮 Printo Faturën për TELPOST</button><button class="dyte" id="onl-pas-letra" hidden>📄 Hap letrën</button><button class="kryesor" id="onl-pas-re">+ Porosi e re</button></div>
-        <div id="onl-pas-printimi" class="zbehte" style="margin-top:6px"></div>`;
-      $('onl-pas-print').onclick = () => printoOnline(fP);
-      $('onl-pas-re').onclick = () => onlPastro();
-      $('onl-pas-dyja').hidden = !tpTransporti(f);   // jashtë vendit s'ka letër Tel-Post
-      $('onl-pas-dyja').onclick = () => printoFaturenArka(f.nr, 'tp');   // lexon letrën e fundit nga databaza
-      pritTelposten(f, $('onl-tp-gjendja'), $('onl-pas-letra'));
-    } else { m.className = 'mesazh gabim'; m.innerHTML = k ? '❌ Pro-Data nuk e pranoi: ' + esc(k.gabimi) : '⚠️ Ura nuk u përgjigj. Porosia mbetet në radhë dhe regjistrohet kur ura të kthehet.'; }
+    onlPastro();
+    if (!f) { radhaMesazhPaRrjet(m, 'Porosia'); btn.disabled = false; return; }
+    op.eRe = f.id; op.skeda = 'pritje'; $('op-kerko').value = '';
+    hapFaqen('onl_porosite');   // aty janë butonat 🧾 dhe 📮 për këtë porosi
+    prNjofto(`✅ Porosia <b>${f.nr}</b> u ruajt. Tani printo fletën e vogël.`, 'ok');
   } catch (e) { m.className = 'mesazh gabim'; m.textContent = '❌ ' + e.message; }
   btn.disabled = false;
 };
+
+// ---------- POROSITË NË PRITJE (Aguroni, 26.12.2026) ----------
+// Klientët shpesh ndryshojnë mendim, prandaj porosia ruhet vetëm te ne (statusi 'hapur'). 🧾 = fleta e vogël; 📮 = regjistrohet njëherësh në
+// Pro-Data dhe te Tel-Post, dhe letra printohet vetë kur vjen. Shenjat ✅ i vë printeri kur letra del vërtet (fleta_printuar / letra_printuar).
+const op = { lista: [], skeda: 'pritje', eRe: null, neProces: new Set() };
+const opNePritje = (f) => f.kanali === 'online' && f.statusi === 'hapur';
+const op80 = () => (prZgjedhja('80') !== 'dritarja' ? prZgjedhja('80') : 'arka-80');   // gjithmonë te roboti: vetëm ai e konfirmon që fleta doli
+const opOra = (k) => (dataKS(new Date(k)) === dataKS() ? new Date(k).toLocaleTimeString('sq-AL', { timeZone: 'Europe/Belgrade', hour: '2-digit', minute: '2-digit', hour12: false }) : oraKS(k));
+const opTik = (k, pa) => (k ? `<span class="op-tik">✅ ${opOra(k)}</span>` : `<span class="op-jo">${pa}</span>`);
+function opKarta(f) {
+  const pret = opNePritje(f), tp = tpTransporti(f), an = f.statusi === 'anuluar', punon = op.neProces.has(f.id);
+  const vjeter = pret && dataKS(new Date(f.krijuar)) !== dataKS();
+  const hap3 = pret ? (tp ? '📮 Printo letrën e Tel-Postës' : '✅ Regjistro shitjen') : '📮 Printo letrën e Tel-Postës';
+  const letra = f.letra_printuar ? opTik(f.letra_printuar) : pret ? '<span class="op-jo">ende jo</span>' : f.telposta_statusi === 'gabim' ? '' : f.telposta_letra ? '<span class="op-jo">letra erdhi, ende s\'ka dalë</span>' : '<span class="op-jo">⏳ letra printohet vetë kur vjen (2–10 min)</span>';
+  return `<div class="op-karte ${an ? 'anuluar' : pret ? '' : 'kryer'} ${f.id === op.eRe ? 're' : ''}" data-nr="${f.nr}">
+    <div class="op-koka"><div><b>#${f.nr} · ${esc(emriPlote(f))}</b><div class="zbehte">${esc(f.klienti_telefoni || '')} · ${esc([f.adresa, f.qyteti, f.shteti].filter(Boolean).join(', '))}</div></div>
+      <div style="text-align:right"><b>${eur(tp ? tpVlera(f) : f.totali)} €</b><div>${shenje(f.statusi)}</div></div></div>
+    <div class="op-mall">${(f.rreshtat || []).map((r) => `${esc(r.emri)}${r.ngjyra ? ' (' + esc(r.ngjyra) + ')' : ''} × ${r.sasia}`).join(' · ')}</div>
+    <div class="zbehte">${esc(f.shitesja_emri || '')} · ${oraKS(f.krijuar)}${tp ? ' · me transport ' + eur(tp) + ' €' : ''}${f.ndryshuar_koha ? ' · ✏️ ndryshuar ' + opOra(f.ndryshuar_koha) : ''}${f.porosia_nr ? ' · Pro-Data ' + esc(f.porosia_nr) : ''}${f.telposta_kodi ? ' · Tel-Post ' + esc(f.telposta_kodi) : ''}</div>
+    ${vjeter ? '<div class="op-gab">⚠️ Pret që nga dita e kaluar: ende s\'është në Pro-Data as te Tel-Post.</div>' : ''}
+    ${f.statusi === 'regjistruar' && f.telposta_statusi === 'gabim' ? `<div class="op-gab">⚠️ Tel-Post: ${esc(f.telposta_gabim || 'gabim')}</div>` : ''}
+    ${an ? `<div class="zbehte">🗑️ ${esc(f.anulimi_arsyeja || 'E fshirë')}</div>` : `<div class="op-hapat">
+      <span class="op-hap"><button type="button" class="kryesor" data-v="fleta">🧾 Fleta e vogël</button>${opTik(f.fleta_printuar, f.ndryshuar_koha && pret ? 'printoje sërish, u ndryshua' : 'ende jo')}</span>
+      ${pret || tp ? `<span class="op-hap"><button type="button" class="kryesor op-tp" data-v="letra" ${punon ? 'disabled' : ''}>${punon ? '⏳ Po regjistrohet…' : hap3}</button>${letra}</span>` : '<span class="op-tik">✅ Regjistruar (dërgohet me DHL / postë tjetër)</span>'}
+      ${pret ? `<button type="button" class="dyte" data-v="ndrysho" ${punon ? 'disabled' : ''}>✏️ Ndrysho</button><button type="button" class="rrezik" data-v="fshi" ${punon ? 'disabled' : ''}>🗑️ Fshi</button>`
+        : krLejohet(f) ? `<button type="button" class="dyte kr-ndrysho" data-nr="${f.nr}">✏️ Ndrysho</button><button type="button" class="rrezik kr-anulo" data-nr="${f.nr}">🗑️ Anulo</button>` : ''}</div>`}
+  </div>`;
+}
+function opVizato() {
+  const q = $('op-kerko').value.trim().toLowerCase().replace(/^#/, ''), pr = op.lista.filter(opNePritje), tj = op.lista.filter((f) => !opNePritje(f));
+  $('op-skedat').innerHTML = [['pritje', `⏳ Në pritje (${pr.length})`], ['kryer', '✅ Të kryera (7 ditë)']].map(([k, t]) => `<button type="button" class="${op.skeda === k ? 'kryesor' : 'dyte'}" data-s="${k}">${t}</button>`).join('');
+  $('op-skedat').querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { op.skeda = b.dataset.s; opVizato(); });
+  const rr = (op.skeda === 'pritje' ? pr : tj).filter((f) => !q || String(f.nr).includes(q) || emriPlote(f).toLowerCase().includes(q) || String(f.klienti_telefoni || '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '~'));
+  $('op-lista').innerHTML = rr.map(opKarta).join('') || `<p class="zbehte">${q ? 'Asnjë porosi me këtë kërkim.' : op.skeda === 'pritje' ? 'Asnjë porosi në pritje. 🎉' : 'Asnjë porosi në 7 ditët e fundit.'}</p>`;
+  krLidh($('op-lista'), opNgarko);
+  $('op-lista').querySelectorAll('.op-karte').forEach((k) => { const f = op.lista.find((x) => x.nr === +k.dataset.nr);
+    k.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => ({ fleta: () => printoOnline(f, op80()), letra: () => (opNePritje(f) ? opKonfirmo(f) : printoFaturenArka(f.nr, 'tp')), ndrysho: () => opNdrysho(f.nr), fshi: () => opFshi(f.nr) })[b.dataset.v]()); });
+}
+async function opNgarko() {
+  const kol = '*', prej = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [a, b] = await Promise.all([sb.from('app_faturat').select(kol).eq('kanali', 'online').eq('statusi', 'hapur').order('krijuar', { ascending: false }).limit(300),
+    sb.from('app_faturat').select(kol).eq('kanali', 'online').in('statusi', ['regjistruar', 'anuluar']).gte('krijuar', prej).order('krijuar', { ascending: false }).limit(200)]);
+  if (a.error || b.error) { $('op-lista').innerHTML = `<p class="mesazh gabim" style="display:block">❌ ${esc((a.error || b.error).message)}</p>`; return; }
+  op.lista = [...(a.data || []), ...(b.data || [])]; opVizato();
+}
+NGARKUESIT.onl_porosite = opNgarko;
+NGARKUESIT.onl_home = async () => {
+  const { count } = await sb.from('app_faturat').select('id', { count: 'exact', head: true }).eq('kanali', 'online').eq('statusi', 'hapur');
+  $('onl-home-nr').textContent = count ? `⏳ ${count} ${count === 1 ? 'porosi pret' : 'porosi presin'} letrën e Tel-Postës` : 'Asnjë në pritje';
+};
+$('op-kerko').oninput = opVizato;
+$('op-e-re').onclick = () => { if (onl.redakto) onlPastro(); hapFaqen('onl_shitje'); };
+async function opMerr(nr) {
+  const { data: f, error } = await sb.from('app_faturat').select('*').eq('nr', nr).maybeSingle();
+  if (error || !f) { alert('Porosia nuk u gjet: ' + (error ? error.message : nr)); return null; }
+  if (!opNePritje(f)) { alert(`Porosia ${f.nr} nuk është më në pritje: ${f.statusi === 'anuluar' ? 'është fshirë' : 'është regjistruar në Pro-Data. Vetëm Super Admini mund ta ndryshojë ose ta anulojë'}.`); opNgarko(); return null; }
+  return f;
+}
+// 📮: Pro-Data + Tel-Post me një veprim të vetëm në server (porosi_online_konfirmo); dy klikime s'krijojnë dy porosi
+async function opKonfirmo(f) {
+  if (op.neProces.has(f.id)) return;
+  const tp = tpTransporti(f);
+  if (!confirm(`Porosia ${f.nr} · ${emriPlote(f)} · ${eur(tp ? tpVlera(f) : f.totali)} €\n\nTani regjistrohet në Pro-Data${tp ? ' dhe te Tel-Post, dhe letra printohet vetë kur vjen' : ''}.${f.fleta_printuar ? '' : '\n⚠️ Fleta e vogël ende s\'është printuar.'}\nPas kësaj e ndryshon vetëm Super Admini. Vazhdo?`)) return;
+  op.neProces.add(f.id); opVizato();
+  try {
+    const { data, error } = await sb.rpc('porosi_online_konfirmo', { p_id: f.id, p_ndryshuar: f.ndryshuar_koha || null,
+      p_payload: { magazina: f.magazina, klienti_kodi: f.klienti_kodi, eksport: f.eksport, komenti: komentiPorosise(f), rreshtat: rreshtatProData(f) } });
+    if (error) throw new Error(error.message);
+    prNjofto(`⏳ Porosia <b>${f.nr}</b> po regjistrohet në Pro-Data…`);
+    if (NGARKUESIT[document.querySelector('section.faqe.aktive').id.slice(2)] === opNgarko) opNgarko();
+    const k = await prisKomanden(data.komanda_celesi, 90);
+    if (k && k.statusi === 'kryer') prNjofto(`✅ Porosia <b>${f.nr}</b> u regjistrua në Pro-Data (${esc(k.rezultati.prodata_nr)}).${tp ? ' Po shkon te Tel-Post; letra printohet <b>vetë</b> te printeri A4.' : ' Dërgohet me DHL ose postë tjetër.'}`, 'ok');
+    else prNjofto(k ? `❌ Porosia ${f.nr}: Pro-Data nuk e pranoi: ${esc(k.gabimi)}` : `⚠️ Porosia ${f.nr} është në radhë: hyn vetë në Pro-Data sapo të kthehet lidhja. Mos e regjistro sërish.`, 'gabim');
+  } catch (e) { prNjofto('❌ ' + esc(e.message), 'gabim'); }
+  op.neProces.delete(f.id); opNgarko();
+}
+async function opFshi(nr, pas) {
+  const f = await opMerr(nr); if (!f) return;
+  const arsyeja = prompt(`FSHI porosinë ${f.nr} · ${emriPlote(f)} · ${eur(f.totali)} €?\n\nNuk është regjistruar në Pro-Data as te Tel-Post, prandaj fshihet vetëm këtu.\n\nArsyeja (p.sh. klienti ndryshoi mendim):`, 'Klienti ndryshoi mendim');
+  if (arsyeja === null) return;
+  const { error } = await sb.rpc('porosi_online_fshi', { p_id: f.id, p_arsyeja: arsyeja });
+  prNjofto(error ? '❌ ' + esc(error.message) : `🗑️ Porosia ${f.nr} u fshi.`, error ? 'gabim' : 'ok');
+  if (onl.redakto && onl.redakto.id === f.id && !error) onlPastro();
+  if (pas) pas(); else opNgarko();
+}
+async function opNdrysho(nr) {
+  const f = await opMerr(nr); if (!f) return;
+  if (onl.rreshtat.length && !(onl.redakto && onl.redakto.id === f.id) && !confirm('Porosia që ke filluar te "Porosi online" do të pastrohet. Vazhdo?')) return;
+  onlPastro(); hapFaqen('onl_shitje');
+  const vendi = TP_SHTETI[f.shteti];
+  $('onl-shteti').value = vendi ? f.shteti : 'jashte'; $('onl-shteti-tjeter').value = vendi ? '' : (f.shteti || ''); $('onl-shteti').onchange();
+  for (const [id, v] of [['onl-emri', emriPlote(f)], ['onl-tel', f.klienti_telefoni], ['onl-qyteti', f.qyteti], ['onl-adresa', f.adresa], ['onl-shenim', f.shenim], ['onl-koment-br', f.koment_brendshem]]) $(id).value = v || '';
+  if (f.klienti_telefoni2) $('onl-tel2').value = f.klienti_telefoni2;
+  $('onl-pako').value = f.pako_madhesia || 'S'; $('onl-hapet').checked = !!f.pako_hapet; $('onl-thyhet').checked = !!f.pako_thyhet; $('onl-ndrrim').checked = !!f.pako_ndrrim;
+  onl.redakto = f;
+  onl.rreshtat = (f.rreshtat || []).map((r) => ({ id: r.prodata_id, kodi: r.kodi, emri: r.emri, barkodi: r.barkodi, njesia: r.njesia, ngjyra: r.ngjyra || '', sasia: +r.sasia, cmimi: +r.cmimi,
+    cmimiListe: f.eksport ? r2(r.cmimi * 1.18) : +r.cmimi, zbritja_p: +r.zbritja_p || 0,
+    ...(r.pa_kod ? { pa_kod: { pershkrimi: String(r.emri || '').replace(/^Pa kod:\s*/, ''), njesia: r.njesia, foto: null, ekziston: true } } : {}) }));
+  $('onl-zbrt').value = +f.zbritja_totali_p > 0 ? eur(f.totali) : '';
+  pgzVizato('onl-pagesa', f.menyra_pagese);
+  onl.fotot = (f.fotot || []).map((rruga) => ({ rruga, url: '' })); onlFototVizato(); onlVizato(); opPamja();
+  const u = await urlFotosh('porosi-fotot', f.fotot || []);
+  if (onl.redakto === f) { for (const x of onl.fotot) if (x.rruga) x.url = u.get(x.rruga) || ''; onlFototVizato(); }
+}
+function opPamja() {
+  const f = onl.redakto, el = $('onl-redakto');
+  $('onl-regjistro').textContent = f ? '💾 Ruaj ndryshimet' : '✅ Regjistro porosinë'; $('onl-pastro').textContent = f ? 'Mos ndrysho' : 'Pastro';
+  el.hidden = !f; el.innerHTML = f ? `✏️ <b>Po ndryshon porosinë nr. ${f.nr}</b> (${esc(emriPlote(f))}, ${eur(f.totali)} €). Ajo ende s'është në Pro-Data as te Tel-Post. Pasi ta ruash, printo sërish fletën e vogël.` : '';
+}
+async function opRuaj() {
+  const f0 = onl.redakto, btn = $('onl-regjistro'), m = $('onl-mesazh'); btn.disabled = true;
+  m.className = 'mesazh pritje'; m.textContent = '⏳ Po ruhen ndryshimet…';
+  try {
+    for (const x of onl.fotot) if (!x.rruga) [x.rruga] = await ngarkoFotot([x]);
+    const { shitesja_id, shitesja_emri, kanali, magazina, klienti_kodi, statusi, telposta_statusi, statusi_dergeses, klienti_mbiemri, ...p } = onlTeDhenat();   // shitësja, numri dhe pika mbeten
+    const { data: f, error } = await sb.rpc('porosi_online_ndrysho', { p_id: f0.id, p_ndryshuar: f0.ndryshuar_koha || null, p: { ...p, fotot: onl.fotot.map((x) => x.rruga) } });
+    if (error) throw new Error(error.message);
+    const pkTeRinj = onl.rreshtat.filter((r) => r.pa_kod && !r.pa_kod.ekziston);
+    if (pkTeRinj.length) await pkRuaj(f, pkTeRinj, 'online');
+    onlPastro(); op.eRe = f.id; op.skeda = 'pritje'; hapFaqen('onl_porosite');
+    prNjofto(`✅ Porosia <b>${f.nr}</b> u ndryshua (${eur(f.totali)} €). Printo sërish fletën e vogël.`, 'ok');
+  } catch (e) { m.className = 'mesazh gabim'; m.textContent = '❌ ' + e.message; }
+  btn.disabled = false;
+}
 // Letra e Tel-Post (PDF që e merr roboti nga Tel-Post) — dritarja hapet menjëherë nga klikimi, që shfletuesi të mos e bllokojë
 async function hapLetren(rruga) {
   const w = window.open('', '_blank');
   const { data, error } = await sb.storage.from('telposta-letrat').createSignedUrl(rruga, 600);
   if (error) { if (w) w.close(); return alert('Letra nuk u hap: ' + error.message); }
   if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
-}
-// Pas regjistrimit: pret robotin derisa porosia të jetë te Tel-Post dhe letra gati (deri 3 minuta)
-async function pritTelposten(f, el, btn, kurGati) {
-  if (!tpTransporti(f)) { el.innerHTML = '🌍 Porosi jashtë vendit: dërgohet me <b>DHL ose postë tjetër</b>. Printo faturën tonë për pakon.'; return; }
-  el.innerHTML = '📮 Po regjistrohet te Telposta… <span class="zbehte">Letra printohet <b>vetë</b> te printeri A4 sapo Tel-Post ta japë (zakonisht 2–10 min). Mund të vazhdoni me porosinë tjetër.</span>';
-  for (let i = 0; i < 300; i++) {
-    await new Promise((r) => setTimeout(r, 3000));
-    if (!document.body.contains(el)) return;   // shitësja kaloi te porosia tjetër
-    const { data: x } = await sb.from('app_faturat').select('telposta_statusi, telposta_gabim, telposta_kodi, telposta_letra').eq('id', f.id).single();
-    if (!x) continue;
-    if (x.telposta_letra) {
-      el.innerHTML = `✅ Te Telposta: <b>${esc(x.telposta_kodi || '')}</b>. Letra u dërgua <b>vetë</b> te printeri A4: ngjite te pakoja.`;
-      btn.hidden = false; btn.onclick = () => hapLetren(x.telposta_letra); if (kurGati) kurGati(x.telposta_letra); return;
-    }
-    if (x.telposta_statusi === 'gabim') { el.innerHTML = `<span style="color:#c0392b">⚠️ Telposta: ${esc(x.telposta_gabim || 'gabim')}</span>`; return; }
-    if (x.telposta_statusi === 'derguar') el.innerHTML = `📮 Te Telposta${x.telposta_kodi ? ': <b>' + esc(x.telposta_kodi) + '</b>' : ''}. Po pritet letra nga Tel-Post… <span class="zbehte">(printohet vetë te A4 kur të vijë, zakonisht 2–10 min)</span>`;
-  }
-  el.innerHTML = '<span class="zbehte">⏳ Letra ende s\'ka ardhur nga Tel-Post. Printohet vetë te A4 sapo të vijë.</span>';
 }
 NGARKUESIT.onl_shitje = (ngaRealtime) => { if (!ngaRealtime && !$('onl-rreshtat').children.length) onlVizato(); };
 // Biblioteka e Excel-it, ngarkohet kur duhet
@@ -8822,7 +8927,7 @@ async function klKartela(k) {
     muajt = data.filter((x) => x.lloji === 'muaji').sort((a, b) => a.celesi.localeCompare(b.celesi));
     produktet = data.filter((x) => x.lloji === 'produkti').sort((a, b) => b.vlera - a.vlera);
   } else {   // klient online: nga porositë tona sipas telefonit
-    const { data } = await sb.from('app_faturat').select('krijuar, totali, rreshtat, klienti_telefoni, magazina').eq('kanali', 'online').neq('statusi', 'anuluar').gte('krijuar', p.prej).limit(1000);
+    const { data } = await sb.from('app_faturat').select('krijuar, totali, rreshtat, klienti_telefoni, magazina').eq('kanali', 'online').not('statusi', 'in', '(anuluar,hapur)').gte('krijuar', p.prej).limit(1000);
     const tel = k.klienti.slice(4), mua = {}, pro = {};
     for (const f of (data || []).filter((x) => String(x.klienti_telefoni || '').replace(/\D/g, '') === tel && depLejon(x.magazina, DB1))) {
       const m = String(f.krijuar).slice(0, 7); mua[m] = mua[m] || { celesi: m, vlera: 0, fatura: 0 }; mua[m].vlera += +f.totali; mua[m].fatura++;
