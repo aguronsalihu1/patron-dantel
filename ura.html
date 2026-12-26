@@ -1866,7 +1866,7 @@ sb.auth.onAuthStateChange(async (_n, ses) => {
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('ura-sw.js', { scope: './ura' }).catch(() => {});   // ruan fotot në pajisje
 // 🔄 Version i ri: faqja e hapur gjithë ditën mbante kodin e vjetër (16.12.2026, Florjeta). Çdo 5 min krahasohet me faqen në internet;
 // kur ka ndryshim del një shirit "Rifresko" që e shtyp shitësja kur s'ka porosi të hapur.
-const FAQJA_VERSIONI = '2026-12-26b';
+const FAQJA_VERSIONI = '2026-12-26c';
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -2218,10 +2218,12 @@ let sh = { rreshtat: [], fatura: null };
 // Artikull pa çmim (0 në Pro-Data): shitja nuk ndalohet, por çmimi kërkohet para saj. Vlen vetëm për atë shitje, nuk ndryshon çmimin e artikullit.
 const PA_CMIM_SHENIM = '<div style="color:var(--gabim);font-size:13px;font-weight:600;margin-top:3px">⚠️ Pa çmim: shkruaje çmimin për këtë shitje</div>';
 const fokusoCmimin = (tbId, i) => setTimeout(() => { const c = $(tbId).querySelectorAll('input.cmim')[i]; if (c) { c.focus(); c.select(); } }, 0);   // pas inp.focus() të kërkimit
-const kerkoCmimin = (rreshtat, tbId) => {
-  const pa = rreshtat.filter((r) => !(r.cmimi > 0));
+// lejo0: porosi online e paguar përpara (Western Union…) → çmimi 0.00 lejohet (Aguroni, 26.12.2026)
+const kerkoCmimin = (rreshtat, tbId, lejo0 = false) => {
+  const pa = rreshtat.filter((r) => !(r.cmimi > 0) && !(lejo0 && +r.cmimi === 0));
   if (!pa.length) return true;
-  alert('Këta artikuj nuk kanë çmim. Shkruaj çmimin para shitjes:\n\n' + pa.map((r) => `• ${r.kodi} ${r.emri}`).join('\n'));
+  alert('Këta artikuj nuk kanë çmim. Shkruaj çmimin para shitjes:\n\n' + pa.map((r) => `• ${r.kodi} ${r.emri}`).join('\n')
+    + (tbId === 'onl-rreshtat' ? '\n\nÇmimi 0.00 lejohet vetëm kur klienti ka paguar përpara: zgjidh Western Union, Ria, MoneyGram ose Bankë.' : ''));
   fokusoCmimin(tbId, rreshtat.indexOf(pa[0]));
   return false;
 };
@@ -2262,7 +2264,7 @@ $('sh-pakod').onclick = () => pkDialog('', shShtoPaKod);
 function shKontrollo() {
   if (!sh.rreshtat.length) { alert('Shto të paktën një produkt.'); return false; }
   if (sh.rreshtat.some((r) => !(r.sasia > 0))) { alert('Çdo produkt duhet të ketë sasi më të madhe se 0.'); return false; }
-  if (!kerkoCmimin(sh.rreshtat, 'sh-rreshtat')) return false;
+  if (!kerkoCmimin(sh.rreshtat, 'sh-rreshtat', !!sh.korrigjim && sh.korrigjim.kanali === 'online' && tpParapaguar({ menyra_pagese: pgzVlera('sh-pagesa') }))) return false;
   if (!$('sh-klienti-kodi').value.trim()) { alert('Shkruaj kodin e klientit në Pro-Data (13850 = Qytetar- Patron).'); return false; }
   return true;
 }
@@ -3707,7 +3709,8 @@ function pkDialog(pershkrimi, kurGati) {
   $('pk-shto').onclick = () => {
     const p = $('pk-pershkrimi').value.trim(), c = Number($('pk-cmimi').value.replace(',', '.')), s = Number($('pk-sasia').value.replace(',', '.')), nj = $('pk-njesia').value;
     if (!p) return alert('Shkruaj çfarë është produkti (p.sh. dantellë e bardhë me lule).');
-    if (!(c > 0)) return alert('Shkruaj çmimin.');
+    const zero = kurGati === onlShtoPaKod && $('pk-cmimi').value.trim() !== '' && c === 0;   // online e paguar përpara; mënyra e pagesës kontrollohet te regjistrimi
+    if (!(c > 0) && !zero) return alert('Shkruaj çmimin.');
     if (!(s > 0)) return alert('Sasia duhet të jetë më e madhe se 0.');
     el.hidden = true;
     kurGati({ id: PAKOD[nj].id, kodi: PAKOD[nj].kodi, emri: 'Pa kod: ' + p, barkodi: '', njesia: nj, sasia: s, cmimi: Math.round(c * 100) / 100, pa_kod: { pershkrimi: p, njesia: nj, foto } });
@@ -6990,14 +6993,16 @@ $('onl-shteti').onchange = () => {
 };
 const onlTotalet = () => llogaritTotalet(onl.rreshtat, $('onl-zbrt').value);
 $('onl-zbrt').oninput = () => onlVizato();
+const onlParapaguar = () => tpParapaguar({ menyra_pagese: pgzVlera('onl-pagesa') });
+const onlZeroTekst = () => { const z = onl.rreshtat.filter((r) => +r.cmimi === 0); return z.length ? `\n\n⚠️ Çmimi 0.00 €: ${z.map((r) => r.emri).join(', ')}. Edhe në Pro-Data shitja del me 0.00 €; pagesa shtohet me dorë te Arka.` : ''; };
 function onlVizato() {
   const tb = $('onl-rreshtat'); tb.innerHTML = '';
   onl.rreshtat.forEach((r, i) => {
     const v = vleraRr(r);
     const t = document.createElement('tr');
     // Renditja: Kodi · Materiali · Çmimi për metër (i editueshëm) · Sasia · Ngjyra/përshkrimi · Vlera
-    const paCmim = !(r.cmimi > 0);
-    t.innerHTML = `<td><b>${esc(r.kodi)}</b><br><span class="zbehte">${esc(r.barkodi || '')}</span></td><td>${esc(r.emri)}${paCmim ? PA_CMIM_SHENIM : ''}</td>
+    const zero = onlParapaguar() && +r.cmimi === 0, paCmim = !(r.cmimi > 0) && !zero;
+    t.innerHTML = `<td><b>${esc(r.kodi)}</b><br><span class="zbehte">${esc(r.barkodi || '')}</span></td><td>${esc(r.emri)}${paCmim ? PA_CMIM_SHENIM : zero ? `<div class="zbehte" style="margin-top:3px">0.00 € · paguar me ${esc(pgPaEmoji(pgzVlera('onl-pagesa'), 'online'))}</div>` : ''}</td>
       <td class="num"><input class="cmim" type="text" inputmode="decimal" autocomplete="off" value="${paCmim ? '' : eur(r.cmimi)}" placeholder="0.00"
         style="${paCmim ? 'border:2px solid var(--gabim);background:#fff5f5' : ''}"></td>
       <td class="num"><input class="sasi" type="text" inputmode="decimal" autocomplete="off" value="${r.sasia}"> <span class="zbehte">${esc(r.njesia || '')}</span></td>
@@ -7066,7 +7071,7 @@ function onlKontrollo(meFoto) {
   }
   if (!onl.rreshtat.length) { alert('Shto të paktën një material.'); return false; }
   if (onl.rreshtat.some((r) => !(r.sasia > 0))) { alert('Sasia duhet të jetë më e madhe se 0.'); return false; }
-  if (!kerkoCmimin(onl.rreshtat, 'onl-rreshtat')) return false;
+  if (!kerkoCmimin(onl.rreshtat, 'onl-rreshtat', onlParapaguar())) return false;
   if (meFoto && onl.fotot.length < 2) { alert('Shto 2 deri 5 foto (screenshot) të bisedës me klientin ku i porosit materialet.'); return false; }
   return true;
 }
@@ -7178,11 +7183,11 @@ async function printoTeDyja(f, rruga, el) {
 $('onl-telposta').onclick = () => { if (!onlKontrollo()) return; kopjoTelposta({ ...onlTeDhenat(), nr: onl.redakto ? onl.redakto.nr : '' }); };
 $('onl-regjistro').onclick = async () => {
   if (!onlKontrollo(true) || !pgzKerko('onl-pagesa')) return;
-  if (onl.redakto) return opRuaj();
+  if (onl.redakto) { const z = onlZeroTekst(); return z && !confirm(`Ruaj ndryshimet e porosisë ${onl.redakto.nr}?${z}`) ? undefined : opRuaj(); }
   const d = onlTeDhenat();
   const tr = tpTransporti(d);
   if (!confirm(`Regjistro porosinë:\n${emriPlote(d)} · ${d.qyteti}, ${d.shteti}\n${d.rreshtat.length} materiale · ${eur(d.totali)} €${d.eksport ? ' (export, TVSH 0%)' : ''}\nPagesa: ${pgPaEmoji(d.menyra_pagese, 'online')}`
-    + `${tr ? `\nPosta merr nga klienti: ${eur(tpVlera(d))} € (${tpParapaguar(d) ? 'malli i paguar, ' : ''}${d.pa_transport ? 'pa transport' : 'me transport ' + eur(tr) + ' €'})` : ''}\n${onl.fotot.length} foto të bisedës\n\nPorosia ruhet në pritje. Në Pro-Data${tr ? ' dhe Tel-Post' : ''} shkon vetëm kur shtyp ${tr ? '📮 Printo letrën e Tel-Postës' : '✅ Regjistro shitjen'}. Vazhdo?`)) return;
+    + `${tr ? `\nPosta merr nga klienti: ${eur(tpVlera(d))} € (${tpParapaguar(d) ? 'malli i paguar, ' : ''}${d.pa_transport ? 'pa transport' : 'me transport ' + eur(tr) + ' €'})` : ''}\n${onl.fotot.length} foto të bisedës${onlZeroTekst()}\n\nPorosia ruhet në pritje. Në Pro-Data${tr ? ' dhe Tel-Post' : ''} shkon vetëm kur shtyp ${tr ? '📮 Printo letrën e Tel-Postës' : '✅ Regjistro shitjen'}. Vazhdo?`)) return;
   const btn = $('onl-regjistro'), m = $('onl-mesazh'); btn.disabled = true;
   try {
     // 21.12.2026: porosia ruhet së pari në pajisje (radha e sigurt), pastaj fotot → fatura, me prova të përsëritura
